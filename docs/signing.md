@@ -16,7 +16,7 @@ Nếu GitHub thay đổi đường dẫn, các mục nằm trong **Settings → 
 
 Các APK thử nghiệm đến lần chạy [0.3.1 số 6](https://github.com/xuantruongg03/WristBridge/actions/runs/49768865218) dùng khóa debug tạm thời của từng máy build. Workflow cũ chỉ lưu APK, không lưu khóa riêng. Android không chấp nhận cài đè bằng khóa khác.
 
-- **Chưa gỡ bản cũ** cho đến khi có APK ký cố định và chắc chắn có thể nhập lại AuthKey nếu đã lưu. Không cần AuthKey để thử Hello hoặc L1. Khi chuyển sang khóa mới, chỉ gỡ WristBridge một lần và cài bản mới. Gỡ app sẽ xóa dữ liệu riêng cùng khóa Android Keystore của WristBridge.
+- **Chưa gỡ bản cũ** cho đến khi có APK ký cố định và chắc chắn có thể nhập lại AuthKey nếu đã lưu. Không cần AuthKey để thử Hello. Bản 0.4.0 cần AuthKey để mở phiên cài RPK. Khi chuyển sang khóa mới, chỉ gỡ WristBridge một lần và cài bản mới. Gỡ app sẽ xóa dữ liệu riêng cùng khóa Android Keystore của WristBridge.
 - Các lần sau, chọn **Cập nhật** trên cùng điện thoại, cùng hồ sơ Android. Ứng dụng giữ nguyên package và nơi lưu AuthKey. Không xóa dữ liệu, không gỡ Mi Fitness hay Notify, không hủy ghép đôi đồng hồ.
 - Nếu một bản sau yêu cầu gỡ ứng dụng, dừng lại. Kiểm tra đúng APK của `main`, so sánh dấu vân tay **chứng chỉ ký** với lần cài trước và kiểm tra số build. Không đổi dấu vân tay chỉ để vượt qua lỗi.
 

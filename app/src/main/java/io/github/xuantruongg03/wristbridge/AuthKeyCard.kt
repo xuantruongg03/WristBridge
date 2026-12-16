@@ -67,9 +67,10 @@ internal fun AuthKeyCard(
                 when {
                     state.keyBusy -> "Đang cập nhật khóa…"
                     state.keyStatus == KeyStatus.CHECKING -> "Đang kiểm tra khóa trên máy…"
-                    state.keyStatus == KeyStatus.READY -> "Đã lưu trên máy · Chưa xác thực với đồng hồ"
+                    state.ready -> "Đã xác thực với đồng hồ"
+                    state.keyStatus == KeyStatus.READY -> "Đã lưu trên máy · Android Keystore"
                     state.keyStatus == KeyStatus.UNREADABLE -> "Không đọc được khóa. Hãy thử mở lại ứng dụng trước khi đổi hoặc xóa khóa."
-                    else -> "Chưa lưu khóa. Phép thử SPP Hello không cần AuthKey."
+                    else -> "Chưa lưu khóa. Nhập AuthKey để xem ứng dụng và cài RPK."
                 },
                 color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }
@@ -137,7 +138,7 @@ private fun EditKeyDialog(
                     },
                     color = if (invalid) colors.error else colors.primary, style = MaterialTheme.typography.bodySmall
                 )
-                Text("Khóa được mã hóa trên điện thoại bằng Android Keystore. Bản này chưa gửi khóa hay xác thực với đồng hồ.")
+                Text("Khóa được bảo vệ bằng Android Keystore. WristBridge dùng khóa để xác thực với đồng hồ, không gửi trực tiếp AuthKey.")
                 if (existing) Text("Lưu khóa mới sẽ thay thế khóa cũ trên máy.", fontWeight = FontWeight.Medium)
             }
         },

@@ -8,7 +8,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * Experimental SPP session setup only. No account, authentication or application commands.
+ * SPP session negotiation and framing. WatchSession handles application commands.
  * A version byte of 3 is a reason to try L1, never proof that the peer supports it.
  */
 object L1Probe {
@@ -44,24 +44,29 @@ object L1Probe {
             .put(3).putShort(2).putShort(32)
             .put(4).putShort(2).putShort(10_000)
             .array()
-        return ByteBuffer.allocate(8 + body.size).order(ByteOrder.LITTLE_ENDIAN)
-            .putShort(0xa5a5.toShort()).put(COMMAND.toByte()).put(0)
-            .putShort(body.size.toShort()).putShort(crc(body).toShort()).put(body).array()
+        return frame(COMMAND, 0, body)
     }
 
     private fun checkFrame(ok: Boolean) {
         if (!ok) throw InvalidFrame()
     }
 
-    private class Frame(val type: Int, val data: ByteArray)
+    internal class Frame(val type: Int, val seq: Int, val free: Boolean, val data: ByteArray)
 
-    private fun read(input: DataInputStream, configOnly: Boolean): Frame {
+    internal fun frame(type: Int, seq: Int, body: ByteArray = byteArrayOf()): ByteArray {
+        checkFrame(type in 0..3 && seq in 0..255 && body.size <= MAX_PAYLOAD)
+        return ByteBuffer.allocate(8 + body.size).order(ByteOrder.LITTLE_ENDIAN)
+            .putShort(0xa5a5.toShort()).put(type.toByte()).put(seq.toByte())
+            .putShort(body.size.toShort()).putShort(crc(body).toShort()).put(body).array()
+    }
+
+    internal fun read(input: DataInputStream, configOnly: Boolean = false): Frame {
         fun word() = input.readUnsignedByte() or (input.readUnsignedByte() shl 8)
         checkFrame(word() == 0xa5a5)
         val flags = input.readUnsignedByte()
         val type = flags and 15
         checkFrame(flags and 0xe0 == 0 && type in 0..3)
-        input.readUnsignedByte() // sequence number
+        val seq = input.readUnsignedByte()
         val size = word()
         val expected = word()
         if (configOnly) checkFrame(type == COMMAND)
@@ -70,7 +75,7 @@ object L1Probe {
         val data = ByteArray(size)
         input.readFully(data)
         checkFrame(crc(data) == expected)
-        return Frame(type, data)
+        return Frame(type, seq, flags and 0x10 != 0, data)
     }
 
     fun negotiate(input: InputStream, output: OutputStream): Config {

@@ -49,6 +49,10 @@ internal fun SessionOptions(state: ProbeState, configure: (ProbeOptions) -> Unit
 
 @Composable
 internal fun SessionProgress(state: ProbeState) {
+    if (state.session != null) {
+        ConnectionProgress(state)
+        return
+    }
     val target = state.options.seconds
     val holding = state.phase == Phase.HOLDING
     val colors = MaterialTheme.colorScheme

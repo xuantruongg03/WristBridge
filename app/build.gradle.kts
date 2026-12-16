@@ -7,6 +7,7 @@ plugins {
 android {
     namespace = "io.github.xuantruongg03.wristbridge"
     compileSdk = 36
+    packaging.resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
 
     defaultConfig {
         applicationId = "io.github.xuantruongg03.wristbridge"
@@ -16,7 +17,7 @@ android {
         versionCode = providers.gradleProperty("ciBuildNumber").orNull?.let {
             5 + it.toInt().also { number -> require(number in 1..2_099_999_995) }
         } ?: 5
-        versionName = "0.3.2"
+        versionName = "0.4.0"
     }
 
     buildTypes {

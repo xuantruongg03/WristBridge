@@ -2,6 +2,12 @@ package io.github.xuantruongg03.wristbridge
 
 import android.app.Application
 import android.os.Build
+import android.net.Uri
+import android.provider.OpenableColumns
+import io.github.xuantruongg03.wristbridge.protocol.RpkPackage
+import io.github.xuantruongg03.wristbridge.protocol.WatchApp
+import io.github.xuantruongg03.wristbridge.protocol.WatchFailure
+import java.io.File
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +24,14 @@ data class ProbeState(
     val keyStatus: KeyStatus = KeyStatus.CHECKING,
     val keyBusy: Boolean = false,
     val keyError: String? = null,
+    val session: SessionStage? = null,
+    val apps: List<WatchApp> = emptyList(),
+    val rpk: RpkPackage? = null,
+    val importing: Boolean = false,
+    val fileError: String? = null,
+    val sent: Int = 0,
+    val total: Int = 0,
+    val installed: Boolean = false,
     val options: ProbeOptions = ProbeOptions(),
     val heldSeconds: Int = 0,
     val leftAt: Int? = null,
@@ -30,7 +44,8 @@ data class ProbeState(
 ) {
     val selected get() = devices?.items?.find { it.id == selection }
 
-    val locked get() = busy || keyBusy
+    val locked get() = busy || keyBusy || importing
+    val ready get() = busy && session == SessionStage.READY
 
     // Export only fixed event descriptions, elapsed durations and numeric versions.
     fun report() = buildString {
@@ -44,7 +59,7 @@ data class ProbeState(
 
 class BridgeModel(app: Application) : AndroidViewModel(app) {
     private val bluetooth = BluetoothDevices(app)
-    private val vault by lazy { AuthKeyVault(app.noBackupFilesDir, AndroidWrappingKeys()) }
+    private val vault get() = host.vault
     private var keyJob: Job? = null
     private val host = app as BridgeApp
     private val mutable = host.screen
@@ -61,6 +76,7 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
                 val chosen = old.selection?.takeIf { id -> devices.items.any { it.id == id } }
                     ?: devices.items.singleOrNull { it.suggested }?.id
                 if (chosen != old.selection) ProbeState(
+                    rpk = old.rpk, fileError = old.fileError,
                     devices = devices, selection = chosen,
                     history = if (chosen == null) old.history else emptyList()
                 )
@@ -73,7 +89,7 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
     fun choose(device: PairedDevice) {
         val old = mutable.value
         if (old.locked || device.id == old.selection) return
-        mutable.value = ProbeState(devices = old.devices, selection = device.id)
+        mutable.value = ProbeState(devices = old.devices, selection = device.id, rpk = old.rpk, fileError = old.fileError)
         checkKey()
     }
 
@@ -124,6 +140,44 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
                     else it
                 }
             }
+        }
+    }
+
+    fun selectRpk(uri: Uri) {
+        val old = mutable.value
+        if (old.importing || old.keyBusy || (old.busy && !old.ready)) return
+        refreshJob?.cancel()
+        mutable.update { it.copy(importing = true, rpk = null, fileError = null, installed = false) }
+        host.importScope.launch {
+            val result = runCatching {
+                old.rpk?.close()
+                val resolver = host.contentResolver
+                val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                    if (it.moveToFirst()) it.getString(0) else null
+                }
+                if (name != null && !name.endsWith(".rpk", ignoreCase = true)) {
+                    throw WatchFailure("Vui lòng chọn một tệp có đuôi .rpk.")
+                }
+                val dir = File(host.cacheDir, "rpk").apply { mkdirs() }
+                dir.listFiles()?.filter { it.name.startsWith("rpk-") }?.forEach { it.delete() }
+                checkNotNull(resolver.openInputStream(uri)).use { RpkPackage.stage(it, dir) }
+            }
+            val error = result.exceptionOrNull()?.let {
+                (it as? WatchFailure)?.reason ?: "Không đọc được tệp đã chọn. Hãy chọn lại từ bộ nhớ máy."
+            }
+            mutable.update { it.copy(importing = false, rpk = result.getOrNull(), fileError = error) }
+        }
+    }
+
+    fun reloadApps() {
+        mutable.update { if (it.ready && !it.importing) it.copy(session = SessionStage.LISTING) else it }
+    }
+
+    fun install(file: RpkPackage) {
+        mutable.update {
+            if (it.ready && !it.importing && it.rpk === file && !it.installed)
+                it.copy(session = SessionStage.PREPARE, sent = 0, total = 0)
+            else it
         }
     }
 

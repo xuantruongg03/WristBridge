@@ -1,0 +1,132 @@
+package io.github.xuantruongg03.wristbridge.protocol
+
+import java.io.Closeable
+import java.io.InputStream
+import java.io.OutputStream
+import java.security.MessageDigest
+import java.security.SecureRandom
+
+enum class InstallStep { PREPARE, MASS, TRANSFER, RESULT }
+
+/**
+ * One instance per paired RFCOMM socket, immediately after VersionProbe.exchange.
+ * Calls are serialized by the foreground service. No pairing or account changes.
+ */
+class WatchSession private constructor(private val link: SppTransport, val config: L1Probe.Config) : Closeable {
+    private var active = false
+    private var listed = false
+
+    companion object {
+        fun start(input: InputStream, output: OutputStream, version: Int): WatchSession {
+            verify(version in 2..3, "Chưa hỗ trợ thiết lập phiên với phiên bản SPP này.")
+            val config = L1Probe.negotiate(input, output)
+            return WatchSession(SppTransport(input, output, config), config)
+        }
+    }
+
+    /** Consumes the caller's temporary 16-byte key. */
+    fun authenticate(secret: ByteArray) {
+        val phone = ByteArray(16)
+        try {
+            check(!active && link.keys == null)
+            SecureRandom().nextBytes(phone)
+            val response = link.request(1, 26, command(1, 26) {
+                nested(30) { bytes(1, phone) }
+            }).nested(31)
+            val watch = response.bytes(1)
+            val keys = SessionKeys.derive(secret, phone, watch, response.bytes(2))
+            secret.fill(0)
+            link.keys = keys
+            val confirm = link.request(1, 27, keys.confirmation(phone, watch))
+            verify(confirm.nested(33).int(1) == 1, "Đồng hồ không xác nhận phiên. Kiểm tra AuthKey.")
+            link.activate()
+            active = true
+        } finally {
+            secret.fill(0)
+            phone.fill(0)
+        }
+    }
+
+    fun listApps(): List<WatchApp> {
+        check(active)
+        // Some firmwares expose only System.GET_ORDERED_APP_LIST.
+        val primary = try {
+            link.request(20, 0, command(20, 0)).nested(1)
+        } catch (_: AppListUnavailable) {
+            null
+        }
+        val list = primary ?: link.request(2, 29, command(2, 29)).nested(10)
+        val items = list.list(1)
+        verify(items.size <= 1024)
+        return items.map { item ->
+            val id = item.text(1)
+            verify(id.length in 1..255 && id.none { it.isISOControl() })
+            val nameField = if (primary == null) 2 else 5
+            val name = if (item.has(nameField)) item.text(nameField).take(128).filterNot { it.isISOControl() } else ""
+            WatchApp(id, name.ifBlank { id }, if (primary != null && item.has(3)) item.number(3) else 0)
+        }.sortedBy { it.label.lowercase() }.also { listed = true }
+    }
+
+    fun idle() {
+        check(active)
+        link.idle()
+    }
+
+    fun install(
+        rpk: RpkPackage,
+        step: (InstallStep) -> Unit,
+        progress: (Int, Int) -> Unit
+    ) {
+        check(active && listed)
+        step(InstallStep.PREPARE)
+        rpk.checkSnapshot()
+        val permission = link.request(20, 1, command(20, 1) {
+            nested(2) {
+                text(1, rpk.packageName)
+                number(2, rpk.versionCode)
+                number(3, rpk.size.toLong())
+            }
+        }).nested(3)
+        ready(permission.int(1))
+
+        step(InstallStep.MASS)
+        val transfer = link.request(22, 0, command(22, 0) {
+            nested(1) {
+                number(1, 64)
+                bytes(2, rpk.md5)
+                number(3, rpk.size.toLong())
+            }
+        }).nested(2)
+        ready(transfer.int(2))
+        verify(MessageDigest.isEqual(rpk.md5, transfer.bytes(1)), "Đồng hồ xác nhận một tệp khác.")
+        verify((transfer.optional(3) ?: 0) == 0, "Đồng hồ yêu cầu chế độ nén chưa hỗ trợ.")
+        val sliceSize = minOf(link.packetSize, transfer.optional(5) ?: permission.optional(2) ?: 244)
+        val offset = transfer.optional(4) ?: 0
+        val result = MassSlices(rpk, offset, sliceSize).use { slices ->
+            step(InstallStep.TRANSFER)
+            progress(0, slices.count)
+            link.transfer(slices, progress) { step(InstallStep.RESULT) }
+        }
+        val code = result.int(1)
+        if (code != 0) throw WatchFailure(when (code) {
+            1 -> "Đồng hồ báo cài đặt thất bại."
+            2 -> "Đồng hồ từ chối xác minh gói RPK."
+            else -> "Đồng hồ báo lỗi cài đặt · mã $code."
+        })
+        val app = if (result.has(3)) result.nested(3) else null
+        val id = app?.text(1) ?: if (result.has(2)) result.text(2) else null
+        if (id == null) {
+            // A bare success code is ambiguous. Require a matching package + version on reread.
+            verify(listApps().any { it.packageName == rpk.packageName && it.versionCode == rpk.versionCode },
+                "Chưa xác nhận được gói vừa cài. Hãy kiểm tra trên đồng hồ.")
+        } else {
+            verify(id == rpk.packageName && (app?.has(3) != true || app.number(3) == rpk.versionCode),
+                "Kết quả cài đặt không khớp với gói đã chọn.")
+        }
+    }
+
+    override fun close() {
+        active = false
+        link.close()
+    }
+}

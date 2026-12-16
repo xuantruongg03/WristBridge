@@ -1,5 +1,6 @@
 package io.github.xuantruongg03.wristbridge
 
+import io.github.xuantruongg03.wristbridge.protocol.RpkPackage
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Build
@@ -57,6 +58,9 @@ private val Night = darkColorScheme(
 @Composable
 fun BridgeScreen(
     state: ProbeState,
+    pickFile: () -> Unit,
+    install: (RpkPackage) -> Unit,
+    reload: () -> Unit,
     choose: (PairedDevice) -> Unit,
     probe: () -> Unit,
     configure: (ProbeOptions) -> Unit,
@@ -67,6 +71,8 @@ fun BridgeScreen(
     permission: () -> Unit,
     openSettings: () -> Unit
 ) {
+    var confirmFile by remember(state.ready, state.rpk, state.selection) { mutableStateOf(false) }
+    var stopTransfer by remember(state.busy) { mutableStateOf(false) }
     var diagnostics by rememberSaveable { mutableStateOf(false) }
     var confirmId by remember { mutableStateOf<String?>(null) }
     BackHandler(diagnostics) { diagnostics = false }
@@ -113,12 +119,15 @@ fun BridgeScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         item { Hero(state) }
-                        if (state.busy) {
-                            item { SessionProgress(state) }
-                        } else {
-                            if (state.issue != null || state.completed) item { Result(state) }
-                            if (device != null) item { SessionOptions(state, configure) }
+                        if (state.busy && !state.ready) item { SessionProgress(state) }
+                        if (!state.busy && (state.issue != null || state.completed)) item { Result(state) }
+                        if (state.installed) {
+                            item { InfoCard("Cài đặt thành công", "Đồng hồ đã xác nhận cài đặt ${state.rpk?.name.orEmpty()}.") }
                         }
+                        if (state.ready || (!state.busy && state.apps.isNotEmpty())) {
+                            item { WatchAppsCard(state, reload) }
+                        }
+                        if (device != null && (state.ready || !state.busy)) item { RpkCard(state, pickFile) }
                         if (access == Access.READY) {
                             item {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -142,14 +151,8 @@ fun BridgeScreen(
                                     }
                                 }
                             }
-                            if (list.isNotEmpty()) {
-                                item {
-                                    Text(
-                                        "Không cần AuthKey. Phép thử không truyền tệp hay thay đổi ghép đôi.",
-                                        color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
-                                        modifier = Modifier.padding(vertical = 6.dp)
-                                    )
-                                }
+                            if (!state.busy && device != null && state.keyStatus != KeyStatus.READY) {
+                                item { SessionOptions(state, configure) }
                             }
                         } else {
                             item {
@@ -168,33 +171,55 @@ fun BridgeScreen(
                         }
                     }
                     val (label, action) = when {
+                        state.ready && state.rpk != null && !state.installed -> "Cài RPK lên đồng hồ" to { confirmFile = true }
+                        state.ready -> "Chọn tệp RPK" to pickFile
+                        state.session in PairedConnection.installing -> "Dừng cài đặt" to { stopTransfer = true }
                         state.busy -> "Dừng và ngắt kết nối" to cancel
                         access == Access.NEED_PERMISSION -> "Cấp quyền Bluetooth" to permission
                         access == Access.DISABLED || (access == Access.READY && state.devices.items.isEmpty()) ->
                             "Mở cài đặt Bluetooth" to openSettings
                         access == Access.ERROR -> "Thử lại" to refresh
-                        else -> (if (state.history.isEmpty()) "Thử kết nối" else "Thử lại") to {
+                        else -> (when {
+                            state.keyStatus == KeyStatus.READY -> "Kết nối và đọc ứng dụng"
+                            state.history.isEmpty() -> "Thử kết nối"
+                            else -> "Thử lại"
+                        }) to {
                             if (device?.suggested == true) probe() else confirmId = device?.id
                         }
                     }
                     if (access != Access.UNAVAILABLE && access != null) {
                         Button(
-                            onClick = action, enabled = !state.keyBusy && (state.busy || access != Access.READY ||
-                                device != null || state.devices.items.isEmpty()),
+                            onClick = action, enabled = !state.keyBusy && !state.importing &&
+                                (state.busy || access != Access.READY || state.devices.items.isEmpty() ||
+                                    device != null && state.keyStatus != KeyStatus.CHECKING),
                             shape = RoundedCornerShape(18.dp),
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 56.dp)
                         ) {
                             Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         }
                     }
-                    if (access == Access.NEED_PERMISSION) {
+                    if (state.ready) {
+                        TextButton(onClick = cancel) { Text("Ngắt kết nối") }
+                    } else if (access == Access.NEED_PERMISSION) {
                         TextButton(onClick = openSettings) { Text("Mở cài đặt quyền") }
                     } else {
                         Text(
-                            "WristBridge  ·  PoC ${BuildConfig.VERSION_NAME}",
+                            "WristBridge  ·  ${BuildConfig.VERSION_NAME}",
                             color = colors.onSurfaceVariant, fontSize = 12.sp,
                             modifier = Modifier.padding(vertical = 10.dp)
                         )
+                    }
+                    if (confirmFile && state.rpk != null && device != null && state.ready) {
+                        ConfirmInstall(state.rpk, device, state.apps.any { it.packageName == state.rpk.packageName },
+                            dismiss = { confirmFile = false },
+                            confirm = { confirmFile = false; install(state.rpk) })
+                    }
+                    if (stopTransfer && state.session in PairedConnection.installing) {
+                        AlertDialog(onDismissRequest = { stopTransfer = false },
+                            title = { Text("Dừng cài đặt?") },
+                            text = { Text("WristBridge sẽ ngắt kênh. Nếu đã nhận đủ tệp, đồng hồ vẫn có thể tiếp tục cài đặt.") },
+                            confirmButton = { TextButton(onClick = { stopTransfer = false; cancel() }) { Text("Ngắt kênh") } },
+                            dismissButton = { TextButton(onClick = { stopTransfer = false }) { Text("Tiếp tục") } })
                     }
                     if (device != null && confirmId == device.id) {
                         AlertDialog(
@@ -216,6 +241,14 @@ private fun Hero(state: ProbeState) {
     val compact = LocalConfiguration.current.screenHeightDp < 680
     val heroHeight = if (compact) 126.dp else 186.dp
     val label = when {
+        state.session != null -> when (state.session) {
+            SessionStage.READY -> "Đã kết nối"
+            SessionStage.AUTH -> "Đang xác thực"
+            SessionStage.TRANSFER -> "Đang truyền"
+            SessionStage.PREPARE, SessionStage.MASS, SessionStage.RESULT -> "Đang cài đặt"
+            SessionStage.LISTING -> "Đọc ứng dụng"
+            else -> "Đang kết nối"
+        }
         state.busy -> when (state.phase) {
             Phase.CONNECTED -> "Đang gửi SPP Hello"
             Phase.SENT -> "Đang chờ phản hồi"
@@ -223,7 +256,8 @@ private fun Hero(state: ProbeState) {
             else -> "Đang kết nối"
         }
         state.completed -> "Đã đóng theo hẹn"
-        state.issue != null -> "Đã kết thúc"
+        state.issue != null -> "Đã ngắt"
+        state.version != null -> "Đã đóng phiên"
         state.selected != null -> "Sẵn sàng thử"
         else -> "Chưa kết nối"
     }
@@ -302,6 +336,7 @@ private fun Result(state: ProbeState) {
             "Không ghi nhận ngắt kênh. WristBridge đã chủ động đóng kết nối. Chưa xác thực với đồng hồ.")
     } else {
         val detail = when {
+            state.keyStatus == KeyStatus.READY -> "Xem Nhật ký để biết bước cuối. Phiên mới sẽ xác thực lại và không tự cài tệp."
             state.version != null -> "Đã nhận SPP v${state.version}. Theo dõi được ${state.heldSeconds}/${options.seconds} giây."
             else -> "Xem Nhật ký để biết bước bị gián đoạn. Giữ nguyên ghép đôi và dữ liệu Mi Fitness."
         }
@@ -315,7 +350,7 @@ private fun Diagnostics(state: ProbeState) {
     LazyColumn(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
             if (state.busy) SessionProgress(state)
-            else InfoCard("Phiên thử gần nhất", "Nhật ký chỉ nằm trong bộ nhớ của ứng dụng. Báo cáo không chứa tên, địa chỉ Bluetooth, khóa hay dữ liệu gói tin.")
+            else InfoCard("Phiên gần nhất", "Nhật ký chỉ nằm trong bộ nhớ của ứng dụng. Báo cáo không chứa tên, địa chỉ Bluetooth, khóa hay dữ liệu gói tin.")
         }
         item {
             Surface(color = Ink, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {

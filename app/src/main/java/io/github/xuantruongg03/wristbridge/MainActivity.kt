@@ -27,7 +27,13 @@ class MainActivity : ComponentActivity() {
             val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
                 model.refresh()
             }
+            val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                if (uri?.scheme == "content") model.selectRpk(uri)
+            }
             BridgeScreen(
+                pickFile = { picker.launch(arrayOf("*/*")) },
+                reload = model::reloadApps,
+                install = model::install,
                 state = state,
                 choose = model::choose,
                 probe = model::probe,

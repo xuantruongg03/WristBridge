@@ -22,7 +22,7 @@ data class ProbeOptions(val seconds: Int = 30) {
 }
 
 // Timeout, cancellation and normal completion can race to close the same socket.
-private class Channel(private val link: ProbeLink) : Closeable {
+internal class Channel(private val link: ProbeLink) : Closeable {
     private val closed = AtomicBoolean()
 
     override fun close() {

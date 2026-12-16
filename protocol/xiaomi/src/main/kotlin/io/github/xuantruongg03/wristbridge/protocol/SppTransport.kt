@@ -1,0 +1,200 @@
+package io.github.xuantruongg03.wristbridge.protocol
+
+import java.io.Closeable
+import java.io.DataInputStream
+import java.io.EOFException
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.SocketTimeoutException
+import java.util.ArrayDeque
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+
+/** One writer per session. The reader only frames bytes, never uses keys or changes session state. */
+internal class SppTransport(
+    input: InputStream,
+    private val output: OutputStream,
+    config: L1Probe.Config
+) : Closeable {
+    private val incoming = ArrayBlockingQueue<Result<L1Probe.Frame>>(32)
+    private val window = (config.window ?: 1).coerceIn(1, 12)
+    private val ackMs = (config.timeoutMs ?: 4000).coerceIn(1500, 10000)
+    val packetSize = minOf(config.maxPacket ?: 2048, 64512)
+    private var tx = 0
+    private var rx = 0
+    var keys: SessionKeys? = null
+    private var authenticated = false
+    private val reader = thread(isDaemon = true, name = "WristBridge-SPP") {
+        val stream = DataInputStream(input)
+        try {
+            while (!Thread.currentThread().isInterrupted) {
+                val frame = runCatching { L1Probe.read(stream) }
+                incoming.put(frame)
+                if (frame.isFailure) break
+            }
+        } catch (_: InterruptedException) {
+            // close() releases queue backpressure. The caller owns and closes the socket.
+        }
+    }
+
+    fun activate() {
+        check(keys != null)
+        authenticated = true
+    }
+
+    private fun send(bytes: ByteArray) {
+        if (reader.isInterrupted) throw EOFException()
+        output.write(bytes)
+        output.flush()
+    }
+
+    private fun data(payload: ByteArray): ByteArray {
+        verify(payload.size <= packetSize, "Kích thước khung vượt giới hạn đồng hồ.")
+        val frame = L1Probe.frame(3, tx, payload)
+        tx = (tx + 1) and 255
+        return frame
+    }
+
+    private fun receive(timeoutMs: Long): L1Probe.Frame? =
+        incoming.poll(timeoutMs.coerceAtLeast(0), TimeUnit.MILLISECONDS)?.getOrThrow()
+
+    private fun process(frame: L1Probe.Frame): Reply? {
+        if (frame.type == 2) throw L1Probe.SessionEnded()
+        if (frame.type != 3) {
+            verify(frame.data.isEmpty())
+            return null
+        }
+        val body = frame.data
+        verify(body.size >= 2)
+        val channel = body[0].toInt() and 255
+        if (!frame.free && channel != 7 && channel != 10) {
+            if (frame.seq != rx) {
+                val ahead = ((frame.seq - rx) and 255) < 128
+                send(if (ahead) L1Probe.frame(0, rx) else L1Probe.frame(1, (rx - 1) and 255))
+                return null
+            }
+            send(L1Probe.frame(1, rx))
+            rx = (rx + 1) and 255
+        }
+        if (channel != 1) return null
+        val encrypted = body[1].toInt() == 2
+        if (!encrypted && (authenticated || body[1].toInt() != 1)) return null
+        val fields = body.copyOfRange(2, body.size)
+        val clear = if (encrypted) (keys ?: return null).receive(fields) else fields
+        val reply = Reply(Fields(clear), encrypted)
+        if (reply.type == 22 && reply.id == 1 && authenticated) {
+            val op = reply.payload().nested(3).int(1)
+            throw WatchFailure("Đồng hồ yêu cầu dừng truyền · mã $op.")
+        }
+        return reply
+    }
+
+    /** Each request has one response selector. A response can arrive before its transport ACK. */
+    fun request(type: Int, id: Int, packet: ByteArray): Fields {
+        check(authenticated == (type != 1))
+        val seq = tx
+        val body = if (authenticated) byteArrayOf(1, 2) + checkNotNull(keys).send(packet)
+            else byteArrayOf(1, 1) + packet
+        val request = data(body)
+        send(request)
+        val deadline = after(15000)
+        var retries = 0
+        var acknowledged = false
+        while (true) {
+            val remaining = left(deadline)
+            if (remaining <= 0 && acknowledged && type == 20 && id == 0) throw AppListUnavailable()
+            if (remaining <= 0) throw SocketTimeoutException()
+            val f = receive(if (acknowledged) remaining else minOf(ackMs.toLong(), remaining))
+            if (f == null || f.type == 0 && f.seq == seq) {
+                if (f == null && acknowledged && type == 20 && id == 0) throw AppListUnavailable()
+                if (acknowledged || ++retries > 2 || left(deadline) <= 0) throw SocketTimeoutException()
+                send(request)
+                continue
+            }
+            if (f.type == 1 && f.seq == seq) acknowledged = true
+            val reply = process(f) ?: continue
+            if (reply.type != type || reply.id != id) continue
+            verify(!authenticated || reply.encrypted)
+            if (type == 20 && id == 0 && reply.packet.optional(100) == 1) throw AppListUnavailable()
+            val payload = reply.payload()
+            if (type == 1 && payload.has(3)) {
+                throw WatchFailure("Đồng hồ từ chối xác thực · mã ${payload.int(3)}. Giữ nguyên ghép đôi.")
+            }
+            return payload
+        }
+    }
+
+    /** Pump inbound frames and acknowledge them even while the user is choosing a file. */
+    fun idle() {
+        receive(200)?.let { process(it) }
+    }
+
+    private class Pending(val frame: ByteArray) {
+        val seq get() = frame[3].toInt() and 255
+    }
+
+    fun transfer(slices: MassSlices, progress: (Int, Int) -> Unit, waiting: () -> Unit): Fields {
+        check(authenticated)
+        val pending = ArrayDeque<Pending>()
+        var sent = 0
+        var retries = 0
+        var deadline = after(ackMs)
+        fun resend() {
+            if (++retries > 3) throw WatchFailure("Không nhận được xác nhận các phần RPK sau 3 lần gửi lại.")
+            pending.forEach { send(it.frame) }
+            deadline = after(ackMs)
+        }
+        while (sent < slices.count || pending.isNotEmpty()) {
+            while (sent < slices.count && pending.size < window) {
+                // The Xiaomi MASS channel is specified as raw data, not encrypted protobuf.
+                val frame = data(byteArrayOf(2, 1) + slices.next())
+                send(frame)
+                pending.addLast(Pending(frame))
+                sent++
+            }
+            val f = if (left(deadline) > 0) receive(left(deadline)) else null
+            if (f == null) {
+                resend()
+                continue
+            }
+            val reply = process(f)
+            if (reply?.type == 20 && reply.id == 2) {
+                // Some watches deliver the install result before their final cumulative ACK.
+                val result = reply.payload().nested(4)
+                verify(sent == slices.count || result.int(1) != 0, "Đồng hồ báo kết quả quá sớm.")
+                return result
+            }
+            if (f.type != 0 && f.type != 1) continue
+            // NACK identifies the first missing sequence. ACK covers everything up to its sequence.
+            val accepted = ((f.seq - pending.first.seq) and 255) + if (f.type == 1) 1 else 0
+            if (accepted > pending.size) continue // old ACK, including across 255 -> 0
+            if (accepted > 0) {
+                repeat(accepted) { pending.removeFirst() }
+                retries = 0
+                deadline = after(ackMs)
+                progress(sent - pending.size, slices.count)
+            }
+            if (f.type == 0 && pending.isNotEmpty()) resend()
+        }
+        waiting()
+        val end = after(60000)
+        while (left(end) > 0) {
+            val f = receive(left(end)) ?: break
+            val reply = process(f) ?: continue
+            if (reply.type == 20 && reply.id == 2) return reply.payload().nested(4)
+        }
+        throw WatchFailure("Đã gửi xong nhưng chưa nhận kết quả cài đặt. Đọc lại danh sách ứng dụng trước khi thử lại.")
+    }
+
+    private fun after(ms: Int) = System.nanoTime() + ms * 1_000_000L
+    private fun left(deadline: Long) = (deadline - System.nanoTime()) / 1_000_000L
+
+    override fun close() {
+        reader.interrupt()
+        keys?.close()
+        keys = null
+        authenticated = false
+        incoming.clear()
+    }
+}

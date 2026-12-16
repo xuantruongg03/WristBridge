@@ -1,0 +1,168 @@
+package io.github.xuantruongg03.wristbridge.protocol
+
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.security.MessageDigest
+import java.util.zip.CRC32
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class WatchSessionTest {
+    @get:Rule val dir = TemporaryFolder()
+
+    private fun testKey() = ByteArray(16) { it.toByte() }
+    private val manifest = """{"package":"org.example.wrist","name":"Wrist Test","versionCode":9,"versionName":"1.2"}"""
+    private fun zip(json: String = manifest, entry: String = "main.js"): ByteArray {
+        val buf = ByteArrayOutputStream()
+        ZipOutputStream(buf).use {
+            it.putNextEntry(ZipEntry("manifest.json"))
+            it.write(json.toByteArray())
+            it.closeEntry()
+            it.putNextEntry(ZipEntry(entry))
+            it.write(ByteArray(40000).apply { java.util.Random(7).nextBytes(this) })
+            it.closeEntry()
+        }
+        return buf.toByteArray()
+    }
+
+    private fun runPeer(peer: SimulatedWatch = SimulatedWatch(), block: (WatchSession) -> Unit) {
+        peer.use {
+            val v = VersionProbe.exchange(it.input, it) {}
+            assertEquals(3, v)
+            WatchSession.start(it.input, it, v).use { session ->
+                val key = testKey()
+                try {
+                    session.authenticate(key)
+                } finally {
+                    assertArrayEquals(ByteArray(16), key)
+                }
+                block(session)
+            }
+        }
+    }
+
+    @Test fun independentHmacAndCcmVector() {
+        fun hex(value: String) = value.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        val phone = ByteArray(16) { (it + 16).toByte() }
+        val watch = ByteArray(16) { (it + 32).toByte() }
+        val signature = hex("17aa8eecac21d9d71cba6ea653d126d77abc2f4d0357f1cce01d433d40e42235")
+        SessionKeys.derive(testKey(), phone, watch, signature).use {
+            val confirm = Fields(it.confirmation(phone, watch)).nested(3).nested(32)
+            assertArrayEquals(hex("7e6e4d786282c1af4441b2ed315da93c8ae2c820a72df584d62315d73913a9dc"), confirm.bytes(1))
+            assertArrayEquals(hex("806da21774fd2fa931683c49eb4ac1b650bf6f4e206d"), confirm.bytes(2))
+        }
+        assertArrayEquals(hex("08141000"), command(20, 0))
+    }
+
+    @Test(timeout = 12000) fun fullInstallAcrossSequenceWrapWithNackAndResume() {
+        val data = zip()
+        val peer = SimulatedWatch().apply { nackOnce = true; offset = 101 }
+        RpkPackage.stage(data.inputStream(), dir.root).use { app ->
+            assertEquals("1.2", app.versionName)
+            assertEquals("Wrist Test", app.name)
+            runPeer(peer) { session ->
+                assertEquals("Clock", session.listApps().single().label)
+                val stages = mutableListOf<InstallStep>()
+                val counts = mutableListOf<Int>()
+                session.install(app, { stages.add(it) }, { done, _ -> counts.add(done) })
+                assertEquals(InstallStep.entries.toList(), stages)
+                assertTrue(peer.partCount > 256)
+                assertEquals(peer.partCount, counts.last())
+                assertEquals(counts.distinct().sorted(), counts)
+                assertEquals(2, session.listApps().size)
+            }
+        }
+        assertEquals(1, peer.installCount)
+        val raw = peer.payload.toByteArray()
+        assertArrayEquals(byteArrayOf(0, 64), raw.copyOf(2))
+        assertArrayEquals(MessageDigest.getInstance("MD5").digest(data), raw.copyOfRange(2, 18))
+        val buf = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
+        assertEquals(data.size - 101, buf.getInt(18))
+        assertArrayEquals(data.copyOfRange(101, data.size), raw.copyOfRange(22, raw.size - 4))
+        assertEquals(CRC32().apply { update(raw, 0, raw.size - 4) }.value.toInt(), buf.getInt(raw.size - 4))
+        assertTrue(dir.root.listFiles()!!.isEmpty())
+    }
+
+    @Test fun deviceProofAndConfirmationMustBothPass() {
+        for (peer in listOf(SimulatedWatch().apply { badProof = true }, SimulatedWatch().apply { allow = false })) {
+            assertThrows(WatchFailure::class.java) { runPeer(peer) { fail() } }
+            assertFalse(peer.verified)
+            assertTrue(peer.commands.all { it.first == 1 })
+            assertEquals(if (peer.badProof) 1 else 2, peer.commands.size)
+        }
+    }
+
+    @Test fun firmwareCanProvideOrderedSystemAppsInstead() {
+        runPeer(SimulatedWatch().apply { systemApps = true }) {
+            assertEquals(WatchApp("org.test.clock", "Clock", 0), it.listApps().single())
+        }
+    }
+
+    @Test fun refusedOrMismatchedTransferNeverWritesFile() {
+        RpkPackage.stage(zip().inputStream(), dir.root).use { app ->
+            for (peer in listOf(SimulatedWatch().apply { reject = 3 },
+                    SimulatedWatch().apply { massIdMismatch = true },
+                    SimulatedWatch().apply { offset = app.size + 1 })) {
+                assertThrows(WatchFailure::class.java) {
+                    runPeer(peer) { it.listApps(); it.install(app, {}, { _, _ -> }) }
+                }
+                assertEquals(0, peer.partCount)
+            }
+        }
+    }
+
+    @Test(timeout = 12000) fun finalAckIsNotInstallationAndPackageMustMatch() {
+        RpkPackage.stage(zip().inputStream(), dir.root).use { app ->
+            for (peer in listOf(SimulatedWatch().apply { lostResult = true },
+                    SimulatedWatch().apply { resultCode = 2 },
+                    SimulatedWatch().apply { resultPackage = "org.example.other" })) {
+                assertThrows(IOException::class.java) {
+                    runPeer(peer) { it.listApps(); it.install(app, {}, { _, _ -> }) }
+                }
+                assertTrue(peer.partCount > 0)
+            }
+        }
+    }
+
+    @Test(timeout = 12000) fun earlyResultAndBareSuccessNeedAConfirmedPackage() {
+        RpkPackage.stage(zip().inputStream(), dir.root).use { app ->
+            val peer = SimulatedWatch().apply { earlyResult = true; bareResult = true }
+            runPeer(peer) {
+                it.listApps()
+                it.install(app, {}, { _, _ -> })
+            }
+            assertEquals(2, peer.commands.count { it == 20 to 0 })
+            val stale = SimulatedWatch().apply { bareResult = true; listedVersion = 8 }
+            assertThrows(WatchFailure::class.java) {
+                runPeer(stale) { it.listApps(); it.install(app, {}, { _, _ -> }) }
+            }
+        }
+    }
+
+    @Test fun invalidAndTamperedPackagesAreRejected() {
+        for (bad in listOf(byteArrayOf(1,2), zip("{}"), zip(manifest, "../bad"),
+            zip(manifest.replace(":9", ":0")), zip(manifest.replace(":9", ":9,\"versionCode\":8")))) {
+            assertThrows(WatchFailure::class.java) { RpkPackage.stage(bad.inputStream(), dir.root) }
+        }
+        assertEquals(0, dir.root.listFiles()!!.size)
+        RpkPackage.stage(zip().inputStream(), dir.root).use { app ->
+            val peer = SimulatedWatch()
+            app.file.appendBytes(byteArrayOf(0))
+            assertThrows(WatchFailure::class.java) {
+                runPeer(peer) { it.listApps(); it.install(app, {}, { _, _ -> }) }
+            }
+            assertEquals(0, peer.installCount)
+        }
+    }
+
+    @Test fun missingOrDuplicateStatusNeverMeansSuccess() {
+        assertThrows(WatchFailure::class.java) { Fields(byteArrayOf()).int(1) }
+        assertThrows(WatchFailure::class.java) { Fields(byteArrayOf(8, 0, 8, 0)).int(1) }
+    }
+}

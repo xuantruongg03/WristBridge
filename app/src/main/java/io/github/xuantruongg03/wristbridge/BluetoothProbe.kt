@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import io.github.xuantruongg03.wristbridge.protocol.VersionProbe
+import io.github.xuantruongg03.wristbridge.protocol.WatchSession
 import io.github.xuantruongg03.wristbridge.protocol.WatchProfile
 import java.io.Closeable
 import java.io.IOException
@@ -28,6 +29,10 @@ interface ProbeLink : Closeable {
     fun connect()
     fun exchange(onSent: () -> Unit): Int
     fun observe()
+}
+
+interface SessionLink : ProbeLink {
+    fun startSession(version: Int): WatchSession
 }
 
 class NoLongerPaired : IOException()
@@ -83,7 +88,7 @@ class BluetoothDevices(private val context: Context) {
     }
 
     @SuppressLint("MissingPermission")
-    fun open(id: String, record: (String) -> Unit): ProbeLink {
+    fun open(id: String, record: (String) -> Unit): SessionLink {
         if (!allowed()) throw SecurityException()
         val bt = adapter?.takeIf { it.isEnabled } ?: throw BluetoothOff()
         val device = bt.bondedDevices.orEmpty().firstOrNull { it.address == id } ?: throw NoLongerPaired()
@@ -114,9 +119,9 @@ class BluetoothDevices(private val context: Context) {
                 "Không có quyền dừng dò thiết bị"
             }
         } else "Bỏ qua dừng dò thiết bị do thiếu quyền")
-        // Only the read-only SPP Hello goes over this unauthenticated RFCOMM socket.
+        // The watch already has a bond. Verify the application-level proof before any RPK command.
         val socket = device.createInsecureRfcommSocketToServiceRecord(serialPort)
-        return object : ProbeLink {
+        return object : SessionLink {
             private val input by lazy { socket.inputStream.buffered() }
 
             override fun connect() {
@@ -126,6 +131,8 @@ class BluetoothDevices(private val context: Context) {
 
             override fun exchange(onSent: () -> Unit): Int =
                 VersionProbe.exchange(input, socket.outputStream, onSent)
+
+            override fun startSession(version: Int) = WatchSession.start(input, socket.outputStream, version)
 
             override fun observe() {
                 val scratch = ByteArray(1024)

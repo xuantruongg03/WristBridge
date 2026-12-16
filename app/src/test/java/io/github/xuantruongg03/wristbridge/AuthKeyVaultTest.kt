@@ -45,6 +45,21 @@ class AuthKeyVaultTest {
         }
     }
 
+    @Test fun challengeUsesOnlyTheSelectedDeviceAndAlwaysClearsTheBuffer() {
+        vault().save(device, testBytes.copyOf())
+        var borrowed: ByteArray? = null
+        assertThrows(IOException::class.java) {
+            vault().withKey(device) {
+                borrowed = it
+                assertArrayEquals(testBytes, it)
+                throw IOException("connection lost")
+            }
+        }
+        assertArrayEquals(ByteArray(16), borrowed)
+        assertThrows(IllegalArgumentException::class.java) { vault().withKey(other) { fail() } }
+        assertEquals(KeyStatus.READY, vault().status(device))
+    }
+
     @Test fun survivesReopenWithFreshIvAndNoPlaintext() {
         assertEquals(KeyStatus.EMPTY, vault().status(device))
         val input = testBytes.copyOf()

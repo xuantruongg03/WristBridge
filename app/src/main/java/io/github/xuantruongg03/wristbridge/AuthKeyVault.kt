@@ -94,21 +94,25 @@ internal class AuthKeyVault(private val directory: File, private val keys: Wrapp
         }
     }
 
+    // The connection borrows a temporary plaintext buffer only for the challenge.
+    fun <T> withKey(id: String, use: (ByteArray) -> T): T {
+        val name = alias(id)
+        val file = File(directory, name)
+        require(file.length() == 45L)
+        val clear = decrypt(name, checkNotNull(keys.find(name)), file.readBytes())
+        return try {
+            check(clear.size == 16)
+            use(clear)
+        } finally {
+            clear.fill(0)
+        }
+    }
+
     // A file alone is insufficient evidence of a usable key. Never regenerate on read.
     fun status(id: String): KeyStatus {
         return try {
-            val name = alias(id)
-            val file = File(directory, name)
-            if (!file.exists()) return KeyStatus.EMPTY
-            require(file.length() == 45L)
-            val key = checkNotNull(keys.find(name))
-            val clear = decrypt(name, key, file.readBytes())
-            try {
-                check(clear.size == 16)
-                KeyStatus.READY
-            } finally {
-                clear.fill(0)
-            }
+            if (!File(directory, alias(id)).exists()) return KeyStatus.EMPTY
+            withKey(id) { KeyStatus.READY }
         } catch (_: Exception) {
             KeyStatus.UNREADABLE
         }

@@ -1,0 +1,138 @@
+package io.github.xuantruongg03.wristbridge.protocol
+
+import com.google.gson.Strictness
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
+import java.io.ByteArrayOutputStream
+import java.io.Closeable
+import java.io.File
+import java.io.InputStream
+import java.nio.ByteBuffer
+import java.security.MessageDigest
+import java.util.zip.CRC32
+import java.util.zip.ZipFile
+
+/** A private snapshot avoids rereading a changed document after user confirmation. */
+class RpkPackage private constructor(
+    internal val file: File,
+    val packageName: String,
+    val name: String,
+    val versionCode: Long,
+    val versionName: String,
+    val size: Int,
+    val sha256: String,
+    internal val md5: ByteArray
+) : Closeable {
+    override fun close() { file.delete() }
+
+    internal fun checkSnapshot() {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(32768)
+            while (true) {
+                val count = input.read(buf)
+                if (count < 0) break
+                digest.update(buf, 0, count)
+            }
+        }
+        verify(file.length() == size.toLong() && hex(digest.digest()) == sha256,
+            "Tệp đã thay đổi sau khi kiểm tra. Hãy chọn lại RPK.")
+    }
+
+    companion object {
+        const val LIMIT = 32 * 1024 * 1024
+        private const val MANIFEST_LIMIT = 256 * 1024
+        private fun hex(data: ByteArray) = data.joinToString("") { "%02x".format(it) }
+
+        fun stage(input: InputStream, directory: File): RpkPackage {
+            val target = File.createTempFile("rpk-", ".tmp", directory)
+            try {
+                val sha = MessageDigest.getInstance("SHA-256")
+                val md5 = MessageDigest.getInstance("MD5") // MASS protocol identifier, not a signature
+                var size = 0
+                target.outputStream().use { output ->
+                    val buffer = ByteArray(32768)
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        verify(n > 0 && size + n <= LIMIT, "Chỉ hỗ trợ RPK tối đa 32 MiB.")
+                        size += n
+                        output.write(buffer, 0, n)
+                        sha.update(buffer, 0, n)
+                        md5.update(buffer, 0, n)
+                    }
+                }
+                val fields = manifest(target)
+                val id = fields["package"].orEmpty()
+                val code = fields["versionCode"]?.toLongOrNull() ?: 0L
+                verify(id.length in 3..255 && id.matches(Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")),
+                    "Tên gói trong manifest.json không hợp lệ.")
+                verify(code in 1..0xffffffffL, "RPK thiếu versionCode hợp lệ.")
+                return RpkPackage(target, id, display(fields["name"], id), code,
+                    display(fields["versionName"], code.toString()), size, hex(sha.digest()), md5.digest())
+            } catch (e: Exception) {
+                target.delete()
+                if (e is WatchFailure) throw e
+                throw WatchFailure("Không đọc được RPK. Kiểm tra cấu trúc ZIP và manifest.json.")
+            }
+        }
+
+        private fun display(field: String?, fallback: String): String =
+            field?.trim()?.takeIf { it.length in 1..128 && it.none { c ->
+                c.isISOControl() || Character.getType(c) == Character.FORMAT.toInt()
+            } } ?: fallback
+
+        private fun manifest(file: File): Map<String, String> {
+            val manifest = ByteArrayOutputStream()
+            val names = HashSet<String>()
+            var total = 0L
+            var content = false
+            ZipFile(file).use { zip ->
+                val buffer = ByteArray(16384)
+                for (entry in zip.entries()) {
+                    val name = entry.name
+                    verify(names.size < 4096 && names.add(name) && name.length in 1..512 &&
+                        !name.startsWith('/') && '\\' !in name && ".." !in name.split('/') &&
+                        '\u0000' !in name, "RPK có đường dẫn hoặc số lượng mục không hợp lệ.")
+                    if (entry.isDirectory) continue
+                    val crc = CRC32()
+                    var bytes = 0L
+                    zip.getInputStream(entry).use { stream ->
+                        while (true) {
+                            val n = stream.read(buffer)
+                            if (n < 0) break
+                            total += n
+                            bytes += n
+                            verify(n > 0 && total <= LIMIT * 3L, "Nội dung giải nén vượt giới hạn 96 MiB.")
+                            crc.update(buffer, 0, n)
+                            if (name == "manifest.json") {
+                                verify(bytes <= MANIFEST_LIMIT, "manifest.json quá lớn.")
+                                manifest.write(buffer, 0, n)
+                            } else if (!name.startsWith("META-INF/")) content = true
+                        }
+                    }
+                    verify(bytes == entry.size && crc.value == entry.crc, "Kích thước hoặc CRC của tệp RPK sai.")
+                }
+            }
+            verify(content && manifest.size() > 0, "Thiếu manifest.json ở thư mục gốc hoặc nội dung ứng dụng.")
+            val json = Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(manifest.toByteArray())).toString()
+            val values = mutableMapOf<String, String>()
+            JsonReader(json.reader()).use { reader ->
+                reader.strictness = Strictness.STRICT
+                reader.beginObject()
+                val keys = HashSet<String>()
+                while (reader.hasNext()) {
+                    val key = reader.nextName()
+                    verify(keys.add(key), "Trường trùng trong manifest.json.")
+                    when (key) {
+                        "name", "versionName", "package", "versionCode" -> values[key] = reader.nextString()
+                        else -> reader.skipValue()
+                    }
+                }
+                reader.endObject()
+                verify(reader.peek() == JsonToken.END_DOCUMENT)
+            }
+            return values
+        }
+    }
+}

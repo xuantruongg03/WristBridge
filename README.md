@@ -1,76 +1,66 @@
 <img src="docs/wristbridge.svg" width="96" height="96" alt="Biểu tượng WristBridge" />
 
-# WristBridge
+# WristBridge 0.4.0
 
-Ứng dụng Android viết bằng Kotlin cho Xiaomi Watch S5 46 mm Bluetooth bản Global.
+Ứng dụng Android viết bằng Kotlin để kết nối Xiaomi Watch S5 46 mm Bluetooth Global, xem ứng dụng trên đồng hồ và cài tệp RPK từ điện thoại. Phiên bản thử nghiệm này dùng ghép đôi hiện có và AuthKey do chủ đồng hồ cung cấp.
 
-## PoC 0.3.2
-
-WristBridge chỉ dùng **RFCOMM tương thích** với đồng hồ đã ghép đôi. Mỗi lần bấm sẽ mở một socket và gửi đúng một yêu cầu **SPP Hello** nếu kết nối thành công. Sau khi nhận được phiên bản SPP, ứng dụng theo dõi cùng kênh trong **30 hoặc 60 giây**. Bản này chưa xác thực đồng hồ hay cài RPK.
+**Mức kiểm chứng** · Trên Watch S5 thật, bản 0.3.0 từng nhận SPP v3 qua RFCOMM tương thích. Bản 0.3.1 có lần bị đóng kênh trước cả Hello. Luồng xác thực và cài RPK của 0.4.0 đã được thử với đồng hồ mô phỏng. Cần xác nhận trên firmware Global thực tế.
 
 ## Cài trên điện thoại
 
-1. Chủ repo [thiết lập khóa ký APK một lần bằng trình duyệt](docs/signing.md). Khi chưa cấu hình khóa, CI chỉ kiểm thử, không xuất APK.
-2. Trên Android 8+, tải `WristBridge-<phiên bản>-build<số>.apk` từ lần chạy mới nhất trên `main` có liên kết trong phần Summary của [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml). Artifacts được lưu 30 ngày, tùy chính sách repo. Từ bản ký cố định đầu tiên, chọn **Cập nhật**, không gỡ app hay xóa dữ liệu. Xem [lưu ý khi chuyển từ 0.3.1 cũ](docs/signing.md#chuyển-từ-apk-cũ) trước khi cài.
-3. Bật Bluetooth. Trên Android 12 trở lên, cấp quyền **Thiết bị ở gần**. Chọn đúng đồng hồ đã ghép đôi, đối chiếu phần cuối địa chỉ nếu có nhiều thiết bị cùng tên. Không chọn quên thiết bị, không ghép đôi lại, không xóa dữ liệu của Mi Fitness hay Notify.
+1. Chủ repo [thiết lập khóa ký APK một lần](docs/signing.md). GitHub Actions chỉ xuất APK khi đã đối chiếu thành công chứng chỉ ký cố định.
+2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.4.0-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
+3. Nếu đang dùng bản ký cố định cùng chứng chỉ, chọn **Cập nhật** để giữ AuthKey. Nếu chuyển từ APK cũ dùng khóa debug tạm thời, [đọc hướng dẫn trước khi gỡ WristBridge](docs/signing.md#chuyển-từ-apk-cũ). Gỡ WristBridge sẽ xóa khóa lưu trong ứng dụng.
+4. Bật Bluetooth và cấp quyền **Thiết bị ở gần** trên Android 12 trở lên. Chọn đúng Watch S5 đã ghép đôi, đối chiếu phần cuối địa chỉ. Giữ nguyên Mi Fitness, Notify, dữ liệu và ghép đôi hiện tại.
 
-## Thử trên Watch S5
+## Thử cài một ứng dụng
 
-1. Chọn Watch S5, giữ mặc định **30 giây** hoặc chọn **60 giây**, bấm **Thử kết nối**. Không cần nhập AuthKey hay thay đổi cài đặt Mi Fitness.
-2. Khi đồng hồ trả lời Hello, màn hình hiện phiên bản SPP và **Đang giữ kênh**. Có thể chuyển sang ứng dụng khác rồi quay lại. Không vuốt bỏ WristBridge khỏi danh sách ứng dụng gần đây.
-3. Khi hết giờ hoặc gặp lỗi, mở **Nhật ký → Sao chép báo cáo** trước lần thử mới. WristBridge không tự thử lại, không chuyển sang kiểu kết nối khác và không gửi lệnh thiết lập L1.
+1. Nếu chưa có khóa, bấm **Nhập AuthKey** dưới đồng hồ đang chọn. Nhập khóa của đúng thiết bị gồm 32 ký tự hex, có thể kèm tiền tố `0x`. Bấm **Lưu khóa**. Trạng thái **Đã lưu trên máy** chỉ xác nhận điện thoại đọc được khóa.
+2. Bấm **Kết nối và đọc ứng dụng**. WristBridge mở RFCOMM tương thích, đọc SPP, thiết lập L1, xác thực hai chiều rồi đọc danh sách trên cùng một kết nối. Khi thấy **Đã kết nối**, bấm **Xem** hoặc biểu tượng làm mới để kiểm tra danh sách.
+3. Bấm **Chọn tệp RPK** và chọn tệp từ nguồn tin cậy. Cũng có thể chọn trước khi kết nối bằng nút **Chọn RPK**. Tệp chỉ được kiểm tra trên điện thoại ở bước này.
+4. Bấm **Cài RPK lên đồng hồ**. Kiểm tra thiết bị, tên gói, phiên bản, kích thước và SHA-256 trước khi xác nhận **Cài đặt** hoặc **Cập nhật**. Nếu đồng hồ hỏi, xác nhận trực tiếp trên đồng hồ. Chọn **Hủy** để quay lại mà chưa gửi yêu cầu cài.
+5. Theo dõi tiến độ theo số phần đã được xác nhận. Chờ **Cài đặt thành công** và danh sách tự cập nhật. Mở ứng dụng trên đồng hồ để kiểm tra rồi bấm **Ngắt kết nối**. Khi đang chờ thao tác, phiên tự đóng sau 10 phút.
 
-### Cách đọc kết quả
+Khi chưa lưu AuthKey, **Thử kết nối** gửi Hello rồi theo dõi thụ động 30 hoặc 60 giây. Đồng hồ có thể đóng phiên thụ động. Phiên có AuthKey đi thẳng từ Hello sang L1 và xác thực, không đợi bộ đếm này.
 
-| Dấu hiệu | Điều đã kiểm tra được |
+## Chẩn đoán
+
+Mở **Nhật ký → Sao chép báo cáo** trước lần kết nối kế tiếp. Báo cáo gồm phiên bản, trạng thái Bluetooth, thời điểm, bước xử lý và mã lỗi. Không gửi AuthKey, tệp khóa ký hoặc log Mi Fitness.
+
+| Dấu hiệu | Cách xử lý |
 | --- | --- |
-| Chưa kết nối RFCOMM | Android chưa mở được kênh nên chưa gửi Hello và chưa tính giờ. SPP trong bộ nhớ đệm chỉ là thông tin dịch vụ đã được lưu. |
-| SPP v3 | Đồng hồ gửi giá trị 3 trong phản hồi phiên bản. |
-| Đã theo dõi đủ thời gian | Trong thời gian quan sát, Android không báo đóng hoặc lỗi đọc. WristBridge chủ động đóng khi hết giờ. |
-| Kênh ngắt trước thời hạn | Luồng đọc kết thúc hoặc gặp lỗi. Xem thời gian thực tế trong nhật ký. Cần thêm dữ liệu để xác định nguyên nhân. |
-| Đã dừng phép thử | Người dùng hoặc Android kết thúc phiên sớm. |
+| Lỗi mở RFCOMM trước Hello | Chưa sử dụng AuthKey để xác thực. Giữ đồng hồ gần điện thoại, tạm dừng phiên truyền của ứng dụng khác nếu có. Không hủy ghép đôi. |
+| Nhận SPP v3 rồi dừng ở L1 | Đã có phản hồi Hello. Xem lỗi cấu hình, CRC hoặc thời gian chờ trong nhật ký. |
+| Không xác thực được | Kiểm tra khóa tương ứng với thiết bị. Chỉ dùng **Đổi khóa** khi đã có khóa đúng. |
+| Đã xác thực nhưng chưa đọc được danh sách | Ghi nhận mã phản hồi. Bản này cần đọc danh sách thành công trước khi cho cài. |
+| Đồng hồ từ chối cài | Kiểm tra mã lỗi, dung lượng, pin, phiên bản và khả năng hỗ trợ RPK của firmware. |
+| Đủ 100% hoặc đã ngắt trước khi nhận kết quả | Kiểm tra trực tiếp trên đồng hồ và kết nối lại để đọc danh sách trước khi thử lại. Đồng hồ có thể tiếp tục cài sau khi ngắt. |
 
-Nếu Android đóng socket trước Hello, kiểm tra dòng **Lỗi I/O khi mở RFCOMM**. Trên API 34 trở lên, báo cáo ghi thêm mã lỗi socket nếu hệ điều hành cung cấp. Thay đổi thời gian theo dõi không ảnh hưởng đến bước mở socket.
+Trong phiên có khóa, nếu Android báo kênh đóng trong hai giây đầu khi mở RFCOMM, ứng dụng đóng socket cũ, chờ một giây và thử lại đúng một lần với cùng phương thức. Không chuyển sang RFCOMM chuẩn. Không tự phát lại yêu cầu cài sau khi đứt kết nối.
 
-Theo dõi là phép thử thụ động. Phần mềm đọc để nhận biết mất kết nối, không gửi lặp Hello hay tự phát gói giữ kết nối. Một kênh im lặng chưa chứng minh đồng hồ vẫn xử lý lệnh.
+## Kiến trúc và giới hạn
 
-### Điều khiển phiên
+- `:app` dùng Jetpack Compose và một dịch vụ tiền cảnh để giữ socket khi mở trình chọn tệp hoặc xoay màn hình. Chỉ dùng thiết bị đã ghép đôi. Không đăng nhập Xiaomi, không yêu cầu quyền Internet, không sửa dữ liệu của ứng dụng khác.
+- AuthKey của từng thiết bị được mã hóa AES-256-GCM bằng khóa trong Android Keystore, lưu riêng tại `noBackupFilesDir`. **Đổi khóa** và **Xóa** chỉ tác động đến bản lưu của thiết bị được chọn trong WristBridge. Không đưa khóa vào báo cáo hoặc GitHub. Nếu dán từ clipboard, xóa lịch sử clipboard sau khi dùng.
+- `:protocol:xiaomi` xử lý SPP v2/v3, CRC-16/ARC, trao đổi nonce và HMAC, xác nhận AES-CCM và lệnh protobuf dùng AES-CTR theo giao thức Xiaomi. AuthKey không được gửi trực tiếp. Kênh RFCOMM tương thích không yêu cầu xác thực ở tầng Bluetooth và dữ liệu RPK trên kênh MASS không được mã hóa ở tầng ứng dụng.
+- Tệp được sao vào bộ nhớ đệm riêng, dọn khi nhập tệp mới. Giới hạn 32 MiB cho RPK, 96 MiB khi giải nén, 4.096 mục và 256 KiB cho `manifest.json` ở thư mục gốc. Kiểm tra đường dẫn, kích thước, CRC, `package`, `versionCode` và đối chiếu lại SHA-256 trước khi gửi. Không xác minh danh tính nhà phát hành hay sửa chữ ký RPK.
+- Sau khi đồng hồ chấp nhận yêu cầu cài và đề nghị truyền MASS loại 64, ứng dụng kiểm tra mã nhận diện MD5, vị trí tiếp tục và kích thước phần. Truyền theo cửa sổ có giới hạn, CRC-32, xử lý ACK và NACK. Không hỗ trợ chế độ nén bổ sung hoặc quá 65.535 phần.
+- Chỉ báo thành công khi nhận mã cài thành công kèm đúng gói. Nếu phản hồi thiếu tên gói, WristBridge đọc lại danh sách để đối chiếu cả tên gói và mã phiên bản. Phản hồi truyền đủ dữ liệu riêng lẻ chưa xác nhận kết quả cài.
 
-- Mở socket tối đa 12 giây. Gửi và nhận Hello tối đa 8 giây. Bộ đếm 30 hoặc 60 giây chỉ bắt đầu sau khi nhận phản hồi phiên bản hợp lệ. Bấm **Dừng và ngắt kết nối** để dừng sớm.
-- Dịch vụ Android loại `connectedDevice` chỉ chạy trong phiên do bạn khởi động. Có thể dừng từ thông báo nếu hệ thống hiển thị thông báo. Trên Android 13 trở lên, thông báo có thể chỉ hiện trong danh sách ứng dụng đang hoạt động. Ứng dụng không yêu cầu quyền đọc thông báo hoặc dữ liệu của Mi Fitness.
-- Nhật ký chỉ ghi phiên bản, số build, API, thời gian, chế độ, mã lỗi socket nếu có, các bước, thông số giao thức dạng số và lần đầu WristBridge ra nền/trở lại khi giữ kênh. Không ghi danh tính ứng dụng khác, địa chỉ, tên thiết bị, khóa hay nội dung gói. Tránh gửi nhật ký riêng của Mi Fitness.
+## Build và kiểm thử
 
-## Kiểm tra lưu khóa
-
-1. Dưới đồng hồ đang chọn, bấm **Nhập AuthKey**. Nhập 32 ký tự hex (0–9, a–f, A–F), có thể thêm tiền tố `0x`. Nếu chỉ thử giao diện và lưu trữ, có thể dùng 32 ký tự hex giả rồi xóa sau. Khóa đúng định dạng vẫn có thể sai với đồng hồ.
-2. Nhấn **Lưu khóa**. Chờ trạng thái **Đã lưu trên máy** rồi đóng và mở lại ứng dụng để kiểm tra. Đổi thiết bị sẽ đổi trạng thái khóa tương ứng.
-3. **Đổi khóa** mở ô trống. **Xóa** yêu cầu xác nhận và chỉ tác động đến khóa của thiết bị đang chọn trong WristBridge. Nếu không đọc được khóa, hãy thử mở lại ứng dụng trước khi quyết định thay hoặc xóa.
-4. Không gửi AuthKey cho người khác, đưa vào GitHub hoặc ghi trong báo cáo. Nếu dán khóa từ clipboard, hãy xóa khỏi lịch sử clipboard sau khi dùng.
-
-## Bảo mật và kiến trúc
-
-- `:app` dùng Compose, API Bluetooth công khai và Android Keystore. Ô nhập ẩn toàn bộ ký tự, chặn chụp màn hình trong hộp thoại và không lưu nội dung khi tạo lại giao diện. Không hiển thị lại khóa đã lưu.
-- Mỗi thiết bị có một khóa AES-256 riêng trong Android Keystore. Bản ghi AES-GCM có IV ngẫu nhiên và thẻ xác thực 128 bit, gắn với thiết bị bằng dữ liệu xác thực bổ sung. Tệp mã hóa được thay thế nguyên tử trong thư mục riêng `noBackupFilesDir`. Ứng dụng tắt sao lưu, không đăng nhập Xiaomi và không yêu cầu quyền Internet.
-- Quyền Bluetooth dùng để đọc thiết bị đã ghép đôi, dừng quá trình dò tìm đang diễn ra trước khi kết nối nếu có quyền và mở RFCOMM. Ứng dụng không bắt đầu quét, sửa ghép đôi hay can thiệp vào ứng dụng khác.
-- RFCOMM tương thích không yêu cầu xác thực kênh Bluetooth. Chỉ sử dụng các yêu cầu thăm dò công khai. Phần thử kênh không có quyền truy cập kho AuthKey qua giao diện giao thức.
-- Ứng dụng chỉ gọi phần xử lý Hello của `:protocol:xiaomi` khi giao tiếp với đồng hồ. Mã thử nghiệm L1 và kiểm thử của nó vẫn được giữ trong mô-đun giao thức để nghiên cứu sau. Giới hạn tìm Hello là 8 KiB. Giai đoạn quan sát dừng khi đạt ngưỡng 256 KiB để tránh xử lý lưu lượng ngoài dự kiến.
-
-## Build
-
-Dùng JDK 17, Android SDK Platform 36, Build Tools 35.0.0 và Gradle Wrapper đi kèm.
+Cần JDK 17, Android SDK Platform 36, Build Tools 35.0.0 và Gradle Wrapper đi kèm.
 
 ```sh
-./gradlew :protocol:xiaomi:test :app:testDebugUnitTest :app:assemblePoc
+./gradlew :protocol:xiaomi:test :app:testDebugUnitTest :app:assemblePoc :app:lintDebug
 ```
 
-Gradle tạo tệp chưa ký `app/build/outputs/apk/poc/app-poc-unsigned.apk`. GitHub Actions kiểm tra APK khi push hoặc mở PR vào `main`. Chỉ push vào `main` hoặc **Run workflow** trên `main` mới ký và phát hành APK đã đối chiếu chứng chỉ. Xem [quy trình ký và khôi phục](docs/signing.md).
+Gradle tạo APK chưa ký ở `app/build/outputs/apk/poc/app-poc-unsigned.apk`. GitHub Actions chạy kiểm thử, đóng gói và kiểm tra an toàn ký. Chỉ push hoặc **Run workflow** trên `main` mới được ký bằng khóa của repo. Xem [quy trình ký và khôi phục](docs/signing.md).
 
-Kiểm thử JVM dùng khóa AES tạm với bộ cung cấp khóa mô phỏng và phản hồi SPP giả lập. Cần kiểm tra Android Keystore và kết nối với đồng hồ trên điện thoại thật.
+Các bài kiểm thử JVM dùng khóa giả lập và phản hồi mô phỏng, bao gồm sai khóa, kết nối đóng sớm, gói lỗi, tiếp tục truyền, gửi lại, số thứ tự quay vòng, kết quả đến trước ACK cuối và mất kết nối trước khi đồng hồ trả kết quả.
 
-## Cơ sở thử nghiệm và hướng truyền RPK
-
-Kết quả ban đầu trên Watch S5 46 mm Bluetooth Global cho thấy kênh chuẩn đóng trước Hello, còn kênh tương thích trả về SPP 3. Trên 0.3.1 cũng đã có lần RFCOMM tương thích lỗi ngay khi mở, trước khi gửi Hello. Việc chỉ giữ phương thức từng nhận phản hồi không đảm bảo đồng hồ sẽ nhận mọi kết nối.
+## Tham khảo giao thức
 
 - [Gadgetbridge, chọn giao thức sau Hello](https://github.com/pschmitt/Gadgetbridge/blob/70b0867aba92c20757b229f30282d81382bdbe73/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/XiaomiSppSupport.java#L263-L285) chọn bộ xử lý V2 cho giá trị từ 2 trở lên. [Cấu trúc tham số phiên](https://github.com/pschmitt/Gadgetbridge/blob/70b0867aba92c20757b229f30282d81382bdbe73/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/XiaomiSppPacketV2.java#L112-L184) có phiên bản, kích thước gói, cửa sổ gửi và thời gian chờ.
 - [OronBox v1.3.0, khởi tạo phiên](https://github.com/OronCanopy/OronBox/blob/v1.3.0/lib/src/device/xiaomi/systems/xiaomi_device_component.dart#L103-L115) và [thiết lập L1](https://github.com/OronCanopy/OronBox/blob/v1.3.0/lib/src/device/xiaomi/protocol/transport/xiaomi_sar_controller.dart#L111-L154) cho thấy bước trao đổi cấu hình sau Hello. Khung L1 dùng tiêu đề 8 byte, thứ tự byte nhỏ trước và CRC-16/ARC trên phần tải. Cấu hình dùng các trường kiểu, độ dài và giá trị.
-- Đối với RPK, cần xác nhận mở RFCOMM và nhận Hello ổn định trước khi thử lại L1 trên máy thật, sau đó xác thực bằng khóa do người dùng cung cấp, xác minh kênh được bảo vệ và thử một lệnh chỉ đọc. Phiên truyền sau này sẽ gửi từng phần theo giới hạn đã thương lượng và chờ xác nhận từng bước tới khi có kết quả cài đặt. Bộ đếm 30/60 giây chỉ áp dụng cho phép thử hiện tại. Nếu mất kết nối cần thiết lập và xác thực lại, chỉ tiếp tục từ vị trí đã xác nhận nếu giao thức hỗ trợ.
+- [OronBox, xác thực](https://github.com/OronCanopy/OronBox/blob/v1.3.0/lib/src/device/xiaomi/utils/auth_utils.dart) và [cài ứng dụng](https://github.com/OronCanopy/OronBox/blob/v1.3.0/lib/src/device/xiaomi/systems/install_system.dart) mô tả chuỗi yêu cầu và phản hồi của phiên đã ghép đôi.

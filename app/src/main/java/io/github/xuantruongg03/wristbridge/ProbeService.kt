@@ -25,6 +25,8 @@ private const val NOTIFICATION = 31
 // A foreground service owns the socket. Activity recreation cannot duplicate a session.
 // The in-process state contains no key material and nothing is restored on process death.
 class BridgeApp : Application() {
+    internal val vault by lazy { AuthKeyVault(noBackupFilesDir, AndroidWrappingKeys()) }
+    internal val importScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     internal val screen = MutableStateFlow(ProbeState())
     internal var generation = 0
         private set
@@ -32,9 +34,11 @@ class BridgeApp : Application() {
 
     internal fun startProbe() {
         val old = screen.value
-        if (old.locked || old.selected == null || old.devices?.access != Access.READY) return
+        if (old.locked || old.selected == null || old.keyStatus == KeyStatus.CHECKING || old.devices?.access != Access.READY) return
         generation++
         screen.value = old.copy(busy = true, phase = null, version = null, issue = null,
+            session = if (old.keyStatus == KeyStatus.READY) SessionStage.CONNECTING else null,
+            sent = 0, total = 0, installed = false, apps = emptyList(),
             heldSeconds = 0, leftAt = null, returnedAt = null, completed = false, history = emptyList())
         try {
             startForegroundService(Intent(this, ProbeService::class.java).putExtra(RUN, generation))
@@ -45,14 +49,14 @@ class BridgeApp : Application() {
 
     internal fun startFailed() {
         val message = "Android không cho chạy phiên Bluetooth. Kiểm tra quyền Thiết bị ở gần rồi thử lại."
-        screen.update { it.copy(busy = false, issue = message, history = listOf(message)) }
+        screen.update { it.copy(busy = false, session = null, issue = message, history = listOf(message)) }
     }
 
     internal fun cancelProbe() {
         if (!screen.value.busy) return
         val job = running
         if (job != null) job.cancel()
-        else screen.update { it.copy(busy = false, issue = "Đã hủy trước khi mở kết nối.") }
+        else screen.update { it.copy(busy = false, session = null, issue = "Đã hủy trước khi mở kết nối.") }
     }
 }
 
@@ -81,7 +85,12 @@ class ProbeService : Service() {
             return START_NOT_STICKY
         }
         val job = scope.launch {
-            SessionProbe(host.screen, BluetoothDevices(host)::open).execute()
+            val devices = BluetoothDevices(host)
+            if (host.screen.value.session != null) {
+                PairedConnection(host.screen, devices::open, host.vault).execute()
+            } else {
+                SessionProbe(host.screen, devices::open).execute()
+            }
         }
         host.running = job
         job.invokeOnCompletion {
@@ -95,7 +104,7 @@ class ProbeService : Service() {
     }
 
     private fun notification(run: Int): Notification {
-        val channel = NotificationChannel(CHANNEL, "Thử kết nối", NotificationManager.IMPORTANCE_LOW)
+        val channel = NotificationChannel(CHANNEL, "Kết nối đồng hồ", NotificationManager.IMPORTANCE_LOW)
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java)
@@ -104,10 +113,11 @@ class ProbeService : Service() {
             .setAction(STOP).putExtra(RUN, run), flags)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.bridge_mark_mono)
-            .setContentTitle("WristBridge · Đang thử kết nối")
-            .setContentText("Giữ kênh ${host.screen.value.options.seconds} giây sau khi nhận phản hồi SPP")
+            .setContentTitle("WristBridge · Bluetooth")
+            .setContentText(if (host.screen.value.session != null) "Phiên ứng dụng đang hoạt động. Chạm để xem tiến độ."
+                else "Theo dõi ${host.screen.value.options.seconds} giây sau khi nhận phản hồi SPP")
             .setContentIntent(open)
-            .addAction(Notification.Action.Builder(null, "Dừng thử", stop).build())
+            .addAction(Notification.Action.Builder(null, "Ngắt kết nối", stop).build())
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .build()
