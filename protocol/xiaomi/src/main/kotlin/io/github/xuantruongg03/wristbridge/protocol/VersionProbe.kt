@@ -27,14 +27,17 @@ object VersionProbe {
         val buffer = ByteArray(MAX_READ)
         var size = 0
         var start = 0
+        var needed = 7
         fun octet(i: Int) = buffer[i].toInt() and 0xff
         while (size < MAX_READ) {
-            val count = input.read(buffer, size, minOf(512, MAX_READ - size))
+            // Leave any bytes of the next protocol frame on the same stream.
+            val count = input.read(buffer, size, minOf(needed, MAX_READ - size))
             if (count < 0) throw InvalidResponse()
             if (count == 0) throw IOException()
             size += count
 
             // RFCOMM is a byte stream. Keep an incomplete frame across socket reads.
+            needed = 1
             while (size - start >= 7) {
                 if (octet(start) != START || octet(start + 1) != 0xdc ||
                     octet(start + 2) != 0xfe || octet(start + 3) != 0
@@ -48,7 +51,10 @@ object VersionProbe {
                     continue
                 }
                 val end = start + 7 + body
-                if (end >= size) break
+                if (end >= size) {
+                    needed = end + 1 - size
+                    break
+                }
                 if (octet(end) != END) {
                     start++
                     continue

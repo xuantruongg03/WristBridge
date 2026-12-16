@@ -11,6 +11,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,7 +58,8 @@ private val Night = darkColorScheme(
 fun BridgeScreen(
     state: ProbeState,
     choose: (PairedDevice) -> Unit,
-    probe: (ProbeMode) -> Unit,
+    probe: () -> Unit,
+    configure: (ProbeOptions) -> Unit,
     saveKey: (String, ByteArray) -> Unit,
     deleteKey: (String) -> Unit,
     cancel: () -> Unit,
@@ -100,14 +102,22 @@ fun BridgeScreen(
                 } else {
                     val device = state.selected
                     val access = state.devices?.access
+                    val listState = rememberLazyListState()
+                    LaunchedEffect(state.busy) {
+                        if (state.busy) listState.scrollToItem(0)
+                    }
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         contentPadding = PaddingValues(bottom = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         item { Hero(state) }
-                        if (state.issue != null || state.version != null) {
-                            item { Result(state) { probe(ProbeMode.COMPATIBILITY) } }
+                        if (state.busy) {
+                            item { SessionProgress(state) }
+                        } else {
+                            if (state.issue != null || state.completed) item { Result(state) }
+                            if (device != null) item { SessionOptions(state, configure) }
                         }
                         if (access == Access.READY) {
                             item {
@@ -135,7 +145,7 @@ fun BridgeScreen(
                             if (list.isNotEmpty()) {
                                 item {
                                     Text(
-                                        "Phép thử chỉ đọc phiên bản SPP rồi tự ngắt kết nối. Không cần AuthKey để thử.",
+                                        "Không cần AuthKey. Phép thử không truyền tệp hay thay đổi ghép đôi.",
                                         color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                                         modifier = Modifier.padding(vertical = 6.dp)
                                     )
@@ -158,13 +168,13 @@ fun BridgeScreen(
                         }
                     }
                     val (label, action) = when {
-                        state.busy -> "Hủy và ngắt kết nối" to cancel
+                        state.busy -> "Dừng và ngắt kết nối" to cancel
                         access == Access.NEED_PERMISSION -> "Cấp quyền Bluetooth" to permission
                         access == Access.DISABLED || (access == Access.READY && state.devices.items.isEmpty()) ->
                             "Mở cài đặt Bluetooth" to openSettings
                         access == Access.ERROR -> "Thử lại" to refresh
                         else -> (if (state.history.isEmpty()) "Thử kết nối" else "Thử lại") to {
-                            if (device?.suggested == true) probe(ProbeMode.STANDARD) else confirmId = device?.id
+                            if (device?.suggested == true) probe() else confirmId = device?.id
                         }
                     }
                     if (access != Access.UNAVAILABLE && access != null) {
@@ -191,7 +201,7 @@ fun BridgeScreen(
                             onDismissRequest = { confirmId = null },
                             title = { Text("Xác nhận đồng hồ") },
                             text = { Text("Tên “${device.name}” chưa khớp với Watch S5 46 mm. Chỉ tiếp tục nếu đây là đồng hồ của bạn đã được đổi tên.") },
-                            confirmButton = { TextButton(onClick = { confirmId = null; probe(ProbeMode.STANDARD) }) { Text("Đúng đồng hồ") } },
+                            confirmButton = { TextButton(onClick = { confirmId = null; probe() }) { Text("Đúng đồng hồ") } },
                             dismissButton = { TextButton(onClick = { confirmId = null }) { Text("Quay lại") } }
                         )
                     }
@@ -209,9 +219,11 @@ private fun Hero(state: ProbeState) {
         state.busy -> when (state.phase) {
             Phase.CONNECTED -> "Đang gửi SPP Hello"
             Phase.SENT -> "Đang chờ phản hồi"
+            Phase.NEGOTIATING -> "Đang thiết lập L1"
+            Phase.HOLDING -> "Đang giữ kênh"
             else -> "Đang kết nối"
         }
-        state.version != null -> "Đã thử thành công"
+        state.completed -> "Đã đóng theo hẹn"
         state.issue != null -> "Đã kết thúc"
         state.selected != null -> "Sẵn sàng thử"
         else -> "Chưa kết nối"
@@ -284,20 +296,19 @@ private fun InfoCard(title: String, detail: String) {
 }
 
 @Composable
-private fun Result(state: ProbeState, tryCompatibility: () -> Unit) {
-    if (state.version != null) {
-        InfoCard("Đã nhận phản hồi và đóng kết nối", "SPP v${state.version} là phiên bản giao thức Bluetooth của đồng hồ. Bản thử này chưa xác thực hoặc đọc firmware.")
+private fun Result(state: ProbeState) {
+    val options = state.options
+    if (state.completed) {
+        val setup = if (state.negotiated) "Đã nhận phản hồi L1. " else ""
+        InfoCard("Đã theo dõi đủ ${options.seconds} giây",
+            "${setup}Không ghi nhận ngắt kênh. WristBridge đã chủ động đóng kết nối. Chưa xác thực với đồng hồ.")
     } else {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            InfoCard(state.issue.orEmpty(), "Đặt đồng hồ ở gần. Nếu kênh đang bận, thử tạm dừng Notify, sau đó đến Mi Fitness nếu cần. Giữ nguyên dữ liệu và ghép đôi.")
-            if (state.offerCompatibility) {
-                Text("Chế độ tương thích dùng RFCOMM không yêu cầu xác thực kênh. Chỉ gửi yêu cầu phiên bản, không gửi khóa.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedButton(onClick = tryCompatibility, enabled = !state.locked, modifier = Modifier.fillMaxWidth()) {
-                    Text("Thử RFCOMM tương thích")
-                }
-            }
+        val detail = when {
+            state.version != null -> "Đã nhận SPP v${state.version}. Theo dõi được ${state.heldSeconds}/${options.seconds} giây. " +
+                if (options.l1) "Có thể tắt L1 để so sánh." else "Có thể thử bật L1 để so sánh."
+            else -> "Xem Nhật ký để biết bước bị gián đoạn. Giữ nguyên ghép đôi và dữ liệu Mi Fitness."
         }
+        InfoCard(state.issue.orEmpty(), detail)
     }
 }
 
@@ -306,7 +317,8 @@ private fun Diagnostics(state: ProbeState) {
     val context = LocalContext.current
     LazyColumn(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
-            InfoCard("Phiên thử gần nhất", "Nhật ký chỉ nằm trong bộ nhớ của ứng dụng. Báo cáo không chứa tên, địa chỉ Bluetooth, khóa hay dữ liệu gói tin.")
+            if (state.busy) SessionProgress(state)
+            else InfoCard("Phiên thử gần nhất", "Nhật ký chỉ nằm trong bộ nhớ của ứng dụng. Báo cáo không chứa tên, địa chỉ Bluetooth, khóa hay dữ liệu gói tin.")
         }
         item {
             Surface(color = Ink, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {

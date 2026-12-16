@@ -31,6 +31,7 @@ class MainActivity : ComponentActivity() {
                 state = state,
                 choose = model::choose,
                 probe = model::probe,
+                configure = model::configure,
                 cancel = model::cancel,
                 saveKey = model::saveKey,
                 deleteKey = model::deleteKey,
@@ -56,11 +57,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        model.visibility(true)
         model.refresh()
     }
 
     override fun onStop() {
-        if (!isChangingConfigurations) model.cancel()
+        if (!isChangingConfigurations) model.visibility(false)
         super.onStop()
     }
 }

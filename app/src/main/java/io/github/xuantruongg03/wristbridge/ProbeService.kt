@@ -1,0 +1,120 @@
+package io.github.xuantruongg03.wristbridge
+
+import android.app.Application
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Intent
+import android.os.IBinder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+private const val RUN = "run"
+private const val STOP = "stop"
+private const val CHANNEL = "connection_test"
+private const val NOTIFICATION = 31
+
+// A foreground service owns the socket. Activity recreation cannot duplicate a session.
+// The in-process state contains no key material and nothing is restored on process death.
+class BridgeApp : Application() {
+    internal val screen = MutableStateFlow(ProbeState())
+    internal var generation = 0
+        private set
+    internal var running: Job? = null
+
+    internal fun startProbe() {
+        val old = screen.value
+        if (old.locked || old.selected == null || old.devices?.access != Access.READY) return
+        generation++
+        screen.value = old.copy(busy = true, phase = null, version = null, issue = null,
+            heldSeconds = 0, leftAt = null, returnedAt = null, completed = false, negotiated = false, history = emptyList())
+        try {
+            startForegroundService(Intent(this, ProbeService::class.java).putExtra(RUN, generation))
+        } catch (_: RuntimeException) {
+            startFailed()
+        }
+    }
+
+    internal fun startFailed() {
+        val message = "Android không cho chạy phiên Bluetooth. Kiểm tra quyền Thiết bị ở gần rồi thử lại."
+        screen.update { it.copy(busy = false, issue = message, history = listOf(message)) }
+    }
+
+    internal fun cancelProbe() {
+        if (!screen.value.busy) return
+        val job = running
+        if (job != null) job.cancel()
+        else screen.update { it.copy(busy = false, issue = "Đã hủy trước khi mở kết nối.") }
+    }
+}
+
+class ProbeService : Service() {
+    private val host get() = application as BridgeApp
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val run = intent?.getIntExtra(RUN, -1)
+        if (intent?.action == STOP) {
+            if (run == host.generation) host.cancelProbe()
+            if (!host.screen.value.busy) stopSelfResult(startId)
+            return START_NOT_STICKY
+        }
+        if (run == null || run != host.generation || !host.screen.value.busy || host.running != null) {
+            if (!host.screen.value.busy) stopSelfResult(startId)
+            return START_NOT_STICKY
+        }
+        try {
+            startForeground(NOTIFICATION, notification(run))
+        } catch (_: RuntimeException) {
+            host.startFailed()
+            stopSelfResult(startId)
+            return START_NOT_STICKY
+        }
+        val job = scope.launch {
+            SessionProbe(host.screen, BluetoothDevices(host)::open).execute()
+        }
+        host.running = job
+        job.invokeOnCompletion {
+            if (host.running === job) host.running = null
+            if (host.generation == run) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun notification(run: Int): Notification {
+        val channel = NotificationChannel(CHANNEL, "Thử kết nối", NotificationManager.IMPORTANCE_LOW)
+        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP), flags)
+        val stop = PendingIntent.getService(this, run, Intent(this, ProbeService::class.java)
+            .setAction(STOP).putExtra(RUN, run), flags)
+        return Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.bridge_mark_mono)
+            .setContentTitle("WristBridge · Đang thử kết nối")
+            .setContentText("Giữ kênh ${host.screen.value.options.seconds} giây sau khi thiết lập")
+            .setContentIntent(open)
+            .addAction(Notification.Action.Builder(null, "Dừng thử", stop).build())
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .build()
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+}

@@ -2,16 +2,10 @@ package io.github.xuantruongg03.wristbridge
 
 import android.app.Application
 import android.os.Build
-import android.os.SystemClock
-import java.io.IOException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.xuantruongg03.wristbridge.protocol.VersionProbe
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -24,7 +18,12 @@ data class ProbeState(
     val keyStatus: KeyStatus = KeyStatus.CHECKING,
     val keyBusy: Boolean = false,
     val keyError: String? = null,
-    val offerCompatibility: Boolean = false,
+    val options: ProbeOptions = ProbeOptions(),
+    val heldSeconds: Int = 0,
+    val leftAt: Int? = null,
+    val returnedAt: Int? = null,
+    val completed: Boolean = false,
+    val negotiated: Boolean = false,
     val phase: Phase? = null,
     val version: Int? = null,
     val issue: String? = null,
@@ -39,6 +38,8 @@ data class ProbeState(
         appendLine("WristBridge ${BuildConfig.VERSION_NAME} · Android API ${Build.VERSION.SDK_INT}")
         appendLine("Bluetooth · ${devices?.access ?: "—"}")
         history.forEach { appendLine(it) }
+        leftAt?.let { appendLine("WristBridge ra nền ở giây $it khi theo dõi") }
+        returnedAt?.let { appendLine("WristBridge trở lại ở giây $it khi theo dõi") }
     }.trimEnd()
 }
 
@@ -46,10 +47,10 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
     private val bluetooth = BluetoothDevices(app)
     private val vault by lazy { AuthKeyVault(app.noBackupFilesDir, AndroidWrappingKeys()) }
     private var keyJob: Job? = null
-    private val mutable = MutableStateFlow(ProbeState())
+    private val host = app as BridgeApp
+    private val mutable = host.screen
     val state = mutable.asStateFlow()
     private var refreshJob: Job? = null
-    private var probeJob: Job? = null
 
     fun refresh() {
         if (mutable.value.locked) return
@@ -57,12 +58,16 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
         refreshJob = viewModelScope.launch {
             val devices = withContext(Dispatchers.IO) { bluetooth.list() }
             mutable.update { old ->
+                if (old.locked) return@update old
                 val chosen = old.selection?.takeIf { id -> devices.items.any { it.id == id } }
                     ?: devices.items.singleOrNull { it.suggested }?.id
-                if (chosen != old.selection) ProbeState(devices = devices, selection = chosen)
+                if (chosen != old.selection) ProbeState(
+                    devices = devices, selection = chosen,
+                    history = if (chosen == null) old.history else emptyList()
+                )
                 else old.copy(devices = devices)
             }
-            checkKey()
+            if (!mutable.value.locked) checkKey()
         }
     }
 
@@ -111,81 +116,43 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
                 vault.status(id) to failure.takeIf { failed }
             }
             mutable.update { it.copy(keyBusy = false, keyStatus = status, keyError = problem) }
-        }.also { keyJob = it }
-    }
-
-    fun probe(mode: ProbeMode) {
-        val old = mutable.value
-        val device = old.selected ?: return
-        if (old.locked || old.devices?.access != Access.READY) return
-        val compatibility = mode == ProbeMode.COMPATIBILITY
-        if (compatibility && !old.offerCompatibility) return
-        refreshJob?.cancel()
-        val start = SystemClock.elapsedRealtime()
-        fun record(message: String) {
-            val log = "+${SystemClock.elapsedRealtime() - start} ms  $message"
-            mutable.update { it.copy(history = it.history + log) }
-        }
-        mutable.value = old.copy(
-            busy = true, phase = null, version = null, issue = null, offerCompatibility = false,
-            history = if (compatibility) old.history else emptyList()
-        )
-        record(if (compatibility) "RFCOMM tương thích · Chỉ đọc phiên bản" else "RFCOMM chuẩn · Chỉ đọc phiên bản")
-        val runner = ProbeRunner({ id -> bluetooth.open(id, mode, ::record) })
-        probeJob = viewModelScope.launch {
-            var error: String? = null
-            var version: Int? = null
-            var failedToOpen = false
-            try {
-                version = runner.run(device.id) { phase ->
-                    mutable.update { it.copy(phase = phase) }
-                    record(when (phase) {
-                        Phase.PREPARING -> "Đang kiểm tra ghép đôi và tạo socket"
-                        Phase.OPENING -> "Đã tạo socket, đang mở RFCOMM"
-                        Phase.CONNECTED -> "Đã kết nối Bluetooth Classic"
-                        Phase.SENT -> "Đã gửi SPP Hello, đang chờ phản hồi"
-                    })
-                }
-                record("Đã nhận phiên bản SPP $version")
-            } catch (_: TimeoutCancellationException) {
-                failedToOpen = mutable.value.phase == Phase.OPENING
-                error = when (mutable.value.phase) {
-                    Phase.SENT -> "Không nhận được phiên bản SPP trong 8 giây."
-                    Phase.CONNECTED -> "Hết thời gian gửi yêu cầu SPP."
-                    else -> "Hết 12 giây chờ kết nối RFCOMM."
-                }
-            } catch (_: CancellationException) {
-                error = "Đã hủy phép thử."
-            } catch (_: NoLongerPaired) {
-                error = "Thiết bị không còn trong danh sách ghép đôi."
-            } catch (_: LowEnergyOnly) {
-                error = "Android chỉ thấy BLE. Hãy chọn mục Bluetooth Classic của đồng hồ."
-            } catch (_: BluetoothOff) {
-                error = "Bluetooth đã tắt. Hãy bật lại Bluetooth."
-            } catch (_: VersionProbe.InvalidResponse) {
-                error = "Kết nối kết thúc mà không có phản hồi phiên bản SPP hợp lệ."
-            } catch (_: SecurityException) {
-                error = "Không có quyền kết nối Bluetooth."
-            } catch (exception: IOException) {
-                failedToOpen = mutable.value.phase == Phase.OPENING || mutable.value.phase == Phase.PREPARING
-                error = when (mutable.value.phase) {
-                    Phase.SENT -> "Mất kết nối khi đọc phản hồi SPP."
-                    Phase.CONNECTED -> "Không gửi được yêu cầu SPP."
-                    Phase.PREPARING -> "Không tạo được socket RFCOMM."
-                    else -> connectionFailure(exception)
-                }
-            } catch (_: Exception) {
-                error = "Android gặp lỗi khi thử Bluetooth. Hãy xem bước cuối trong Nhật ký."
-            } finally {
-                error?.let { record(it) }
-                record("Kết thúc phiên thử")
-                mutable.update {
-                    it.copy(busy = false, phase = null, version = version, issue = error,
-                        offerCompatibility = failedToOpen && !compatibility)
+        }.also { job ->
+            keyJob = job
+            job.invokeOnCompletion { cause ->
+                // The shared screen outlives an Activity finishing during a write.
+                if (cause != null) mutable.update {
+                    if (it.selection == id && it.keyBusy) it.copy(keyBusy = false, keyStatus = KeyStatus.UNREADABLE)
+                    else it
                 }
             }
         }
     }
 
-    fun cancel() { probeJob?.cancel() }
+    fun configure(options: ProbeOptions) {
+        mutable.update {
+            if (it.locked || it.options == options) it
+            else it.copy(options = options, version = null, issue = null, completed = false,
+                heldSeconds = 0, negotiated = false)
+        }
+    }
+
+    fun probe() {
+        if (mutable.value.locked || mutable.value.selected == null) return
+        refreshJob?.cancel()
+        host.startProbe()
+    }
+
+    fun visibility(visible: Boolean) {
+        // Record only WristBridge's first departure/return, never the other app's identity.
+        mutable.update {
+            when {
+                it.phase != Phase.HOLDING -> it
+                !visible && it.leftAt == null -> it.copy(leftAt = it.heldSeconds)
+                visible && it.leftAt != null && it.returnedAt == null -> it.copy(returnedAt = it.heldSeconds)
+                else -> it
+            }
+        }
+    }
+
+    fun cancel() = host.cancelProbe()
 }
