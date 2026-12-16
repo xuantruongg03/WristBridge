@@ -1,6 +1,7 @@
 package io.github.xuantruongg03.wristbridge
 
 import java.io.Closeable
+import io.github.xuantruongg03.wristbridge.protocol.L1Probe
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -15,7 +16,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 
-enum class Phase { PREPARING, OPENING, CONNECTED, SENT, HOLDING }
+enum class Phase { PREPARING, OPENING, CONNECTED, SENT, NEGOTIATING, HOLDING }
 
 data class ProbeOptions(val seconds: Int = 30) {
     init { require(seconds == 30 || seconds == 60) }
@@ -55,6 +56,7 @@ class ProbeRunner(
         options: ProbeOptions = ProbeOptions(),
         onVersion: (Int) -> Unit = {},
         onSecond: (Int) -> Unit = {},
+        onL1: ((L1Probe.Config) -> Unit)? = null,
         event: (Phase) -> Unit
     ): Int = withContext(io) {
         event(Phase.PREPARING)
@@ -66,6 +68,17 @@ class ProbeRunner(
                 channel.blocking { exchange { event(Phase.SENT) } }
             }
             onVersion(version)
+
+            // A successful diagnostic ends after a valid config, before authentication or app commands.
+            if (onL1 != null) {
+                event(Phase.NEGOTIATING)
+                if (version !in 2..3) throw L1Probe.InvalidFrame()
+                val config = withTimeout(replyMs) {
+                    channel.blocking { (this as L1Link).negotiateL1() }
+                }
+                onL1(config)
+                return@withContext version
+            }
 
             // Keep this socket and its stream until the entire operation is finished.
             event(Phase.HOLDING)

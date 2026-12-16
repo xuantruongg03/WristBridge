@@ -1,6 +1,7 @@
 package io.github.xuantruongg03.wristbridge
 
 import io.github.xuantruongg03.wristbridge.protocol.VersionProbe
+import io.github.xuantruongg03.wristbridge.protocol.L1Probe
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
@@ -23,7 +24,9 @@ internal class SessionProbe(
             val line = "+${elapsed()} ms  $message"
             screen.update { it.copy(history = it.history + line) }
         }
-        record("RFCOMM tương thích · Chỉ Hello · ${options.seconds} giây")
+        val checkL1 = initial.checkL1
+        record(if (checkL1) "RFCOMM tương thích · Hello + L1 · Chưa xác thực"
+            else "RFCOMM tương thích · Chỉ Hello · ${options.seconds} giây")
         val runner = ProbeRunner({ id -> open(id, ::record) }, secondMs = secondMs)
         var openingStart: Long? = null
         var holdStart: Long? = null
@@ -38,6 +41,9 @@ internal class SessionProbe(
                 onSecond = { n ->
                     screen.update { it.copy(heldSeconds = maxOf(n, it.heldSeconds)) }
                     if (n % 10 == 0) record("Theo dõi RFCOMM · $n giây")
+                },
+                onL1 = if (!checkL1) null else { config ->
+                    record("Đã nhận cấu hình L1 · Gói ${config.maxPacket ?: "—"} · Cửa sổ ${config.window ?: "—"}")
                 }
             ) { phase ->
                 screen.update { it.copy(phase = phase) }
@@ -49,6 +55,7 @@ internal class SessionProbe(
                     }
                     Phase.CONNECTED -> "Đã kết nối Bluetooth Classic"
                     Phase.SENT -> "Đã gửi SPP Hello, đang chờ phản hồi"
+                    Phase.NEGOTIATING -> "Kiểm tra cấu hình L1 trên cùng kênh"
                     Phase.HOLDING -> {
                         holdStart = elapsed()
                         "Bắt đầu theo dõi kênh · Không gửi thêm dữ liệu"
@@ -56,9 +63,11 @@ internal class SessionProbe(
                 })
             }
             completed = true
-            record("Đủ thời gian theo dõi. WristBridge chủ động đóng kênh.")
+            record(if (checkL1) "Đã đóng kênh sau L1. Chưa xác thực và chưa gửi lệnh ứng dụng."
+                else "Đủ thời gian theo dõi. WristBridge chủ động đóng kênh.")
         } catch (_: TimeoutCancellationException) {
             error = when (screen.value.phase) {
+                Phase.NEGOTIATING -> "Không nhận được cấu hình L1 trong 8 giây."
                 Phase.SENT -> "Không nhận được phiên bản SPP trong 8 giây."
                 Phase.CONNECTED -> "Hết thời gian gửi yêu cầu SPP."
                 else -> "Hết 12 giây chờ kết nối RFCOMM."
@@ -72,6 +81,9 @@ internal class SessionProbe(
             error = "Android chỉ thấy BLE. Hãy chọn mục Bluetooth Classic của đồng hồ."
         } catch (_: BluetoothOff) {
             error = "Bluetooth đã tắt. Hãy bật lại Bluetooth."
+        } catch (_: L1Probe.InvalidFrame) {
+            error = if (screen.value.version in 2..3) "Cấu hình L1 không hợp lệ."
+                else "Chưa hỗ trợ kiểm tra L1 với phiên bản SPP này."
         } catch (_: VersionProbe.InvalidResponse) {
             error = "Kết nối kết thúc mà không có phản hồi phiên bản SPP hợp lệ."
         } catch (_: ObservationLimit) {
@@ -86,6 +98,7 @@ internal class SessionProbe(
             }
             error = when (screen.value.phase) {
                 Phase.HOLDING -> "Kênh RFCOMM ngắt trước thời hạn."
+                Phase.NEGOTIATING -> "Mất kết nối khi nhận cấu hình L1."
                 Phase.SENT -> "Mất kết nối khi đọc phản hồi SPP."
                 Phase.CONNECTED -> "Không gửi được yêu cầu SPP."
                 Phase.PREPARING -> "Không tạo được socket RFCOMM."

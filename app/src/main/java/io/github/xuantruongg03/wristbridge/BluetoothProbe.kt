@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import io.github.xuantruongg03.wristbridge.protocol.VersionProbe
+import io.github.xuantruongg03.wristbridge.protocol.L1Probe
 import io.github.xuantruongg03.wristbridge.protocol.WatchSession
 import io.github.xuantruongg03.wristbridge.protocol.WatchProfile
 import java.io.Closeable
@@ -33,6 +34,10 @@ interface ProbeLink : Closeable {
 
 interface SessionLink : ProbeLink {
     fun startSession(version: Int): WatchSession
+}
+
+interface L1Link : ProbeLink {
+    fun negotiateL1(): L1Probe.Config
 }
 
 class NoLongerPaired : IOException()
@@ -121,7 +126,7 @@ class BluetoothDevices(private val context: Context) {
         } else "Bỏ qua dừng dò thiết bị do thiếu quyền")
         // The watch already has a bond. Verify the application-level proof before any RPK command.
         val socket = device.createInsecureRfcommSocketToServiceRecord(serialPort)
-        return object : SessionLink {
+        return object : SessionLink, L1Link {
             private val input by lazy { socket.inputStream.buffered() }
 
             override fun connect() {
@@ -133,6 +138,8 @@ class BluetoothDevices(private val context: Context) {
                 VersionProbe.exchange(input, socket.outputStream, onSent)
 
             override fun startSession(version: Int) = WatchSession.start(input, socket.outputStream, version)
+
+            override fun negotiateL1() = L1Probe.negotiate(input, socket.outputStream)
 
             override fun observe() {
                 val scratch = ByteArray(1024)

@@ -58,6 +58,8 @@ private val Night = darkColorScheme(
 @Composable
 fun BridgeScreen(
     state: ProbeState,
+    pickZip: () -> Unit,
+    dismissZip: () -> Unit,
     pickFile: () -> Unit,
     install: (RpkPackage) -> Unit,
     reload: () -> Unit,
@@ -149,13 +151,14 @@ fun BridgeScreen(
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     DeviceRow(entry, entry.id == state.selection, !state.locked) { choose(entry) }
                                     if (entry.id == state.selection) {
+                                        if (!state.busy) FitnessCard(state, pickZip, dismissZip)
                                         AuthKeyCard(entry, state, saveKey, deleteKey)
                                     }
                                 }
                             }
                             if (!state.busy && device != null && state.keyStatus != KeyStatus.READY) {
                                 item { RpkCard(state, pickFile) }
-                                item { SessionOptions(state, configure) }
+                                if (!state.checkL1) item { SessionOptions(state, configure) }
                             }
                         } else {
                             item {
@@ -182,18 +185,21 @@ fun BridgeScreen(
                         access == Access.DISABLED || (access == Access.READY && state.devices.items.isEmpty()) ->
                             "Mở cài đặt Bluetooth" to openSettings
                         access == Access.ERROR -> "Thử lại" to refresh
+                        state.checkingZip -> "Hủy đọc ZIP" to dismissZip
                         else -> (when {
                             state.keyStatus == KeyStatus.READY -> "Kết nối và đọc ứng dụng"
+                            state.checkL1 -> "Kiểm tra SPP và L1"
                             state.history.isEmpty() -> "Thử kết nối"
                             else -> "Thử lại"
                         }) to {
-                            if (device?.suggested == true) probe() else confirmId = device?.id
+                            if (device?.suggested == true && state.fitness?.match != FitnessMatch.PARTIAL) probe()
+                            else confirmId = device?.id
                         }
                     }
                     if (access != Access.UNAVAILABLE && access != null) {
                         Button(
                             onClick = action, enabled = !state.keyBusy && !state.importing &&
-                                (state.busy || access != Access.READY || state.devices.items.isEmpty() ||
+                                (state.checkingZip || state.busy || access != Access.READY || state.devices.items.isEmpty() ||
                                     device != null && state.keyStatus != KeyStatus.CHECKING),
                             shape = RoundedCornerShape(18.dp),
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 56.dp)
@@ -228,7 +234,11 @@ fun BridgeScreen(
                         AlertDialog(
                             onDismissRequest = { confirmId = null },
                             title = { Text("Xác nhận đồng hồ") },
-                            text = { Text("Tên “${device.name}” chưa khớp với Watch S5 46 mm. Chỉ tiếp tục nếu đây là đồng hồ của bạn đã được đổi tên.") },
+                            text = {
+                                Text(if (state.fitness?.match == FitnessMatch.PARTIAL)
+                                    "Mi Fitness đã che một phần địa chỉ. Hãy kiểm tra ${device.name} (…${device.id.takeLast(5)}) có đúng là đồng hồ của bạn."
+                                else "Tên “${device.name}” chưa khớp với Watch S5 46 mm. Chỉ tiếp tục nếu đây là đồng hồ của bạn đã được đổi tên.")
+                            },
                             confirmButton = { TextButton(onClick = { confirmId = null; probe() }) { Text("Đúng đồng hồ") } },
                             dismissButton = { TextButton(onClick = { confirmId = null }) { Text("Quay lại") } }
                         )
@@ -255,9 +265,11 @@ private fun Hero(state: ProbeState) {
         state.busy -> when (state.phase) {
             Phase.CONNECTED -> "Đang gửi SPP Hello"
             Phase.SENT -> "Đang chờ phản hồi"
+            Phase.NEGOTIATING -> "Đang kiểm tra L1"
             Phase.HOLDING -> "Đang giữ kênh"
             else -> "Đang kết nối"
         }
+        state.completed && state.checkL1 -> "L1 đã phản hồi"
         state.completed -> "Đã đóng theo hẹn"
         state.issue != null -> "Đã ngắt"
         state.version != null -> "Đã đóng phiên"
@@ -334,12 +346,16 @@ private fun InfoCard(title: String, detail: String) {
 @Composable
 private fun Result(state: ProbeState) {
     val options = state.options
-    if (state.completed) {
+    if (state.completed && state.checkL1) {
+        InfoCard("Đồng hồ đã trả lời SPP và L1",
+            "Đã đóng kênh sau khi nhận cấu hình. Chưa xác thực với đồng hồ. Cần AuthKey để đọc ứng dụng và cài RPK.")
+    } else if (state.completed) {
         InfoCard("Đã theo dõi đủ ${options.seconds} giây",
             "Không ghi nhận ngắt kênh. WristBridge đã chủ động đóng kết nối. Chưa xác thực với đồng hồ.")
     } else {
         val detail = when {
             state.keyStatus == KeyStatus.READY -> "Xem Nhật ký để biết bước cuối. Phiên mới sẽ xác thực lại và không tự cài tệp."
+            state.checkL1 && state.version != null -> "Đã nhận SPP v${state.version}. Phép thử chưa đến bước xác thực."
             state.version != null -> "Đã nhận SPP v${state.version}. Theo dõi được ${state.heldSeconds}/${options.seconds} giây."
             else -> "Xem Nhật ký để biết bước bị gián đoạn. Giữ nguyên ghép đôi và dữ liệu Mi Fitness."
         }

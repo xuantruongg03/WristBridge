@@ -10,8 +10,10 @@ import io.github.xuantruongg03.wristbridge.protocol.WatchFailure
 import java.io.File
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -24,6 +26,8 @@ data class ProbeState(
     val keyStatus: KeyStatus = KeyStatus.CHECKING,
     val keyBusy: Boolean = false,
     val keyError: String? = null,
+    val checkingZip: Boolean = false,
+    val fitness: FitnessSummary? = null,
     val session: SessionStage? = null,
     val apps: List<WatchApp> = emptyList(),
     val rpk: RpkPackage? = null,
@@ -44,13 +48,20 @@ data class ProbeState(
 ) {
     val selected get() = devices?.items?.find { it.id == selection }
 
-    val locked get() = busy || keyBusy || importing
+    val locked get() = busy || keyBusy || importing || checkingZip
     val ready get() = busy && session == SessionStage.READY
+    val checkL1 get() = fitness?.matches == true && keyStatus != KeyStatus.READY
+
+    fun withFitness(result: FitnessSummary?) = copy(
+        checkingZip = false, fitness = result, completed = false, issue = null, version = null,
+        phase = null, leftAt = null, returnedAt = null, heldSeconds = 0, history = emptyList()
+    )
 
     // Export only fixed event descriptions, elapsed durations and numeric versions.
     fun report() = buildString {
         appendLine("WristBridge ${BuildConfig.VERSION_NAME} · Build ${BuildConfig.VERSION_CODE} · Android API ${Build.VERSION.SDK_INT}")
         appendLine("Bluetooth · ${devices?.access ?: "—"}")
+        fitness?.let { appendLine("ZIP Mi Fitness · ${it.match.name}") }
         history.forEach { appendLine(it) }
         leftAt?.let { appendLine("WristBridge ra nền ở giây $it khi theo dõi") }
         returnedAt?.let { appendLine("WristBridge trở lại ở giây $it khi theo dõi") }
@@ -65,6 +76,8 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
     private val mutable = host.screen
     val state = mutable.asStateFlow()
     private var refreshJob: Job? = null
+    private var zipJob: Job? = null
+    private var zipTarget: String? = null
 
     fun refresh() {
         if (mutable.value.locked) return
@@ -91,6 +104,50 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
         if (old.locked || device.id == old.selection) return
         mutable.value = ProbeState(devices = old.devices, selection = device.id, rpk = old.rpk, fileError = old.fileError)
         checkKey()
+    }
+
+    // Pin the chosen bond while Android's document picker is in the foreground.
+    fun beginZip(): Boolean {
+        val state = mutable.value
+        if (state.locked || state.keyStatus == KeyStatus.CHECKING) return false
+        zipTarget = state.selected?.id ?: return false
+        return true
+    }
+
+    fun selectZip(uri: Uri?) {
+        val id = zipTarget ?: return
+        zipTarget = null
+        val before = mutable.value
+        val device = before.selected ?: return
+        if (uri == null || uri.scheme != "content" || device.id != id || before.locked) return
+        val bonded = before.devices?.items ?: return
+        refreshJob?.cancel()
+        mutable.value = before.copy(checkingZip = true)
+        zipJob = viewModelScope.launch {
+            try {
+                val summary = withContext(Dispatchers.IO) {
+                    try {
+                        checkNotNull(host.contentResolver.openInputStream(uri)).use { input ->
+                            FitnessZip.read(input, device, bonded) { ensureActive() }
+                        }
+                    } catch (cancel: CancellationException) {
+                        throw cancel
+                    } catch (_: Exception) {
+                        FitnessSummary(FitnessMatch.UNREADABLE)
+                    }
+                }
+                mutable.update { if (it.selection == id && it.checkingZip) it.withFitness(summary) else it }
+            } finally {
+                mutable.update { it.copy(checkingZip = false) }
+                refresh()
+            }
+        }
+    }
+
+    fun dismissZip() {
+        val old = mutable.value
+        if (old.checkingZip) zipJob?.cancel()
+        else if (!old.locked) mutable.value = old.withFitness(null)
     }
 
     private fun checkKey() {
@@ -130,7 +187,10 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
                 }
                 vault.status(id) to failure.takeIf { failed }
             }
-            mutable.update { it.copy(keyBusy = false, keyStatus = status, keyError = problem) }
+            mutable.update {
+                val next = if (it.keyStatus != status) it.withFitness(it.fitness) else it
+                next.copy(keyBusy = false, keyStatus = status, keyError = problem)
+            }
         }.also { job ->
             keyJob = job
             job.invokeOnCompletion { cause ->
@@ -145,7 +205,7 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
 
     fun selectRpk(uri: Uri) {
         val old = mutable.value
-        if (old.importing || old.keyBusy || (old.busy && !old.ready)) return
+        if (old.checkingZip || old.importing || old.keyBusy || (old.busy && !old.ready)) return
         refreshJob?.cancel()
         mutable.update { it.copy(importing = true, rpk = null, fileError = null, installed = false) }
         host.importScope.launch {

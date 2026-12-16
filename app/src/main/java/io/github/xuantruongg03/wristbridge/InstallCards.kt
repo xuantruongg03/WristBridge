@@ -43,7 +43,7 @@ internal fun RpkCard(state: ProbeState, pick: () -> Unit) {
             Text("Gói ứng dụng", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f))
             if (!state.ready || state.rpk != null && !state.installed) {
-                FilledTonalButton(onClick = pick, enabled = !state.importing && !state.keyBusy) {
+                FilledTonalButton(onClick = pick, enabled = !state.importing && !state.keyBusy && !state.checkingZip) {
                     Text(if (state.rpk == null) "Chọn RPK" else "Đổi tệp")
                 }
             }

@@ -30,7 +30,14 @@ class MainActivity : ComponentActivity() {
             val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
                 if (uri?.scheme == "content") model.selectRpk(uri)
             }
+            val zip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), model::selectZip)
             BridgeScreen(
+                pickZip = {
+                    if (model.beginZip()) {
+                        zip.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                    }
+                },
+                dismissZip = model::dismissZip,
                 pickFile = { picker.launch(arrayOf("*/*")) },
                 reload = model::reloadApps,
                 install = model::install,

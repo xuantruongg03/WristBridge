@@ -70,7 +70,8 @@ internal fun SessionProgress(state: ProbeState) {
                 LinearProgressIndicator(progress = { state.heldSeconds.toFloat() / target },
                     modifier = Modifier.fillMaxWidth(), trackColor = colors.primaryContainer)
             } else LinearProgressIndicator(Modifier.fillMaxWidth(), trackColor = colors.primaryContainer)
-            Text(if (holding) "Đã nhận phản hồi SPP. WristBridge giữ nguyên kênh và không gửi thêm dữ liệu."
+            Text(if (state.checkL1) "Kiểm tra SPP và L1 trên cùng kết nối. Dừng trước khi xác thực."
+                else if (holding) "Đã nhận phản hồi SPP. WristBridge giữ nguyên kênh và không gửi thêm dữ liệu."
                 else "Đang mở kênh và kiểm tra phiên bản SPP. Chưa bắt đầu tính giờ.",
                 style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }

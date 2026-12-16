@@ -115,6 +115,7 @@ class ProbeService : Service() {
             .setSmallIcon(R.drawable.bridge_mark_mono)
             .setContentTitle("WristBridge · Bluetooth")
             .setContentText(if (host.screen.value.session != null) "Phiên ứng dụng đang hoạt động. Chạm để xem tiến độ."
+                else if (host.screen.value.checkL1) "Đang kiểm tra SPP và cấu hình L1"
                 else "Theo dõi ${host.screen.value.options.seconds} giây sau khi nhận phản hồi SPP")
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, "Ngắt kết nối", stop).build())

@@ -1,19 +1,29 @@
 <img src="docs/wristbridge.svg" width="96" height="96" alt="Biểu tượng WristBridge" />
 
-# WristBridge 0.4.1
+# WristBridge 0.4.2
 
 Ứng dụng Android viết bằng Kotlin để kết nối Xiaomi Watch S5 46 mm Bluetooth Global, xem ứng dụng trên đồng hồ và cài tệp RPK từ điện thoại. Phiên bản thử nghiệm này dùng ghép đôi hiện có và AuthKey do chủ đồng hồ cung cấp.
 
-**Tình trạng đăng nhập Xiaomi** · APK mặc định chưa được cấp cấu hình đăng nhập. API công khai chỉ cho đọc thông tin thiết bị, chưa có quyền lấy AuthKey được công bố. Nếu bạn đã có liên kết chia sẻ đồng hồ từ OronBox, bản này có thể nhập khóa từ liên kết đó. [Xem phạm vi hỗ trợ và cách thử](docs/xiaomi-account.md).
+**Nhật ký Mi Fitness** · Bản 0.4.2 có thể đối chiếu Watch S5 Global với ZIP và thử SPP + L1 trên điện thoại mà không cần đăng nhập Xiaomi. ZIP chỉ cung cấp thông tin nhận diện trong WristBridge. Ứng dụng không tìm hoặc nhập AuthKey từ nhật ký. Để đọc ứng dụng và cài RPK, cần khóa đã lưu, nhập thủ công hoặc [liên kết chia sẻ thiết bị](docs/xiaomi-account.md).
 
 **Mức kiểm chứng** · Trên Watch S5 thật, 0.4.0 Build 17 nhận SPP v3 rồi mất kết nối sau khoảng 3,4 giây theo dõi thụ động. Đã thử nhập khóa, xác thực và cài RPK trên đồng hồ mô phỏng. Cần xác nhận trên S5 Global `miwear.watch.p62g` firmware `3.222.007`.
 
 ## Cài trên điện thoại
 
 1. Chủ repo [thiết lập khóa ký APK một lần](docs/signing.md). GitHub Actions chỉ xuất APK khi đã đối chiếu thành công chứng chỉ ký cố định.
-2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.4.1-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
+2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.4.2-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
 3. Nếu đang dùng bản ký cố định cùng chứng chỉ, chọn **Cập nhật** để giữ AuthKey. Nếu chuyển từ APK cũ dùng khóa debug tạm thời, [đọc hướng dẫn trước khi gỡ WristBridge](docs/signing.md#chuyển-từ-apk-cũ). Gỡ WristBridge sẽ xóa khóa lưu trong ứng dụng.
 4. Bật Bluetooth và cấp quyền **Thiết bị ở gần** trên Android 12 trở lên. Chọn đúng Watch S5 đã ghép đôi, đối chiếu phần cuối địa chỉ. Giữ nguyên Mi Fitness, Notify, dữ liệu và ghép đôi hiện tại.
+
+## Kiểm tra Watch S5 từ ZIP
+
+1. Chọn đồng hồ đã ghép đôi, mở **Nhật ký Mi Fitness → Chọn ZIP** và chọn tệp ZIP gốc đã xuất. Không cần giải nén hay cấp quyền truy cập toàn bộ bộ nhớ.
+2. Kiểm tra model, firmware và phiên bản Mi Fitness. Nếu chỉ còn hai byte cuối của địa chỉ, WristBridge yêu cầu xác nhận thiết bị. Nếu có nhiều thiết bị cùng đuôi, ứng dụng sẽ báo chưa thể xác định. Bản ghi trong ZIP phản ánh thời điểm ghi log.
+3. Để kiểm tra Bluetooth, tạm ngắt phiên đang dùng đồng hồ của Notify và Mi Fitness, giữ nguyên ghép đôi và dữ liệu. Việc chọn ZIP không tự mở kết nối.
+4. Nếu chưa có khóa và thông tin khớp, chọn **Kiểm tra SPP và L1**. Ứng dụng kiểm tra phiên bản SPP rồi thương lượng cấu hình L1 ngay trên cùng kênh RFCOMM tương thích. Khi nhận được cấu hình hợp lệ, ứng dụng chủ động đóng kênh. Bước này chưa xác thực và không gửi lệnh cài.
+5. Nếu có khóa, **Kết nối và đọc ứng dụng** vẫn dùng khóa đã lưu của thiết bị được chọn. ZIP không ghi đè hay xóa khóa. Dùng **Bỏ kết quả ZIP** để trở về chế độ trước đó.
+
+Ứng dụng đọc ZIP theo luồng, không lưu bản sao, không mở gói lồng nhau và không đưa nội dung log hay địa chỉ vào báo cáo. Chỉ giữ kết quả đối chiếu và phiên bản trong bộ nhớ của tiến trình. Giới hạn 32 MiB cho ZIP, 128 mục, 24 MiB mỗi mục và 96 MiB tổng dữ liệu sau giải nén. Hỗ trợ bản ghi thiết bị của `miwear.watch.p62g` trong các log XiaomiFit device, main, persistent và bản sao lưu của chúng.
 
 ## Thử cài một ứng dụng
 
@@ -23,7 +33,7 @@
 4. Bấm **Cài RPK lên đồng hồ**. Kiểm tra thiết bị, tên gói, phiên bản, kích thước và SHA-256 trước khi xác nhận **Cài đặt** hoặc **Cập nhật**. Nếu đồng hồ hỏi, xác nhận trực tiếp trên đồng hồ. Chọn **Hủy** để quay lại mà chưa gửi yêu cầu cài.
 5. Theo dõi tiến độ theo số phần đã được xác nhận. Chờ **Cài đặt thành công** và danh sách tự cập nhật. Mở ứng dụng trên đồng hồ để kiểm tra rồi bấm **Ngắt kết nối**. Khi đang chờ thao tác, phiên tự đóng sau 10 phút.
 
-Khi chưa lưu AuthKey, **Thử kết nối** gửi Hello rồi theo dõi thụ động 30 hoặc 60 giây. Đồng hồ có thể đóng phiên thụ động. Phiên có AuthKey đi thẳng từ Hello sang L1 và xác thực, không đợi bộ đếm này.
+Khi chưa lưu AuthKey và chưa đối chiếu được ZIP, **Thử kết nối** gửi Hello rồi theo dõi thụ động 30 hoặc 60 giây. Đồng hồ có thể đóng phiên thụ động. Phiên có AuthKey đi thẳng từ Hello sang L1 và xác thực, không đợi bộ đếm này.
 
 ## Chẩn đoán
 
