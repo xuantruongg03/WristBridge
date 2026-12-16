@@ -127,7 +127,9 @@ fun BridgeScreen(
                         if (state.ready || (!state.busy && state.apps.isNotEmpty())) {
                             item { WatchAppsCard(state, reload) }
                         }
-                        if (device != null && (state.ready || !state.busy)) item { RpkCard(state, pickFile) }
+                        if (device != null && (state.ready || (!state.busy && state.keyStatus == KeyStatus.READY))) {
+                            item { RpkCard(state, pickFile) }
+                        }
                         if (access == Access.READY) {
                             item {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -152,6 +154,7 @@ fun BridgeScreen(
                                 }
                             }
                             if (!state.busy && device != null && state.keyStatus != KeyStatus.READY) {
+                                item { RpkCard(state, pickFile) }
                                 item { SessionOptions(state, configure) }
                             }
                         } else {

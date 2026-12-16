@@ -35,9 +35,13 @@ internal fun AuthKeyCard(
 ) {
     var edit by remember(device.id) { mutableStateOf(false) }
     var confirmDelete by remember(device.id) { mutableStateOf(false) }
+    var importing by remember(device.id) { mutableStateOf(false) }
+    var account by remember(device.id) { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         edit = false
         confirmDelete = false
+        importing = false
+        account = false
     }
     val colors = MaterialTheme.colorScheme
     val existing = state.keyStatus == KeyStatus.READY || state.keyStatus == KeyStatus.UNREADABLE
@@ -70,12 +74,36 @@ internal fun AuthKeyCard(
                     state.ready -> "Đã xác thực với đồng hồ"
                     state.keyStatus == KeyStatus.READY -> "Đã lưu trên máy · Android Keystore"
                     state.keyStatus == KeyStatus.UNREADABLE -> "Không đọc được khóa. Hãy thử mở lại ứng dụng trước khi đổi hoặc xóa khóa."
-                    else -> "Chưa lưu khóa. Nhập AuthKey để xem ứng dụng và cài RPK."
+                    else -> "Chưa lưu khóa. Nhập AuthKey hoặc dùng liên kết chia sẻ thiết bị."
                 },
                 color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }
             )
             state.keyError?.let { Text(it, color = colors.error, style = MaterialTheme.typography.bodyMedium) }
+            if (!state.busy) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        enabled = enabled, onClick = { importing = true },
+                        contentPadding = PaddingValues(4.dp), modifier = Modifier.weight(1f)
+                    ) { Text("Nhập từ OronBox") }
+                    TextButton(
+                        enabled = enabled, onClick = { account = true },
+                        contentPadding = PaddingValues(4.dp), modifier = Modifier.weight(1f)
+                    ) { Text("Tài khoản Xiaomi") }
+                }
+            }
+        }
+    }
+    if (account && enabled) {
+        XiaomiAccountDialog(dismiss = { account = false }, openShare = {
+            account = false
+            importing = true
+        })
+    }
+    if (importing && enabled) {
+        DeviceShareDialog(device, existing, dismiss = { importing = false }) {
+            importing = false
+            save(device.id, it)
         }
     }
     if (edit) {

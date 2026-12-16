@@ -17,7 +17,14 @@ android {
         versionCode = providers.gradleProperty("ciBuildNumber").orNull?.let {
             5 + it.toInt().also { number -> require(number in 1..2_099_999_995) }
         } ?: 5
-        versionName = "0.4.0"
+        versionName = "0.4.1"
+        // Public HTTPS host only. Xiaomi application credentials belong on the server.
+        val loginHost = providers.gradleProperty("xiaomiLoginHost").orNull.orEmpty()
+        val dnsName = Regex("""(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}""")
+        require(loginHost.isEmpty() || (loginHost.length <= 253 && dnsName.matches(loginHost))) {
+            "xiaomiLoginHost must be a DNS host, without scheme, path or credentials"
+        }
+        buildConfigField("String", "XIAOMI_LOGIN_HOST", "\"$loginHost\"")
     }
 
     buildTypes {

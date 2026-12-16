@@ -1,21 +1,23 @@
 <img src="docs/wristbridge.svg" width="96" height="96" alt="Biểu tượng WristBridge" />
 
-# WristBridge 0.4.0
+# WristBridge 0.4.1
 
 Ứng dụng Android viết bằng Kotlin để kết nối Xiaomi Watch S5 46 mm Bluetooth Global, xem ứng dụng trên đồng hồ và cài tệp RPK từ điện thoại. Phiên bản thử nghiệm này dùng ghép đôi hiện có và AuthKey do chủ đồng hồ cung cấp.
 
-**Mức kiểm chứng** · Trên Watch S5 thật, bản 0.3.0 từng nhận SPP v3 qua RFCOMM tương thích. Bản 0.3.1 có lần bị đóng kênh trước cả Hello. Luồng xác thực và cài RPK của 0.4.0 đã được thử với đồng hồ mô phỏng. Cần xác nhận trên firmware Global thực tế.
+**Tình trạng đăng nhập Xiaomi** · APK mặc định chưa được cấp cấu hình đăng nhập. API công khai chỉ cho đọc thông tin thiết bị, chưa có quyền lấy AuthKey được công bố. Nếu bạn đã có liên kết chia sẻ đồng hồ từ OronBox, bản này có thể nhập khóa từ liên kết đó. [Xem phạm vi hỗ trợ và cách thử](docs/xiaomi-account.md).
+
+**Mức kiểm chứng** · Trên Watch S5 thật, 0.4.0 Build 17 nhận SPP v3 rồi mất kết nối sau khoảng 3,4 giây theo dõi thụ động. Đã thử nhập khóa, xác thực và cài RPK trên đồng hồ mô phỏng. Cần xác nhận trên S5 Global `miwear.watch.p62g` firmware `3.222.007`.
 
 ## Cài trên điện thoại
 
 1. Chủ repo [thiết lập khóa ký APK một lần](docs/signing.md). GitHub Actions chỉ xuất APK khi đã đối chiếu thành công chứng chỉ ký cố định.
-2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.4.0-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
+2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.4.1-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
 3. Nếu đang dùng bản ký cố định cùng chứng chỉ, chọn **Cập nhật** để giữ AuthKey. Nếu chuyển từ APK cũ dùng khóa debug tạm thời, [đọc hướng dẫn trước khi gỡ WristBridge](docs/signing.md#chuyển-từ-apk-cũ). Gỡ WristBridge sẽ xóa khóa lưu trong ứng dụng.
 4. Bật Bluetooth và cấp quyền **Thiết bị ở gần** trên Android 12 trở lên. Chọn đúng Watch S5 đã ghép đôi, đối chiếu phần cuối địa chỉ. Giữ nguyên Mi Fitness, Notify, dữ liệu và ghép đôi hiện tại.
 
 ## Thử cài một ứng dụng
 
-1. Nếu chưa có khóa, bấm **Nhập AuthKey** dưới đồng hồ đang chọn. Nhập khóa của đúng thiết bị gồm 32 ký tự hex, có thể kèm tiền tố `0x`. Bấm **Lưu khóa**. Trạng thái **Đã lưu trên máy** chỉ xác nhận điện thoại đọc được khóa.
+1. Nếu chưa có khóa, bấm **Nhập từ OronBox → Dán và kiểm tra** với liên kết **Share QR** của thiết bị đã có khóa. Nếu đã biết khóa, chọn **Nhập AuthKey** và nhập 32 ký tự hex, có thể kèm tiền tố `0x`. Bấm **Lưu khóa**. Trạng thái **Đã lưu trên máy** chỉ xác nhận điện thoại đọc được khóa.
 2. Bấm **Kết nối và đọc ứng dụng**. WristBridge mở RFCOMM tương thích, đọc SPP, thiết lập L1, xác thực hai chiều rồi đọc danh sách trên cùng một kết nối. Khi thấy **Đã kết nối**, bấm **Xem** hoặc biểu tượng làm mới để kiểm tra danh sách.
 3. Bấm **Chọn tệp RPK** và chọn tệp từ nguồn tin cậy. Cũng có thể chọn trước khi kết nối bằng nút **Chọn RPK**. Tệp chỉ được kiểm tra trên điện thoại ở bước này.
 4. Bấm **Cài RPK lên đồng hồ**. Kiểm tra thiết bị, tên gói, phiên bản, kích thước và SHA-256 trước khi xác nhận **Cài đặt** hoặc **Cập nhật**. Nếu đồng hồ hỏi, xác nhận trực tiếp trên đồng hồ. Chọn **Hủy** để quay lại mà chưa gửi yêu cầu cài.
@@ -40,7 +42,7 @@ Trong phiên có khóa, nếu Android báo kênh đóng trong hai giây đầu k
 
 ## Kiến trúc và giới hạn
 
-- `:app` dùng Jetpack Compose và một dịch vụ tiền cảnh để giữ socket khi mở trình chọn tệp hoặc xoay màn hình. Chỉ dùng thiết bị đã ghép đôi. Không đăng nhập Xiaomi, không yêu cầu quyền Internet, không sửa dữ liệu của ứng dụng khác.
+- `:app` dùng Jetpack Compose và một dịch vụ tiền cảnh để giữ socket khi mở trình chọn tệp hoặc xoay màn hình. Chỉ dùng thiết bị đã ghép đôi. APK không yêu cầu quyền Internet, không sửa dữ liệu của ứng dụng khác. Phần đăng nhập tùy chọn dùng trình duyệt và máy chủ riêng tại `account/`.
 - AuthKey của từng thiết bị được mã hóa AES-256-GCM bằng khóa trong Android Keystore, lưu riêng tại `noBackupFilesDir`. **Đổi khóa** và **Xóa** chỉ tác động đến bản lưu của thiết bị được chọn trong WristBridge. Không đưa khóa vào báo cáo hoặc GitHub. Nếu dán từ clipboard, xóa lịch sử clipboard sau khi dùng.
 - `:protocol:xiaomi` xử lý SPP v2/v3, CRC-16/ARC, trao đổi nonce và HMAC, xác nhận AES-CCM và lệnh protobuf dùng AES-CTR theo giao thức Xiaomi. AuthKey không được gửi trực tiếp. Kênh RFCOMM tương thích không yêu cầu xác thực ở tầng Bluetooth và dữ liệu RPK trên kênh MASS không được mã hóa ở tầng ứng dụng.
 - Tệp được sao vào bộ nhớ đệm riêng, dọn khi nhập tệp mới. Giới hạn 32 MiB cho RPK, 96 MiB khi giải nén, 4.096 mục và 256 KiB cho `manifest.json` ở thư mục gốc. Kiểm tra đường dẫn, kích thước, CRC, `package`, `versionCode` và đối chiếu lại SHA-256 trước khi gửi. Không xác minh danh tính nhà phát hành hay sửa chữ ký RPK.
@@ -53,6 +55,7 @@ Cần JDK 17, Android SDK Platform 36, Build Tools 35.0.0 và Gradle Wrapper đi
 
 ```sh
 ./gradlew :protocol:xiaomi:test :app:testDebugUnitTest :app:assemblePoc :app:lintDebug
+node --test account/xiaomi.test.mjs
 ```
 
 Gradle tạo APK chưa ký ở `app/build/outputs/apk/poc/app-poc-unsigned.apk`. GitHub Actions chạy kiểm thử, đóng gói và kiểm tra an toàn ký. Chỉ push hoặc **Run workflow** trên `main` mới được ký bằng khóa của repo. Xem [quy trình ký và khôi phục](docs/signing.md).

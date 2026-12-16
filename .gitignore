@@ -18,3 +18,5 @@ captures/
 *.pem
 *.wbsign
 *.idsig
+.env
+.env.*
