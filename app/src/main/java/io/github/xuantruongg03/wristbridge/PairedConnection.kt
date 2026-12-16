@@ -2,9 +2,11 @@ package io.github.xuantruongg03.wristbridge
 
 import io.github.xuantruongg03.wristbridge.protocol.InstallStep
 import io.github.xuantruongg03.wristbridge.protocol.L1Probe
+import io.github.xuantruongg03.wristbridge.protocol.SppIoFailure
 import io.github.xuantruongg03.wristbridge.protocol.VersionProbe
 import io.github.xuantruongg03.wristbridge.protocol.WatchFailure
 import io.github.xuantruongg03.wristbridge.protocol.WatchSession
+import java.io.EOFException
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.util.concurrent.atomic.AtomicLong
@@ -47,12 +49,29 @@ internal class PairedConnection(
         log(value.title)
     }
 
-    suspend fun execute() {
+    private fun describe(e: SppIoFailure): String {
+        val detail = e.error.message.orEmpty().lowercase()
+        val operation = if (e.writing) "ghi" else "đọc"
+        val problem = when {
+            e.error is EOFException -> "Kết thúc luồng"
+            e.error is SocketTimeoutException -> "Hết thời gian chờ"
+            "reset" in detail -> "Kết nối bị đặt lại"
+            "closed" in detail || "ret: -1" in detail || "broken pipe" in detail -> "Kênh đã đóng"
+            else -> "Lỗi Bluetooth"
+        }
+        val code = socketErrorCode(e.error)?.let { " · Mã socket Android $it" }.orEmpty()
+        return "$problem khi $operation RFCOMM$code."
+    }
+
+    suspend fun execute(install: InstallRequest? = null) {
         var message: String? = null
         try {
             val id = checkNotNull(state.value.selected).id
             withContext(Dispatchers.IO) {
-                for (attempt in 1..2) {
+                var retriedIdle = false
+                var attempt = 1
+                if (install != null) log("Đã xác nhận gửi RPK sau khi đọc ứng dụng")
+                while (true) {
                     currentCoroutineContext().ensureActive()
                     stage(SessionStage.CONNECTING)
                     val socket = open(id, ::log)
@@ -66,8 +85,9 @@ internal class PairedConnection(
                             val code = socketErrorCode(e)?.let { " · Mã socket Android $it" }.orEmpty()
                             log("Lần $attempt · Lỗi mở RFCOMM sau $elapsed ms$code · Chưa gửi Hello")
                             val closed = e.message.orEmpty().lowercase().let { "closed" in it || "ret: -1" in it }
-                            if (attempt == 1 && closed && elapsed < 2000) {
+                            if (!retriedIdle && attempt == 1 && closed && elapsed < 2000) {
                                 channel.close()
+                                attempt++
                                 log("Chờ 1 giây rồi thử lại một lần cùng kiểu RFCOMM")
                                 delay(1000)
                                 return@use
@@ -75,7 +95,24 @@ internal class PairedConnection(
                             throw WatchFailure(connectionFailure(e))
                         }
                         log("Đã mở Bluetooth Classic")
-                        runSession(channel, socket, id)
+                        try {
+                            runSession(channel, socket, id, install)
+                        } catch (e: SppIoFailure) {
+                            currentCoroutineContext().ensureActive()
+                            val current = state.value
+                            // Only a read-only, idle session gets one fresh socket and challenge.
+                            // Never retry an install, a protocol rejection, or a cancelled operation.
+                            if (retriedIdle || install != null || !current.ready || current.installed ||
+                                current.importing || !state.compareAndSet(current,
+                                    current.copy(session = SessionStage.CONNECTING, version = null))) throw e
+                            retriedIdle = true
+                            attempt++
+                            channel.close()
+                            log(describe(e))
+                            log("Ngắt khi chờ · Kết nối lại một lần sau 1 giây để đọc ứng dụng")
+                            delay(1000)
+                            return@use
+                        }
                         return@withContext
                     }
                 }
@@ -101,6 +138,8 @@ internal class PairedConnection(
             message = "Đồng hồ yêu cầu kết thúc hoặc thiết lập lại phiên."
         } catch (_: SocketTimeoutException) {
             message = "Đồng hồ không phản hồi · ${state.value.session?.title}."
+        } catch (e: SppIoFailure) {
+            message = describe(e)
         } catch (_: IOException) {
             message = "Mất kết nối hoặc lỗi đọc ghi · ${state.value.session?.title}."
         } catch (_: SecurityException) {
@@ -108,17 +147,22 @@ internal class PairedConnection(
         } catch (_: Exception) {
             message = "Không thể hoàn tất bước ${state.value.session?.title}. Kiểm tra nhật ký."
         } finally {
-            if (state.value.session in installing) {
+            if (state.value.session == SessionStage.PREPARE || state.value.session == SessionStage.MASS) {
+                message = listOfNotNull(message, "Chưa gửi dữ liệu RPK.").joinToString(" ")
+            } else if (state.value.session in installing) {
                 message = listOfNotNull(message, "Chưa xác nhận cài đặt. Kiểm tra trên đồng hồ trước khi thử lại.").joinToString(" ")
                 log("Không tự gửi lại RPK.")
             }
             message?.let { log(it) }
             log("Đã đóng phiên RFCOMM")
-            state.update { it.copy(busy = false, session = null, issue = message) }
+            state.update {
+                it.copy(busy = false, session = null, issue = message,
+                    failedStage = it.session.takeIf { message != null })
+            }
         }
     }
 
-    private suspend fun runSession(channel: Channel, socket: SessionLink, id: String) {
+    private suspend fun runSession(channel: Channel, socket: SessionLink, id: String, install: InstallRequest?) {
         stage(SessionStage.HELLO)
         val version = withTimeout(8000) { channel.blocking { exchange { log("Đã gửi SPP Hello") } } }
         state.update { it.copy(version = version) }
@@ -135,23 +179,35 @@ internal class PairedConnection(
             }
             log("Đồng hồ đã xác nhận phiên")
             stage(SessionStage.LISTING)
+            var pending = install
             var lastUse = now()
             while (true) {
                 currentCoroutineContext().ensureActive()
                 when (val task = state.value.session) {
                     SessionStage.LISTING -> {
                         val apps = withTimeout(33000) { channel.blocking { session.listApps() } }
-                        state.update { s -> s.copy(apps = apps) }
+                        currentCoroutineContext().ensureActive()
+                        val request = pending
+                        pending = null
+                        state.update { s ->
+                            val next = request?.afterList(s, id) ?: s.copy(session = SessionStage.READY)
+                            next.copy(apps = apps)
+                        }
                         log("Đã nhận danh sách · ${apps.size} ứng dụng")
                         lastUse = now()
-                        stage(SessionStage.READY)
+                        log(if (request == null) SessionStage.READY.title else "Gửi ngay RPK đã xác nhận")
                     }
                     SessionStage.READY -> {
                         if (now() - lastUse >= 600000) {
                             log("Tự đóng sau 10 phút không thao tác")
                             return
                         }
-                        withTimeout(5000) { channel.blocking { session.idle() } }
+                        try {
+                            withTimeout(5000) { channel.blocking { session.idle() } }
+                        } catch (e: IOException) {
+                            log("Thời gian chờ sau khi đọc ứng dụng · ${now() - lastUse} ms")
+                            throw e
+                        }
                     }
                     SessionStage.PREPARE -> {
                         sendFile(channel, session)

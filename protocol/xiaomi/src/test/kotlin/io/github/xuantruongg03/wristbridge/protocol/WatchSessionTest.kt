@@ -104,6 +104,37 @@ class WatchSessionTest {
         }
     }
 
+    @Test(timeout = 4000) fun idleReadEofIsDistinctFromBadFramesAndSessionEnd() {
+        fun checkFailure(bytes: ByteArray): IOException {
+            val config = L1Probe.Config(32768, 3, null)
+            SppTransport(bytes.inputStream(), ByteArrayOutputStream(), config).use { link ->
+                return assertThrows(IOException::class.java) { while (true) link.idle() }
+            }
+        }
+        val eof = checkFailure(byteArrayOf()) as SppIoFailure
+        assertFalse(eof.writing)
+        assertTrue(eof.error is java.io.EOFException)
+        assertTrue(checkFailure(byteArrayOf(1, 2)) is L1Probe.InvalidFrame)
+        assertTrue(checkFailure(L1Probe.frame(2, 0, byteArrayOf(1))) is L1Probe.SessionEnded)
+    }
+
+    @Test(timeout = 4000) fun idleDataIsAcknowledgedEvenWithoutAUserAction() {
+        val config = L1Probe.Config(32768, 3, null)
+        val raw = L1Probe.frame(3, 0, byteArrayOf(2, 1, 0))
+        val response = ByteArrayOutputStream()
+        SppTransport(raw.inputStream(), response, config).use { link ->
+            while (response.size() == 0) link.idle()
+            assertArrayEquals(L1Probe.frame(1, 0), response.toByteArray())
+        }
+        val broken = object : java.io.OutputStream() {
+            override fun write(b: Int): Unit = throw IOException("broken pipe")
+        }
+        SppTransport(raw.inputStream(), broken, config).use { link ->
+            val error = assertThrows(SppIoFailure::class.java) { while (true) link.idle() }
+            assertTrue(error.writing)
+        }
+    }
+
     @Test fun refusedOrMismatchedTransferNeverWritesFile() {
         RpkPackage.stage(zip().inputStream(), dir.root).use { app ->
             for (peer in listOf(SimulatedWatch().apply { reject = 3 },

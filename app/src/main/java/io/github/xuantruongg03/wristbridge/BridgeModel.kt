@@ -29,6 +29,7 @@ data class ProbeState(
     val checkingZip: Boolean = false,
     val fitness: FitnessSummary? = null,
     val session: SessionStage? = null,
+    val failedStage: SessionStage? = null,
     val apps: List<WatchApp> = emptyList(),
     val rpk: RpkPackage? = null,
     val importing: Boolean = false,
@@ -54,7 +55,7 @@ data class ProbeState(
 
     fun withFitness(result: FitnessSummary?) = copy(
         checkingZip = false, fitness = result, completed = false, issue = null, version = null,
-        phase = null, leftAt = null, returnedAt = null, heldSeconds = 0, history = emptyList()
+        phase = null, failedStage = null, leftAt = null, returnedAt = null, heldSeconds = 0, history = emptyList()
     )
 
     // Export only fixed event descriptions, elapsed durations and numeric versions.
@@ -159,42 +160,28 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun saveKey(id: String, bytes: ByteArray) {
-        val job = changeKey(id, "Không lưu được AuthKey. Hãy kiểm tra Android Keystore và thử lại.") {
-            vault.save(id, bytes)
-        }
-        // Covers stale dialogs and cancellation before the I/O dispatcher starts.
-        if (job == null) bytes.fill(0) else job.invokeOnCompletion { bytes.fill(0) }
-    }
-
     fun deleteKey(id: String) {
-        changeKey(id, "Chưa xóa được AuthKey trên máy. Hãy thử lại.") { vault.delete(id) }
-    }
-
-    private fun changeKey(id: String, failure: String, operation: () -> Unit): Job? {
         val old = mutable.value
-        if (old.locked || old.selected?.id != id || old.keyStatus == KeyStatus.CHECKING) return null
+        if (old.locked || old.selected?.id != id || old.keyStatus == KeyStatus.CHECKING) return
         refreshJob?.cancel()
         keyJob?.cancel()
         mutable.value = old.copy(keyBusy = true, keyError = null)
-        return viewModelScope.launch {
+        keyJob = viewModelScope.launch {
             val (status, problem) = withContext(Dispatchers.IO) {
                 val failed = try {
-                    operation()
+                    vault.delete(id)
                     false
                 } catch (_: Exception) {
                     true
                 }
-                vault.status(id) to failure.takeIf { failed }
+                vault.status(id) to "Chưa xóa được AuthKey trên máy. Hãy thử lại.".takeIf { failed }
             }
             mutable.update {
                 val next = if (it.keyStatus != status) it.withFitness(it.fitness) else it
                 next.copy(keyBusy = false, keyStatus = status, keyError = problem)
             }
         }.also { job ->
-            keyJob = job
             job.invokeOnCompletion { cause ->
-                // The shared screen outlives an Activity finishing during a write.
                 if (cause != null) mutable.update {
                     if (it.selection == id && it.keyBusy) it.copy(keyBusy = false, keyStatus = KeyStatus.UNREADABLE)
                     else it
@@ -203,11 +190,26 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun selectRpk(uri: Uri) {
+    // Reserve the picker before leaving the Activity. A short-lived idle channel can
+    // disappear while DocumentsUI is open. A reconnect must not discard its result.
+    fun beginRpk(): Boolean {
         val old = mutable.value
-        if (old.checkingZip || old.importing || old.keyBusy || (old.busy && !old.ready)) return
+        if (old.checkingZip || old.importing || old.keyBusy || (old.busy && !old.ready)) return false
         refreshJob?.cancel()
-        mutable.update { it.copy(importing = true, rpk = null, fileError = null, installed = false) }
+        return mutable.compareAndSet(old, old.copy(importing = true))
+    }
+
+    fun selectRpk(uri: Uri?) {
+        val old = mutable.value
+        if (!old.importing) return
+        if (uri == null || uri.scheme != "content") {
+            mutable.update { it.copy(importing = false) }
+            return
+        }
+        mutable.update {
+            it.copy(rpk = null, fileError = null, installed = false,
+                failedStage = it.failedStage?.takeUnless { step -> step in PairedConnection.installing })
+        }
         host.importScope.launch {
             val result = runCatching {
                 old.rpk?.close()
@@ -233,11 +235,12 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
         mutable.update { if (it.ready && !it.importing) it.copy(session = SessionStage.LISTING) else it }
     }
 
-    fun install(file: RpkPackage) {
-        mutable.update {
-            if (it.ready && !it.importing && it.rpk === file && !it.installed)
-                it.copy(session = SessionStage.PREPARE, sent = 0, total = 0)
-            else it
+    fun install(file: RpkPackage, deviceId: String, connectFirst: Boolean) {
+        if (connectFirst) {
+            refreshJob?.cancel()
+            host.startProbe(InstallRequest(file, deviceId))
+        } else {
+            mutable.update { it.confirmRpk(file, deviceId) }
         }
     }
 

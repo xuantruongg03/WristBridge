@@ -27,9 +27,7 @@ class MainActivity : ComponentActivity() {
             val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
                 model.refresh()
             }
-            val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                if (uri?.scheme == "content") model.selectRpk(uri)
-            }
+            val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), model::selectRpk)
             val zip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), model::selectZip)
             BridgeScreen(
                 pickZip = {
@@ -38,7 +36,16 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 dismissZip = model::dismissZip,
-                pickFile = { picker.launch(arrayOf("*/*")) },
+                pickFile = {
+                    if (model.beginRpk()) {
+                        try {
+                            picker.launch(arrayOf("*/*"))
+                        } catch (_: ActivityNotFoundException) {
+                            model.selectRpk(null)
+                            android.widget.Toast.makeText(this, "Không mở được trình chọn tệp.", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                },
                 reload = model::reloadApps,
                 install = model::install,
                 state = state,
@@ -46,7 +53,6 @@ class MainActivity : ComponentActivity() {
                 probe = model::probe,
                 configure = model::configure,
                 cancel = model::cancel,
-                saveKey = model::saveKey,
                 deleteKey = model::deleteKey,
                 refresh = model::refresh,
                 permission = {

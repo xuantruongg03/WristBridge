@@ -31,14 +31,19 @@ class BridgeApp : Application() {
     internal var generation = 0
         private set
     internal var running: Job? = null
+    private var pendingInstall: InstallRequest? = null
 
-    internal fun startProbe() {
+    internal fun takeInstall(): InstallRequest? = pendingInstall.also { pendingInstall = null }
+
+    internal fun startProbe(install: InstallRequest? = null) {
         val old = screen.value
         if (old.locked || old.selected == null || old.keyStatus == KeyStatus.CHECKING || old.devices?.access != Access.READY) return
+        if (install != null && !install.canStart(old)) return
         generation++
-        screen.value = old.copy(busy = true, phase = null, version = null, issue = null,
+        pendingInstall = install
+        screen.value = old.copy(busy = true, phase = null, version = null, issue = null, failedStage = null,
             session = if (old.keyStatus == KeyStatus.READY) SessionStage.CONNECTING else null,
-            sent = 0, total = 0, installed = false, apps = emptyList(),
+            sent = 0, total = 0, apps = emptyList(),
             heldSeconds = 0, leftAt = null, returnedAt = null, completed = false, history = emptyList())
         try {
             startForegroundService(Intent(this, ProbeService::class.java).putExtra(RUN, generation))
@@ -48,12 +53,14 @@ class BridgeApp : Application() {
     }
 
     internal fun startFailed() {
+        pendingInstall = null
         val message = "Android không cho chạy phiên Bluetooth. Kiểm tra quyền Thiết bị ở gần rồi thử lại."
         screen.update { it.copy(busy = false, session = null, issue = message, history = listOf(message)) }
     }
 
     internal fun cancelProbe() {
         if (!screen.value.busy) return
+        pendingInstall = null
         val job = running
         if (job != null) job.cancel()
         else screen.update { it.copy(busy = false, session = null, issue = "Đã hủy trước khi mở kết nối.") }
@@ -87,7 +94,7 @@ class ProbeService : Service() {
         val job = scope.launch {
             val devices = BluetoothDevices(host)
             if (host.screen.value.session != null) {
-                PairedConnection(host.screen, devices::open, host.vault).execute()
+                PairedConnection(host.screen, devices::open, host.vault).execute(host.takeInstall())
             } else {
                 SessionProbe(host.screen, devices::open).execute()
             }

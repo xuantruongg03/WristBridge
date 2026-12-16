@@ -12,20 +12,28 @@ enum class InstallStep { PREPARE, MASS, TRANSFER, RESULT }
  * One instance per paired RFCOMM socket, immediately after VersionProbe.exchange.
  * Calls are serialized by the foreground service. No pairing or account changes.
  */
-class WatchSession private constructor(private val link: SppTransport, val config: L1Probe.Config) : Closeable {
-    private var active = false
-    private var listed = false
+interface WatchSession : Closeable {
+    val config: L1Probe.Config
+    fun authenticate(secret: ByteArray)
+    fun listApps(): List<WatchApp>
+    fun idle()
+    fun install(rpk: RpkPackage, step: (InstallStep) -> Unit, progress: (Int, Int) -> Unit)
 
     companion object {
         fun start(input: InputStream, output: OutputStream, version: Int): WatchSession {
             verify(version in 2..3, "Chưa hỗ trợ thiết lập phiên với phiên bản SPP này.")
             val config = L1Probe.negotiate(input, output)
-            return WatchSession(SppTransport(input, output, config), config)
+            return SppSession(SppTransport(input, output, config), config)
         }
     }
+}
+
+private class SppSession(private val link: SppTransport, override val config: L1Probe.Config) : WatchSession {
+    private var active = false
+    private var listed = false
 
     /** Consumes the caller's temporary 16-byte key. */
-    fun authenticate(secret: ByteArray) {
+    override fun authenticate(secret: ByteArray) {
         val phone = ByteArray(16)
         try {
             check(!active && link.keys == null)
@@ -47,7 +55,7 @@ class WatchSession private constructor(private val link: SppTransport, val confi
         }
     }
 
-    fun listApps(): List<WatchApp> {
+    override fun listApps(): List<WatchApp> {
         check(active)
         // Some firmwares expose only System.GET_ORDERED_APP_LIST.
         val primary = try {
@@ -67,12 +75,12 @@ class WatchSession private constructor(private val link: SppTransport, val confi
         }.sortedBy { it.label.lowercase() }.also { listed = true }
     }
 
-    fun idle() {
+    override fun idle() {
         check(active)
         link.idle()
     }
 
-    fun install(
+    override fun install(
         rpk: RpkPackage,
         step: (InstallStep) -> Unit,
         progress: (Int, Int) -> Unit

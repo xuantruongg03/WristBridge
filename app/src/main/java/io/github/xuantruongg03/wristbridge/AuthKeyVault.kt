@@ -14,42 +14,6 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-internal object AuthKeyInput {
-    private fun digit(c: Char) = when (c) {
-        in '0'..'9' -> c - '0'
-        in 'a'..'f' -> c - 'a' + 10
-        in 'A'..'F' -> c - 'A' + 10
-        else -> -1
-    }
-
-    // Do not make another immutable String containing the key.
-    private fun digits(text: CharSequence): IntRange {
-        var start = 0
-        var end = text.length
-        while (start < end && text[start].isWhitespace()) start++
-        while (end > start && text[end - 1].isWhitespace()) end--
-        if (end - start >= 2 && text[start] == '0' &&
-            (text[start + 1] == 'x' || text[start + 1] == 'X')
-        ) start += 2
-        return start until end
-    }
-
-    fun count(text: CharSequence): Int {
-        val range = digits(text)
-        if (range.any { digit(text[it]) < 0 }) return -1
-        return range.last - range.first + 1
-    }
-
-    fun decode(text: CharSequence): ByteArray? {
-        if (count(text) != 32) return null
-        val start = digits(text).first
-        return ByteArray(16) { i ->
-            val pos = start + i * 2
-            (digit(text[pos]) * 16 + digit(text[pos + 1])).toByte()
-        }
-    }
-}
-
 enum class KeyStatus { CHECKING, EMPTY, READY, UNREADABLE }
 
 internal interface WrappingKeys {

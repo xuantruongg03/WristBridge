@@ -7,11 +7,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -42,7 +49,7 @@ internal fun RpkCard(state: ProbeState, pick: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Gói ứng dụng", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f))
-            if (!state.ready || state.rpk != null && !state.installed) {
+            if (!state.ready || state.rpkAction != null) {
                 FilledTonalButton(onClick = pick, enabled = !state.importing && !state.keyBusy && !state.checkingZip) {
                     Text(if (state.rpk == null) "Chọn RPK" else "Đổi tệp")
                 }
@@ -62,21 +69,70 @@ internal fun RpkCard(state: ProbeState, pick: () -> Unit) {
 }
 
 @Composable
+internal fun SendRpkButton(action: RpkAction, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val enabled = action.canConfirm
+    val icon = when (action) {
+        RpkAction.READY, RpkAction.INSTALLED -> Icons.Default.CheckCircle
+        RpkAction.NO_KEY, RpkAction.AUTH_FAILED, RpkAction.UNREADABLE -> Icons.Default.Lock
+        else -> Icons.Default.Info
+    }
+    HorizontalDivider(color = colors.outlineVariant)
+    Row(
+        Modifier.padding(vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(icon, null, Modifier.size(17.dp), tint = colors.primary)
+        Text(action.hint, style = MaterialTheme.typography.bodyMedium,
+            color = if (enabled) colors.primary else colors.onSurfaceVariant)
+    }
+    Button(
+        onClick = onClick, enabled = enabled,
+        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        colors = ButtonDefaults.buttonColors(
+            disabledContainerColor = colors.outlineVariant,
+            disabledContentColor = colors.onSurfaceVariant
+        )
+    ) {
+        Icon(Icons.AutoMirrored.Filled.Send, null, Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Text("Gửi và cài RPK", fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
 internal fun ConfirmInstall(file: RpkPackage, device: PairedDevice, update: Boolean,
+                            connectFirst: Boolean, match: FitnessMatch?,
                             dismiss: () -> Unit, confirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text(if (update) "Cập nhật ứng dụng?" else "Cài lên đồng hồ?") },
+        title = { Text(when {
+            connectFirst -> "Kết nối và cài RPK?"
+            update -> "Cập nhật ứng dụng?"
+            else -> "Cài lên đồng hồ?"
+        }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FileDetails(file)
                 HorizontalDivider()
                 Text("Thiết bị · ${device.name} (…${device.id.takeLast(5)})")
+                if (connectFirst) {
+                    if (match == FitnessMatch.PARTIAL || !device.suggested) {
+                        Text("Hãy kiểm tra đúng đồng hồ. Tên hoặc địa chỉ chỉ khớp một phần.",
+                            color = MaterialTheme.colorScheme.error)
+                    }
+                    Text("Sau khi xác thực và đọc danh sách, WristBridge sẽ gửi ngay để cài hoặc cập nhật ứng dụng cùng tên gói.")
+                }
                 Text("SHA-256 · ${file.sha256}", style = MaterialTheme.typography.bodySmall)
                 Text("Chỉ cài tệp từ nguồn bạn tin cậy. Đồng hồ sẽ kiểm tra gói. Kênh truyền tệp Xiaomi không mã hóa nội dung RPK ở tầng ứng dụng.")
             }
         },
-        confirmButton = { Button(onClick = confirm) { Text(if (update) "Cập nhật" else "Cài đặt") } },
+        confirmButton = { Button(onClick = confirm) { Text(when {
+            connectFirst -> "Kết nối và gửi"
+            update -> "Cập nhật"
+            else -> "Cài đặt"
+        }) } },
         dismissButton = { TextButton(onClick = dismiss) { Text("Hủy") } }
     )
 }

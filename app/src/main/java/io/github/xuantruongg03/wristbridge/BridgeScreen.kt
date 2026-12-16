@@ -39,6 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 
 private val Day = lightColorScheme(
     primary = Color(0xFF006B60), onPrimary = Color.White,
@@ -61,19 +63,22 @@ fun BridgeScreen(
     pickZip: () -> Unit,
     dismissZip: () -> Unit,
     pickFile: () -> Unit,
-    install: (RpkPackage) -> Unit,
+    install: (RpkPackage, String, Boolean) -> Unit,
     reload: () -> Unit,
     choose: (PairedDevice) -> Unit,
     probe: () -> Unit,
     configure: (ProbeOptions) -> Unit,
-    saveKey: (String, ByteArray) -> Unit,
     deleteKey: (String) -> Unit,
     cancel: () -> Unit,
     refresh: () -> Unit,
     permission: () -> Unit,
     openSettings: () -> Unit
 ) {
-    var confirmFile by remember(state.ready, state.rpk, state.selection) { mutableStateOf(false) }
+    val send = state.rpkAction
+    var confirmFile by remember(send, state.rpk, state.selection) { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        confirmFile = false
+    }
     var stopTransfer by remember(state.busy) { mutableStateOf(false) }
     var diagnostics by rememberSaveable { mutableStateOf(false) }
     var confirmId by remember { mutableStateOf<String?>(null) }
@@ -129,7 +134,7 @@ fun BridgeScreen(
                         if (state.ready || (!state.busy && state.apps.isNotEmpty())) {
                             item { WatchAppsCard(state, reload) }
                         }
-                        if (device != null && (state.ready || (!state.busy && state.keyStatus == KeyStatus.READY))) {
+                        if (device != null && (state.ready || !state.busy)) {
                             item { RpkCard(state, pickFile) }
                         }
                         if (access == Access.READY) {
@@ -152,12 +157,11 @@ fun BridgeScreen(
                                     DeviceRow(entry, entry.id == state.selection, !state.locked) { choose(entry) }
                                     if (entry.id == state.selection) {
                                         if (!state.busy) FitnessCard(state, pickZip, dismissZip)
-                                        AuthKeyCard(entry, state, saveKey, deleteKey)
+                                        AuthKeyCard(entry, state, deleteKey)
                                     }
                                 }
                             }
                             if (!state.busy && device != null && state.keyStatus != KeyStatus.READY) {
-                                item { RpkCard(state, pickFile) }
                                 if (!state.checkL1) item { SessionOptions(state, configure) }
                             }
                         } else {
@@ -177,7 +181,7 @@ fun BridgeScreen(
                         }
                     }
                     val (label, action) = when {
-                        state.ready && state.rpk != null && !state.installed -> "Cài RPK lên đồng hồ" to { confirmFile = true }
+                        state.ready && send != null -> "Ngắt kết nối" to cancel
                         state.ready -> "Chọn tệp RPK" to pickFile
                         state.session in PairedConnection.installing -> "Dừng cài đặt" to { stopTransfer = true }
                         state.busy -> "Dừng và ngắt kết nối" to cancel
@@ -196,32 +200,42 @@ fun BridgeScreen(
                             else confirmId = device?.id
                         }
                     }
-                    if (access != Access.UNAVAILABLE && access != null) {
+                    val canAct = access != Access.UNAVAILABLE && access != null && !state.keyBusy && !state.importing &&
+                        (state.checkingZip || state.busy || access != Access.READY || state.devices.items.isEmpty() ||
+                            device != null && state.keyStatus != KeyStatus.CHECKING)
+                    if (send != null) {
+                        SendRpkButton(send) { confirmFile = true }
+                        if (canAct) {
+                            TextButton(onClick = action) {
+                                Text(label, color = if (state.busy && !state.ready) colors.error else colors.primary)
+                            }
+                        }
+                    } else if (access != Access.UNAVAILABLE && access != null) {
                         Button(
-                            onClick = action, enabled = !state.keyBusy && !state.importing &&
-                                (state.checkingZip || state.busy || access != Access.READY || state.devices.items.isEmpty() ||
-                                    device != null && state.keyStatus != KeyStatus.CHECKING),
+                            onClick = action, enabled = canAct,
                             shape = RoundedCornerShape(18.dp),
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 56.dp)
                         ) {
                             Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         }
                     }
-                    if (state.ready) {
+                    if (state.ready && send == null) {
                         TextButton(onClick = cancel) { Text("Ngắt kết nối") }
                     } else if (access == Access.NEED_PERMISSION) {
                         TextButton(onClick = openSettings) { Text("Mở cài đặt quyền") }
-                    } else {
+                    } else if (send == null) {
                         Text(
                             "WristBridge  ·  ${BuildConfig.VERSION_NAME}",
                             color = colors.onSurfaceVariant, fontSize = 12.sp,
                             modifier = Modifier.padding(vertical = 10.dp)
                         )
                     }
-                    if (confirmFile && state.rpk != null && device != null && state.ready) {
+                    if (confirmFile && state.rpk != null && device != null && send?.canConfirm == true) {
+                        val connectFirst = send != RpkAction.READY
                         ConfirmInstall(state.rpk, device, state.apps.any { it.packageName == state.rpk.packageName },
+                            connectFirst = connectFirst, match = state.fitness?.match,
                             dismiss = { confirmFile = false },
-                            confirm = { confirmFile = false; install(state.rpk) })
+                            confirm = { confirmFile = false; install(state.rpk, device.id, connectFirst) })
                     }
                     if (stopTransfer && state.session in PairedConnection.installing) {
                         AlertDialog(onDismissRequest = { stopTransfer = false },
@@ -354,7 +368,9 @@ private fun Result(state: ProbeState) {
             "Không ghi nhận ngắt kênh. WristBridge đã chủ động đóng kết nối. Chưa xác thực với đồng hồ.")
     } else {
         val detail = when {
-            state.keyStatus == KeyStatus.READY -> "Xem Nhật ký để biết bước cuối. Phiên mới sẽ xác thực lại và không tự cài tệp."
+            state.installed -> "Đồng hồ đã xác nhận cài đặt. Bạn có thể kết nối lại để cập nhật danh sách."
+            state.failedStage == SessionStage.READY -> "Bạn có thể chọn RPK và bấm Gửi và cài RPK. WristBridge sẽ kết nối lại sau khi bạn xác nhận."
+            state.keyStatus == KeyStatus.READY -> "Xem Nhật ký để biết bước cuối. WristBridge không tự gửi lại tệp."
             state.checkL1 && state.version != null -> "Đã nhận SPP v${state.version}. Phép thử chưa đến bước xác thực."
             state.version != null -> "Đã nhận SPP v${state.version}. Theo dõi được ${state.heldSeconds}/${options.seconds} giây."
             else -> "Xem Nhật ký để biết bước bị gián đoạn. Giữ nguyên ghép đôi và dữ liệu Mi Fitness."

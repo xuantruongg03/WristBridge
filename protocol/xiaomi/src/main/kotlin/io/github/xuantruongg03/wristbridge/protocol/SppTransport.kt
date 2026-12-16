@@ -3,6 +3,7 @@ package io.github.xuantruongg03.wristbridge.protocol
 import java.io.Closeable
 import java.io.DataInputStream
 import java.io.EOFException
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.SocketTimeoutException
@@ -10,6 +11,9 @@ import java.util.ArrayDeque
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
+
+/** Distinguish socket failures from protocol errors without logging any packet or address. */
+class SppIoFailure(val writing: Boolean, val error: IOException) : IOException()
 
 /** One writer per session. The reader only frames bytes, never uses keys or changes session state. */
 internal class SppTransport(
@@ -45,8 +49,12 @@ internal class SppTransport(
 
     private fun send(bytes: ByteArray) {
         if (reader.isInterrupted) throw EOFException()
-        output.write(bytes)
-        output.flush()
+        try {
+            output.write(bytes)
+            output.flush()
+        } catch (e: IOException) {
+            throw SppIoFailure(true, e)
+        }
     }
 
     private fun data(payload: ByteArray): ByteArray {
@@ -56,8 +64,13 @@ internal class SppTransport(
         return frame
     }
 
-    private fun receive(timeoutMs: Long): L1Probe.Frame? =
-        incoming.poll(timeoutMs.coerceAtLeast(0), TimeUnit.MILLISECONDS)?.getOrThrow()
+    private fun receive(timeoutMs: Long): L1Probe.Frame? {
+        val result = incoming.poll(timeoutMs.coerceAtLeast(0), TimeUnit.MILLISECONDS) ?: return null
+        return result.getOrElse { error ->
+            if (error !is IOException || error is L1Probe.InvalidFrame) throw error
+            throw SppIoFailure(false, error)
+        }
+    }
 
     private fun process(frame: L1Probe.Frame): Reply? {
         if (frame.type == 2) throw L1Probe.SessionEnded()

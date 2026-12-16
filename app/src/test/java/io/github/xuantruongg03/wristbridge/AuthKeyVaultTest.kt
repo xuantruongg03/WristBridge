@@ -15,7 +15,7 @@ class AuthKeyVaultTest {
     private val testBytes = ByteArray(16) { (it * 17).toByte() }
 
     // Tests use a real AES-GCM cipher. Only the Android key provider is replaced.
-    private class TestKeys : WrappingKeys {
+    internal class TestKeys : WrappingKeys {
         val keys = mutableMapOf<String, SecretKey>()
         var unavailable = false
         override fun find(alias: String): SecretKey? {
@@ -32,18 +32,6 @@ class AuthKeyVaultTest {
     private val provider = TestKeys()
     private fun vault() = AuthKeyVault(folder.root, provider)
     private fun file() = folder.root.listFiles()!!.single()
-
-    @Test fun acceptsOnlyAnExactHexKeyWithOptionalPrefix() {
-        val hex = "00112233445566778899aAbBcCdDeEfF"
-        for (value in listOf(hex, "0x$hex", "  0X$hex\n")) {
-            assertEquals(32, AuthKeyInput.count(value))
-            assertArrayEquals(testBytes, AuthKeyInput.decode(value))
-        }
-        for (value in listOf("", "0x", hex.drop(1), hex + "0", "0x0x$hex",
-            hex.replace('0', '０'), hex.replace('1', ' '), hex.replace('2', 'g'))) {
-            assertNull(AuthKeyInput.decode(value))
-        }
-    }
 
     @Test fun challengeUsesOnlyTheSelectedDeviceAndAlwaysClearsTheBuffer() {
         vault().save(device, testBytes.copyOf())
