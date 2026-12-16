@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="18 18 72 72">
+  <title>WristBridge</title>
+  <defs>
+    <linearGradient id="night" gradientUnits="userSpaceOnUse" x1="22" y1="18" x2="84" y2="91">
+      <stop offset="0" stop-color="#132742"/>
+      <stop offset="0.5" stop-color="#081526"/>
+      <stop offset="1" stop-color="#060F22"/>
+    </linearGradient>
+    <linearGradient id="mint" gradientUnits="userSpaceOnUse" x1="42.667" y1="57.422" x2="77.372" y2="39.739">
+      <stop offset="0" stop-color="#065195"/>
+      <stop offset="0.3" stop-color="#00ADCD"/>
+      <stop offset="0.58" stop-color="#06E2DB"/>
+      <stop offset="1" stop-color="#7BFEC8"/>
+    </linearGradient>
+    <linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="65.333" y1="50.578" x2="30.628" y2="68.261">
+      <stop offset="0" stop-color="#1C3FBF"/>
+      <stop offset="0.19" stop-color="#0A5BEA"/>
+      <stop offset="0.5" stop-color="#14ABFF"/>
+      <stop offset="0.99" stop-color="#624FFF"/>
+    </linearGradient>
+  </defs>
+  <rect x="18" y="18" width="72" height="72" rx="17" fill="url(#night)"/>
+  <path d="M41.908,41.422 A19.475,19.475 0 1,1 40.645,50.557 A11.505,11.505 0 0,1 49.012,47.961 A11.025,11.025 0 1,0 52.126,40.883 A18.995,18.995 0 0,0 41.908,41.422 Z" fill="url(#mint)"/>
+  <path d="M66.092,66.578 A19.475,19.475 0 1,1 67.355,57.443 A11.505,11.505 0 0,1 58.988,60.039 A11.025,11.025 0 1,0 55.874,67.117 A18.995,18.995 0 0,0 66.092,66.578 Z" fill="url(#blue)"/>
+</svg>

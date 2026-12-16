@@ -1,14 +1,18 @@
+<img src="docs/wristbridge.svg" width="96" height="96" alt="Biểu tượng WristBridge" />
+
 # WristBridge
 
 Ứng dụng Android viết bằng Kotlin cho Xiaomi Watch S5 46 mm Bluetooth bản Global.
 
-## PoC 0.3.0
+## PoC 0.3.0-icon
+
+Bản này thay biểu tượng ứng dụng, hỗ trợ biểu tượng theo màu hệ thống trên Android 13 trở lên và giữ nguyên chức năng của 0.3.0.
 
 Có thể lưu AuthKey trước khi mở được RFCOMM. **Đã lưu trên máy** nghĩa là ứng dụng đã đọc và giải mã thành công khóa cục bộ. Bản này chưa xác thực khóa với đồng hồ, đọc firmware hay cài RPK. Phép thử Bluetooth chỉ hỏi phiên bản SPP rồi đóng kết nối.
 
 ## Cài trên điện thoại
 
-1. Đăng nhập GitHub bằng tài khoản có quyền đọc repo. Mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml), chọn lần chạy thành công trên `main` rồi tải **WristBridge-0.3.0.apk** trong phần Artifacts. Thời hạn lưu là 30 ngày, tùy chính sách repo.
+1. Đăng nhập GitHub bằng tài khoản có quyền đọc repo. Mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml), chọn lần chạy thành công trên `main` rồi tải **WristBridge-0.3.0-icon.apk** trong phần Artifacts. Thời hạn lưu là 30 ngày, tùy chính sách repo.
 2. Cài trên Android 8 trở lên. APK tắt gỡ lỗi và dùng chứng chỉ thử nghiệm có thể thay đổi giữa các lần build. Nếu gặp xung đột chữ ký, chỉ gỡ **WristBridge** rồi cài lại. Gỡ WristBridge cũng xóa khóa cục bộ của ứng dụng. Hãy đảm bảo có thể nhập lại khóa trước khi gỡ các bản từ 0.3.0.
 3. Bật Bluetooth. Trên Android 12 trở lên, cấp quyền **Thiết bị ở gần**. Chọn đúng đồng hồ đã ghép đôi, đối chiếu phần cuối địa chỉ nếu có nhiều thiết bị cùng tên. Không chọn quên thiết bị, không ghép đôi lại, không xóa dữ liệu của Mi Fitness hay Notify.
 
