@@ -62,6 +62,7 @@ class RpkActionTest {
         val state = connected()
         for (stage in SessionStage.entries) {
             val reason = when (stage) {
+                SessionStage.RECOVERING -> RpkAction.RECOVERING
                 SessionStage.CONNECTING, SessionStage.HELLO, SessionStage.LINK -> RpkAction.CONNECTING
                 SessionStage.AUTH -> RpkAction.AUTHENTICATING
                 SessionStage.LISTING -> RpkAction.LISTING

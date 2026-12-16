@@ -125,6 +125,8 @@ internal fun ConfirmInstall(file: RpkPackage, device: PairedDevice, update: Bool
                     Text("Sau khi xác thực và đọc danh sách, WristBridge sẽ gửi ngay để cài hoặc cập nhật ứng dụng cùng tên gói.")
                 }
                 Text("SHA-256 · ${file.sha256}", style = MaterialTheme.typography.bodySmall)
+                Text("Nếu mất kết nối trước phần cuối, ứng dụng có thể tự kết nối lại tối đa 2 lần để gửi tiếp. Bạn có thể dừng bất cứ lúc nào.",
+                    style = MaterialTheme.typography.bodySmall)
                 Text("Chỉ cài tệp từ nguồn bạn tin cậy. Đồng hồ sẽ kiểm tra gói. Kênh truyền tệp Xiaomi không mã hóa nội dung RPK ở tầng ứng dụng.")
             }
         },
@@ -177,10 +179,13 @@ internal fun ConnectionProgress(state: ProbeState) {
         Text(stage.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         when {
             stage == SessionStage.READY -> Text("Đã xác thực · ${state.apps.size} ứng dụng")
-            stage == SessionStage.TRANSFER && state.total > 0 -> {
-                val fraction = state.sent.toFloat() / state.total
+            stage == SessionStage.TRANSFER && state.transfer != null -> {
+                val p = state.transfer
+                val fraction = p.acknowledged.toFloat() / p.total
                 LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
-                Text("${state.sent * 100 / state.total}%  ·  ${state.sent} / ${state.total} phần đã xác nhận")
+                Text("Đã ghi qua Bluetooth · ${p.written}/${p.total} phần")
+                Text("Đồng hồ đã xác nhận · ${p.acknowledged}/${p.total} phần")
+                if (p.offset > 0) Text("Gửi tiếp từ byte ${p.offset}")
             }
             else -> {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())

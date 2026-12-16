@@ -44,7 +44,12 @@ class PairedConnectionTest {
         override fun close() { closes++ }
     }
 
-    private class ShortSession(private val fail: SessionStage = SessionStage.READY) : WatchSession {
+    private class ShortSession(
+        private val fail: SessionStage = SessionStage.READY,
+        private val interrupted: TransferProgress? = null,
+        private val writing: Boolean = true,
+        private val targetVersion: Long? = null
+    ) : WatchSession {
         override val config = L1Probe.Config(32768, 3, null)
         val events = mutableListOf<SessionStage>()
         override fun authenticate(secret: ByteArray) {
@@ -55,17 +60,19 @@ class PairedConnectionTest {
         override fun listApps(): List<WatchApp> {
             events += SessionStage.LISTING
             if (fail == SessionStage.LISTING) throw WatchFailure("List refused")
-            return listOf(WatchApp("org.example.clock", "Clock", 1))
+            return listOfNotNull(WatchApp("org.example.clock", "Clock", 1),
+                targetVersion?.let { WatchApp("org.example.watch", "Test", it) })
         }
         override fun idle() {
             events += SessionStage.READY
             throw SppIoFailure(false, IOException("closed 01:02:03:04:05:06"))
         }
-        override fun install(rpk: RpkPackage, step: (InstallStep) -> Unit, progress: (Int, Int) -> Unit) {
+        override fun install(rpk: RpkPackage, step: (InstallStep) -> Unit, progress: (TransferProgress) -> Unit) {
             events += SessionStage.PREPARE
             step(InstallStep.PREPARE)
             step(InstallStep.TRANSFER)
-            if (fail == SessionStage.TRANSFER) throw SppIoFailure(true, IOException("broken pipe"))
+            interrupted?.let { progress(it) }
+            if (fail == SessionStage.TRANSFER) throw SppIoFailure(writing, IOException("broken pipe"))
             step(InstallStep.RESULT)
             if (fail == SessionStage.RESULT) throw SppIoFailure(false, java.io.EOFException())
         }
@@ -74,6 +81,113 @@ class PairedConnectionTest {
 
     private fun savedVault() = AuthKeyVault(folder.root, AuthKeyVaultTest.TestKeys()).apply {
         save(watch.id, ByteArray(16) { it.toByte() })
+    }
+
+    private fun dropped(written: Int = 3, writing: Boolean = false) = ShortSession(
+        SessionStage.TRANSFER, TransferProgress(5, 32768, 0, 3, 2000, written, 0), writing)
+
+    @Test(timeout = 5000) fun twoInterruptedSessionsCanRecoverUnderTheSameConfirmation() = runBlocking {
+        val file = testRpk(folder.root)
+        val screen = state()
+        screen.value = screen.value.copy(rpk = file)
+        val sessions = listOf(dropped(), dropped(1, writing = true), ShortSession())
+        val channels = mutableListOf<Link>()
+        val pauses = mutableListOf<Long>()
+        PairedConnection(screen, { id, _ ->
+            assertEquals(watch.id, id)
+            channels.lastOrNull()?.let { assertEquals(1, it.closes) }
+            Link(null, sessions[channels.size]).also { channels.add(it) }
+        }, savedVault()) { ms ->
+            assertEquals(SessionStage.RECOVERING, screen.value.session)
+            assertSame(file, screen.value.rpk)
+            assertEquals(1, channels.last().closes)
+            pauses.add(ms)
+        }.execute(InstallRequest(file, watch.id))
+        assertEquals(listOf(3000L, 5000L), pauses)
+        assertEquals(3, channels.size)
+        assertTrue(screen.value.installed)
+        for (peer in sessions) {
+            assertEquals(listOf(SessionStage.AUTH, SessionStage.LISTING, SessionStage.PREPARE), peer.events.take(3))
+            assertEquals(1, peer.events.count { it == SessionStage.PREPARE })
+        }
+        assertTrue(screen.value.report().contains("Bluetooth đã ghi 3/5 phần · Đồng hồ xác nhận 0/5"))
+        assertFalse(screen.value.report().contains(file.sha256))
+        assertFalse(screen.value.report().contains(watch.id))
+    }
+
+    @Test(timeout = 5000) fun repeatedLossStopsAfterTwoRecoveries() = runBlocking {
+        val file = testRpk(folder.root)
+        val screen = state()
+        screen.value = screen.value.copy(rpk = file)
+        var opened = 0
+        PairedConnection(screen, { _, _ ->
+            check(++opened <= 3)
+            Link(null, dropped())
+        }, savedVault()) {}.execute(InstallRequest(file, watch.id))
+        assertEquals(3, opened)
+        assertEquals(RpkAction.INTERRUPTED, screen.value.rpkAction)
+        assertFalse(screen.value.installed)
+    }
+
+    @Test(timeout = 5000) fun neverReplayPossibleLastPartEvenAtZeroAck() = runBlocking {
+        val file = testRpk(folder.root)
+        val vault = savedVault()
+        val alreadyRetained = ShortSession(SessionStage.TRANSFER,
+            TransferProgress(1, 32768, file.size, 3, 2000), writing = false)
+        for (session in listOf(dropped(5), dropped(4, writing = true), alreadyRetained)) {
+            val screen = state()
+            screen.value = screen.value.copy(rpk = file)
+            var opened = 0
+            PairedConnection(screen, { _, _ -> opened++; Link(null, session) }, vault) {
+                fail("May have sent the whole file")
+            }.execute(InstallRequest(file, watch.id))
+            assertEquals(1, opened)
+            assertFalse(screen.value.installed)
+            assertEquals(RpkAction.INTERRUPTED, screen.value.rpkAction)
+        }
+    }
+
+    @Test(timeout = 5000) fun replacingSnapshotDuringBackoffCancelsConfirmation() = runBlocking {
+        val file = testRpk(folder.root)
+        val screen = state()
+        screen.value = screen.value.copy(rpk = file)
+        val link = Link(null, dropped())
+        PairedConnection(screen, { _, _ -> link }, savedVault()) {
+            screen.value = screen.value.copy(rpk = testRpk(folder.root))
+        }.execute(InstallRequest(file, watch.id))
+        assertEquals(1, link.closes)
+        assertEquals(1, link.hellos)
+        assertFalse(screen.value.installed)
+        assertNotNull(screen.value.issue)
+    }
+
+    @Test(timeout = 5000) fun targetChangedOnRereadStopsBeforeAnotherInstall() = runBlocking {
+        val file = testRpk(folder.root)
+        val screen = state()
+        screen.value = screen.value.copy(rpk = file)
+        val second = ShortSession(targetVersion = 1)
+        var opened = 0
+        PairedConnection(screen, { _, _ -> Link(null, if (++opened == 1) dropped() else second) },
+            savedVault()) {}.execute(InstallRequest(file, watch.id))
+        assertEquals(listOf(SessionStage.AUTH, SessionStage.LISTING), second.events)
+        assertFalse(screen.value.installed)
+        assertTrue(screen.value.issue.orEmpty().contains("đã thay đổi"))
+    }
+
+    @Test(timeout = 5000) fun stopDuringUploadRecoveryNeverReopensTheSocket() = runBlocking {
+        val file = testRpk(folder.root)
+        val screen = state()
+        screen.value = screen.value.copy(rpk = file)
+        val link = Link(null, dropped())
+        val job = launch {
+            PairedConnection(screen, { _, _ -> link }, savedVault()).execute(InstallRequest(file, watch.id))
+        }
+        screen.first { it.session == SessionStage.RECOVERING }
+        job.cancelAndJoin()
+        assertEquals(1, link.closes)
+        assertEquals(1, link.hellos)
+        assertFalse(screen.value.busy)
+        assertFalse(screen.value.installed)
     }
 
     @Test(timeout = 7000) fun idleReadLossReauthenticatesOnlyOnceAndNeverSendsASelectedFile() = runBlocking {
@@ -162,7 +276,7 @@ class PairedConnectionTest {
                 assertEquals(1, first.closes)
                 second
             }
-        }, unusedVault()).execute()
+        }, unusedVault()) { assertEquals(3000L, it) }.execute()
         assertEquals(2, opens)
         assertEquals(0, first.hellos)
         assertEquals(1, second.hellos)

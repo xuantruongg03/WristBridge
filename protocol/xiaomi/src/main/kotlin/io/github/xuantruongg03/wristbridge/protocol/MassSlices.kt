@@ -8,7 +8,7 @@ import java.nio.ByteOrder
 import java.util.zip.CRC32
 
 /** Only the current slice and the link's small resend window are held in memory. */
-internal class MassSlices(rpk: RpkPackage, offset: Int, packetSize: Int) : Closeable {
+internal class MassSlices(rpk: RpkPackage, val offset: Int, val packetSize: Int) : Closeable {
     private val crc = CRC32()
     private val partBytes = packetSize - 6 // L2 channel/opcode plus total and part number
     private val bodyBytes = 22 + rpk.size - offset

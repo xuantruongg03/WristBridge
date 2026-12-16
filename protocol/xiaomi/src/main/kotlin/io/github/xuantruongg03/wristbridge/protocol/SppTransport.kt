@@ -13,7 +13,9 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /** Distinguish socket failures from protocol errors without logging any packet or address. */
-class SppIoFailure(val writing: Boolean, val error: IOException) : IOException()
+class SppIoFailure(
+    val writing: Boolean, val error: IOException, val writtenBytes: Int = 0, val frameSize: Int = 0
+) : IOException()
 
 /** One writer per session. The reader only frames bytes, never uses keys or changes session state. */
 internal class SppTransport(
@@ -49,11 +51,18 @@ internal class SppTransport(
 
     private fun send(bytes: ByteArray) {
         if (reader.isInterrupted) throw EOFException()
+        // Keep the negotiated MASS/L1 boundaries and CRC. Only split the Android
+        // socket writes, with one writer and one flush per complete frame.
+        var offset = 0
         try {
-            output.write(bytes)
+            while (offset < bytes.size) {
+                val size = minOf(512, bytes.size - offset)
+                output.write(bytes, offset, size)
+                offset += size
+            }
             output.flush()
         } catch (e: IOException) {
-            throw SppIoFailure(true, e)
+            throw SppIoFailure(true, e, offset, bytes.size)
         }
     }
 
@@ -147,28 +156,40 @@ internal class SppTransport(
         val seq get() = frame[3].toInt() and 255
     }
 
-    fun transfer(slices: MassSlices, progress: (Int, Int) -> Unit, waiting: () -> Unit): Fields {
+    fun transfer(slices: MassSlices, progress: (TransferProgress) -> Unit, waiting: () -> Unit): Fields {
         check(authenticated)
         val pending = ArrayDeque<Pending>()
         var sent = 0
         var retries = 0
-        var deadline = after(ackMs)
+        var retransmits = 0
+        var deadline = 0L
+        fun report() = progress(TransferProgress(slices.count, slices.packetSize, slices.offset,
+            window, ackMs, sent, sent - pending.size, retransmits))
+        report()
         fun resend() {
             if (++retries > 3) throw WatchFailure("Không nhận được xác nhận các phần RPK sau 3 lần gửi lại.")
+            retransmits++
+            report()
             pending.forEach { send(it.frame) }
             deadline = after(ackMs)
         }
         while (sent < slices.count || pending.isNotEmpty()) {
-            while (sent < slices.count && pending.size < window) {
+            // Drain queued ACKs, NACKs or a disconnect before writing another large
+            // frame. A slow write may have consumed the timeout with an ACK queued.
+            val canSend = sent < slices.count && pending.size < window
+            val f = receive(if (canSend) 0L else left(deadline))
+            if (f == null) {
+                if (!canSend) {
+                    resend()
+                    continue
+                }
                 // The Xiaomi MASS channel is specified as raw data, not encrypted protobuf.
                 val frame = data(byteArrayOf(2, 1) + slices.next())
                 send(frame)
+                if (pending.isEmpty()) deadline = after(ackMs)
                 pending.addLast(Pending(frame))
                 sent++
-            }
-            val f = if (left(deadline) > 0) receive(left(deadline)) else null
-            if (f == null) {
-                resend()
+                report()
                 continue
             }
             val reply = process(f)
@@ -178,7 +199,7 @@ internal class SppTransport(
                 verify(sent == slices.count || result.int(1) != 0, "Đồng hồ báo kết quả quá sớm.")
                 return result
             }
-            if (f.type != 0 && f.type != 1) continue
+            if (pending.isEmpty() || (f.type != 0 && f.type != 1)) continue
             // NACK identifies the first missing sequence. ACK covers everything up to its sequence.
             val accepted = ((f.seq - pending.first.seq) and 255) + if (f.type == 1) 1 else 0
             if (accepted > pending.size) continue // old ACK, including across 255 -> 0
@@ -186,7 +207,7 @@ internal class SppTransport(
                 repeat(accepted) { pending.removeFirst() }
                 retries = 0
                 deadline = after(ackMs)
-                progress(sent - pending.size, slices.count)
+                report()
             }
             if (f.type == 0 && pending.isNotEmpty()) resend()
         }

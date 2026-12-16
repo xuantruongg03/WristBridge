@@ -8,6 +8,18 @@ import java.security.SecureRandom
 
 enum class InstallStep { PREPARE, MASS, TRANSFER, RESULT }
 
+/** A successful socket write is not an acknowledgement from the watch. */
+data class TransferProgress(
+    val total: Int,
+    val sliceBytes: Int,
+    val offset: Int,
+    val window: Int,
+    val ackMs: Int,
+    val written: Int = 0,
+    val acknowledged: Int = 0,
+    val retransmits: Int = 0
+)
+
 /**
  * One instance per paired RFCOMM socket, immediately after VersionProbe.exchange.
  * Calls are serialized by the foreground service. No pairing or account changes.
@@ -17,7 +29,7 @@ interface WatchSession : Closeable {
     fun authenticate(secret: ByteArray)
     fun listApps(): List<WatchApp>
     fun idle()
-    fun install(rpk: RpkPackage, step: (InstallStep) -> Unit, progress: (Int, Int) -> Unit)
+    fun install(rpk: RpkPackage, step: (InstallStep) -> Unit, progress: (TransferProgress) -> Unit)
 
     companion object {
         fun start(input: InputStream, output: OutputStream, version: Int): WatchSession {
@@ -83,7 +95,7 @@ private class SppSession(private val link: SppTransport, override val config: L1
     override fun install(
         rpk: RpkPackage,
         step: (InstallStep) -> Unit,
-        progress: (Int, Int) -> Unit
+        progress: (TransferProgress) -> Unit
     ) {
         check(active && listed)
         step(InstallStep.PREPARE)
@@ -112,7 +124,6 @@ private class SppSession(private val link: SppTransport, override val config: L1
         val offset = transfer.optional(4) ?: 0
         val result = MassSlices(rpk, offset, sliceSize).use { slices ->
             step(InstallStep.TRANSFER)
-            progress(0, slices.count)
             link.transfer(slices, progress) { step(InstallStep.RESULT) }
         }
         val code = result.int(1)

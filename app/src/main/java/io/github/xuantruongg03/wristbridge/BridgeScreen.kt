@@ -370,7 +370,9 @@ private fun Result(state: ProbeState) {
         val detail = when {
             state.installed -> "Đồng hồ đã xác nhận cài đặt. Bạn có thể kết nối lại để cập nhật danh sách."
             state.failedStage == SessionStage.READY -> "Bạn có thể chọn RPK và bấm Gửi và cài RPK. WristBridge sẽ kết nối lại sau khi bạn xác nhận."
-            state.keyStatus == KeyStatus.READY -> "Xem Nhật ký để biết bước cuối. WristBridge không tự gửi lại tệp."
+            state.failedStage in PairedConnection.installing && state.transfer != null ->
+                "Bluetooth đã ghi ${state.transfer.written}/${state.transfer.total} phần. Đồng hồ đã xác nhận ${state.transfer.acknowledged} phần trong lần truyền cuối."
+            state.keyStatus == KeyStatus.READY -> "Phiên đã kết thúc. Xem Nhật ký để kiểm tra bước cuối."
             state.checkL1 && state.version != null -> "Đã nhận SPP v${state.version}. Phép thử chưa đến bước xác thực."
             state.version != null -> "Đã nhận SPP v${state.version}. Theo dõi được ${state.heldSeconds}/${options.seconds} giây."
             else -> "Xem Nhật ký để biết bước bị gián đoạn. Giữ nguyên ghép đôi và dữ liệu Mi Fitness."

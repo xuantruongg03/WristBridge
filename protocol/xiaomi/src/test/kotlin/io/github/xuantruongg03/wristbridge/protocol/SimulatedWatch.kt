@@ -25,6 +25,13 @@ class SimulatedWatch : OutputStream() {
     var resultCode = 0
     var resultPackage = "org.example.wrist"
     var offset = 0
+    var packetSize = 2048
+    var sliceBytes = 128
+    var dropBeforeAck = false
+    var failWriteAt = 0
+    var largestWrite = 0
+    val attempts = mutableListOf<Int>()
+    private val assembled = ByteArrayOutputStream()
     var earlyResult = false
     var bareResult = false
     var listedVersion = 9L
@@ -36,7 +43,7 @@ class SimulatedWatch : OutputStream() {
     val payload = ByteArrayOutputStream()
     val commands = mutableListOf<Pair<Int, Int>>()
 
-    override fun write(b: Int) = error("Expected a single complete frame")
+    override fun write(b: Int) = error("Expected byte array writes")
 
     private fun frame(type: Int, seq: Int, raw: ByteArray = byteArrayOf()) {
         out.write(L1Probe.frame(type, seq, raw))
@@ -49,26 +56,38 @@ class SimulatedWatch : OutputStream() {
     }
 
     override fun write(bytes: ByteArray, off: Int, len: Int) {
-        if (bytes[off] == 0xba.toByte()) {
+        largestWrite = maxOf(largestWrite, len)
+        if (failWriteAt > 0 && assembled.size() >= failWriteAt) throw java.io.IOException("broken pipe")
+        assembled.write(bytes, off, len)
+    }
+
+    override fun flush() {
+        val bytes = assembled.toByteArray()
+        assembled.reset()
+        if (bytes.isEmpty()) return
+        if (bytes[0] == 0xba.toByte()) {
             out.write(byteArrayOf(0xba.toByte(), 0xdc.toByte(), 0xfe.toByte(), 0, 0x80.toByte(), 4, 0, 1, 1, 0, 3, 0xef.toByte()))
             out.flush()
             return
         }
-        val f = L1Probe.read(DataInputStream(bytes.inputStream(off, len)))
+        val stream = DataInputStream(bytes.inputStream())
+        val f = L1Probe.read(stream)
+        check(stream.available() == 0)
         if (f.type == 1) return
         if (f.type == 2) {
             check(f.data[0].toInt() == 1)
-            // 2048 byte MPS, three in flight, 2 second ACK timeout.
-            frame(2, 0, byteArrayOf(2, 2, 2, 0, 0, 8, 3, 2, 0, 3, 0, 4, 2, 0, -48, 7))
+            frame(2, 0, byteArrayOf(2, 2, 2, 0, packetSize.toByte(), (packetSize ushr 8).toByte(),
+                3, 2, 0, 3, 0, 4, 2, 0, -48, 7))
             return
         }
         check(f.type == 3)
         val raw = f.data
         if (raw[0].toInt() == 2) {
-            check(verified && installCount > 0 && raw[1].toInt() == 1 && raw.size <= 128)
+            check(verified && installCount > 0 && raw[1].toInt() == 1 && raw.size <= minOf(packetSize, sliceBytes))
             val b = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
             val count = b.getShort(2).toInt() and 65535
             val index = b.getShort(4).toInt() and 65535
+            attempts += index
             if (index == 2 && nackOnce) {
                 nackOnce = false
                 frame(0, f.seq)
@@ -77,6 +96,10 @@ class SimulatedWatch : OutputStream() {
             if (index != partCount + 1) return
             partCount++
             payload.write(raw, 6, raw.size - 6)
+            if (index == 3 && dropBeforeAck) {
+                out.close()
+                return
+            }
             if (index == count && lostResult) {
                 frame(1, f.seq)
                 out.close()
@@ -144,7 +167,7 @@ class SimulatedWatch : OutputStream() {
                 val hash = req.bytes(2)
                 if (massIdMismatch) hash[0]++
                 respond(command(22, 0) {
-                    nested(2) { bytes(1, hash); number(2, 0); number(4, offset.toLong()); number(5, 128) }
+                    nested(2) { bytes(1, hash); number(2, 0); number(4, offset.toLong()); number(5, sliceBytes.toLong()) }
                 }, true)
             }
             else -> error("Unexpected command")

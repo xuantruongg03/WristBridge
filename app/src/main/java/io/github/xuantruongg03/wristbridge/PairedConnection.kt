@@ -3,6 +3,7 @@ package io.github.xuantruongg03.wristbridge
 import io.github.xuantruongg03.wristbridge.protocol.InstallStep
 import io.github.xuantruongg03.wristbridge.protocol.L1Probe
 import io.github.xuantruongg03.wristbridge.protocol.SppIoFailure
+import io.github.xuantruongg03.wristbridge.protocol.TransferProgress
 import io.github.xuantruongg03.wristbridge.protocol.VersionProbe
 import io.github.xuantruongg03.wristbridge.protocol.WatchFailure
 import io.github.xuantruongg03.wristbridge.protocol.WatchSession
@@ -24,6 +25,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 enum class SessionStage(val title: String) {
+    RECOVERING("Đang chờ kết nối lại để gửi tiếp"),
     CONNECTING("Mở RFCOMM tương thích"), HELLO("Đọc phiên bản SPP"),
     LINK("Thiết lập phiên L1"), AUTH("Xác thực đồng hồ"),
     LISTING("Đọc ứng dụng"), READY("Đã kết nối"),
@@ -35,8 +37,12 @@ enum class SessionStage(val title: String) {
 internal class PairedConnection(
     private val state: MutableStateFlow<ProbeState>,
     private val open: (String, (String) -> Unit) -> SessionLink,
-    private val vault: AuthKeyVault
+    private val vault: AuthKeyVault,
+    private val pause: suspend (Long) -> Unit = { delay(it) }
 ) {
+    private var confirmed: InstallRequest? = null
+    private var previousVersions: List<Long>? = null
+    private var recoveries = 0
     private val start = System.nanoTime()
     private fun now() = (System.nanoTime() - start) / 1_000_000
     private fun log(text: String) {
@@ -60,15 +66,37 @@ internal class PairedConnection(
             else -> "Lỗi Bluetooth"
         }
         val code = socketErrorCode(e.error)?.let { " · Mã socket Android $it" }.orEmpty()
-        return "$problem khi $operation RFCOMM$code."
+        val partial = if (e.writing && e.frameSize > 0)
+            " · Đã ghi ${e.writtenBytes}/${e.frameSize} byte của khung" else ""
+        return "$problem khi $operation RFCOMM$code$partial."
     }
 
+    // A write failure can leave the current frame on the wire. Never replay a
+    // possible final part, even when its ACK and install response are both missing.
+    private fun canRecover(s: ProbeState, failure: SppIoFailure): Boolean {
+        if (recoveries >= 2 || !s.busy || confirmed?.matches(s) != true) return false
+        return when (s.session) {
+            SessionStage.AUTH, SessionStage.LISTING, SessionStage.PREPARE, SessionStage.MASS -> true
+            SessionStage.TRANSFER -> {
+                val p = s.transfer ?: return false
+                val possiblyWritten = p.written + if (failure.writing) 1 else 0
+                p.offset < checkNotNull(s.rpk).size && possiblyWritten < p.total
+            }
+            else -> false
+        }
+    }
+
+    private fun summary(p: TransferProgress) =
+        "Bluetooth đã ghi ${p.written}/${p.total} phần · Đồng hồ xác nhận ${p.acknowledged}/${p.total}"
+
     suspend fun execute(install: InstallRequest? = null) {
+        confirmed = install
         var message: String? = null
         try {
             val id = checkNotNull(state.value.selected).id
             withContext(Dispatchers.IO) {
                 var retriedIdle = false
+                var retriedOpen = false
                 var attempt = 1
                 if (install != null) log("Đã xác nhận gửi RPK sau khi đọc ứng dụng")
                 while (true) {
@@ -85,24 +113,41 @@ internal class PairedConnection(
                             val code = socketErrorCode(e)?.let { " · Mã socket Android $it" }.orEmpty()
                             log("Lần $attempt · Lỗi mở RFCOMM sau $elapsed ms$code · Chưa gửi Hello")
                             val closed = e.message.orEmpty().lowercase().let { "closed" in it || "ret: -1" in it }
-                            if (!retriedIdle && attempt == 1 && closed && elapsed < 2000) {
+                            if (!retriedIdle && !retriedOpen && closed && elapsed < 2000) {
                                 channel.close()
+                                retriedOpen = true
                                 attempt++
-                                log("Chờ 1 giây rồi thử lại một lần cùng kiểu RFCOMM")
-                                delay(1000)
+                                log("Chờ 3 giây sau lỗi mở kênh rồi thử lại RFCOMM tương thích")
+                                pause(3000)
                                 return@use
                             }
                             throw WatchFailure(connectionFailure(e))
                         }
                         log("Đã mở Bluetooth Classic")
+                        val connectedAt = now()
                         try {
-                            runSession(channel, socket, id, install)
+                            runSession(channel, socket, id)
                         } catch (e: SppIoFailure) {
                             currentCoroutineContext().ensureActive()
+                            log("Thời gian từ lúc mở được RFCOMM · ${now() - connectedAt} ms")
                             val current = state.value
-                            // Only a read-only, idle session gets one fresh socket and challenge.
-                            // Never retry an install, a protocol rejection, or a cancelled operation.
-                            if (retriedIdle || install != null || !current.ready || current.installed ||
+                            if (canRecover(current, e)) {
+                                if (!state.compareAndSet(current, current.copy(session = SessionStage.RECOVERING,
+                                        version = null, transfer = null))) throw e
+                                channel.close()
+                                current.transfer?.let { log(summary(it)) }
+                                log(describe(e))
+                                recoveries++
+                                attempt++
+                                retriedOpen = false
+                                val waitSeconds = if (recoveries == 1) 3 else 5
+                                log("Khôi phục truyền RPK · Lần $recoveries/2 sau $waitSeconds giây")
+                                pause(waitSeconds * 1000L)
+                                currentCoroutineContext().ensureActive()
+                                check(confirmed?.matches(state.value) == true)
+                                return@use
+                            }
+                            if (retriedIdle || confirmed != null || !current.ready || current.installed ||
                                 current.importing || !state.compareAndSet(current,
                                     current.copy(session = SessionStage.CONNECTING, version = null))) throw e
                             retriedIdle = true
@@ -110,7 +155,7 @@ internal class PairedConnection(
                             channel.close()
                             log(describe(e))
                             log("Ngắt khi chờ · Kết nối lại một lần sau 1 giây để đọc ứng dụng")
-                            delay(1000)
+                            pause(1000)
                             return@use
                         }
                         return@withContext
@@ -147,11 +192,14 @@ internal class PairedConnection(
         } catch (_: Exception) {
             message = "Không thể hoàn tất bước ${state.value.session?.title}. Kiểm tra nhật ký."
         } finally {
+            confirmed = null
             if (state.value.session == SessionStage.PREPARE || state.value.session == SessionStage.MASS) {
                 message = listOfNotNull(message, "Chưa gửi dữ liệu RPK.").joinToString(" ")
             } else if (state.value.session in installing) {
+                state.value.transfer?.let { log(summary(it)) }
                 message = listOfNotNull(message, "Chưa xác nhận cài đặt. Kiểm tra trên đồng hồ trước khi thử lại.").joinToString(" ")
-                log("Không tự gửi lại RPK.")
+                log(if (recoveries >= 2) "Đã hết 2 lần khôi phục. Dừng gửi RPK."
+                    else "Đã dừng. Không tự gửi lại RPK.")
             }
             message?.let { log(it) }
             log("Đã đóng phiên RFCOMM")
@@ -162,7 +210,7 @@ internal class PairedConnection(
         }
     }
 
-    private suspend fun runSession(channel: Channel, socket: SessionLink, id: String, install: InstallRequest?) {
+    private suspend fun runSession(channel: Channel, socket: SessionLink, id: String) {
         stage(SessionStage.HELLO)
         val version = withTimeout(8000) { channel.blocking { exchange { log("Đã gửi SPP Hello") } } }
         state.update { it.copy(version = version) }
@@ -179,7 +227,6 @@ internal class PairedConnection(
             }
             log("Đồng hồ đã xác nhận phiên")
             stage(SessionStage.LISTING)
-            var pending = install
             var lastUse = now()
             while (true) {
                 currentCoroutineContext().ensureActive()
@@ -187,8 +234,15 @@ internal class PairedConnection(
                     SessionStage.LISTING -> {
                         val apps = withTimeout(33000) { channel.blocking { session.listApps() } }
                         currentCoroutineContext().ensureActive()
-                        val request = pending
-                        pending = null
+                        val request = confirmed
+                        if (request != null && previousVersions != null) {
+                            val pkg = checkNotNull(state.value.rpk).packageName
+                            val versions = apps.filter { it.packageName == pkg }.map { it.versionCode }.sorted()
+                            if (versions != previousVersions) {
+                                state.update { s -> s.copy(apps = apps) }
+                                throw WatchFailure("Gói trên đồng hồ đã thay đổi. Đã dừng gửi lại. Kiểm tra ứng dụng trên đồng hồ.")
+                            }
+                        }
                         state.update { s ->
                             val next = request?.afterList(s, id) ?: s.copy(session = SessionStage.READY)
                             next.copy(apps = apps)
@@ -210,7 +264,19 @@ internal class PairedConnection(
                         }
                     }
                     SessionStage.PREPARE -> {
+                        // Also bind confirmations made in an already open session.
+                        val current = state.value
+                        val file = checkNotNull(current.rpk)
+                        if (confirmed == null) confirmed = InstallRequest(file, id)
+                        check(confirmed?.matches(current) == true)
+                        if (previousVersions == null) {
+                            previousVersions = current.apps.filter { it.packageName == file.packageName }
+                                .map { it.versionCode }.sorted()
+                        }
                         sendFile(channel, session)
+                        confirmed = null
+                        previousVersions = null
+                        recoveries = 0
                         state.update { s -> s.copy(installed = true, session = SessionStage.LISTING) }
                         log("Đồng hồ báo cài đặt thành công · Đang cập nhật danh sách")
                     }
@@ -233,6 +299,7 @@ internal class PairedConnection(
             }
         }
         var bucket = -1
+        var previous: TransferProgress? = null
         try {
             channel.blocking {
                 session.install(file, step = { part ->
@@ -243,13 +310,23 @@ internal class PairedConnection(
                         InstallStep.TRANSFER -> SessionStage.TRANSFER
                         InstallStep.RESULT -> SessionStage.RESULT
                     })
-                }, progress = { n, total ->
+                }, progress = { p ->
                     lastActivity.set(now())
-                    state.update { it.copy(sent = n, total = total) }
-                    val next = n * 10 / total
-                    if (next != bucket) {
+                    val before = previous
+                    previous = p
+                    state.update { it.copy(transfer = p) }
+                    if (before == null) {
+                        log("MASS · Tệp ${file.size} byte · Đồng hồ đã giữ ${p.offset} byte · Phần ${p.sliceBytes} byte")
+                        log("RFCOMM · Ghi tối đa 512 byte/lần · Cửa sổ ${p.window} · Chờ ACK ${p.ackMs} ms")
+                    } else if (before.retransmits != p.retransmits && p.retransmits <= 5) {
+                        log("L1 · Gửi lại khung chưa xác nhận · Lần ${p.retransmits}")
+                    }
+                    val next = p.acknowledged * 10 / p.total
+                    val firstAck = before?.acknowledged == 0 && p.acknowledged > 0
+                    val recordWrite = p.written != before?.written && (p.written <= 3 || p.written == p.total)
+                    if (next != bucket || firstAck || recordWrite) {
                         bucket = next
-                        log("Đã xác nhận $n/$total phần")
+                        log(summary(p))
                     }
                 })
             }

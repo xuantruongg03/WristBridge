@@ -18,6 +18,7 @@ internal enum class RpkAction(val hint: String) {
     CONNECT("Sẽ kết nối, xác thực và gửi sau khi bạn xác nhận."),
     RECONNECT("Đã ngắt khi chờ. Xác nhận để kết nối lại và gửi."),
     CONNECTING("Đang kết nối với đồng hồ…"),
+    RECOVERING("Tệp chưa gửi hết. Đang chờ kết nối lại…"),
     AUTHENTICATING("Đang xác thực với đồng hồ…"),
     AUTH_FAILED("Xác thực chưa thành công. Hãy kiểm tra đúng đồng hồ."),
     LISTING("Đang đọc danh sách ứng dụng…"),
@@ -49,6 +50,7 @@ internal val ProbeState.rpkAction: RpkAction?
         busy && session == null -> RpkAction.PROBING
         keyStatus == KeyStatus.EMPTY -> RpkAction.NO_KEY
         keyStatus == KeyStatus.UNREADABLE -> RpkAction.UNREADABLE
+        session == SessionStage.RECOVERING -> RpkAction.RECOVERING
         session == SessionStage.AUTH -> RpkAction.AUTHENTICATING
         session == SessionStage.LISTING -> RpkAction.LISTING
         ready -> RpkAction.READY
@@ -61,9 +63,9 @@ internal val ProbeState.rpkAction: RpkAction?
         else -> RpkAction.CONNECT
     }
 
-/** One explicit confirmation, scoped to one service run. Never serialized into an Intent. */
+/** A confirmation belongs to one file and watch for the lifetime of one service run. */
 internal class InstallRequest(private val file: RpkPackage, private val deviceId: String) {
-    private fun matches(state: ProbeState) = state.rpk === file && state.selected?.id == deviceId &&
+    fun matches(state: ProbeState) = state.rpk === file && state.selected?.id == deviceId &&
         state.keyStatus == KeyStatus.READY && !state.installed && !state.importing &&
         !state.keyBusy && !state.checkingZip && state.fileError == null && state.devices?.access == Access.READY
 
@@ -72,12 +74,12 @@ internal class InstallRequest(private val file: RpkPackage, private val deviceId
 
     fun afterList(state: ProbeState, connectedId: String): ProbeState {
         check(matches(state) && deviceId == connectedId && state.busy && state.session == SessionStage.LISTING)
-        return state.copy(session = SessionStage.PREPARE, sent = 0, total = 0)
+        return state.copy(session = SessionStage.PREPARE, transfer = null)
     }
 }
 
 // A confirmation from a replaced file or another watch must never enqueue an install.
 internal fun ProbeState.confirmRpk(file: RpkPackage, deviceId: String): ProbeState {
     if (rpkAction != RpkAction.READY || selection != deviceId || rpk !== file) return this
-    return copy(session = SessionStage.PREPARE, sent = 0, total = 0)
+    return copy(session = SessionStage.PREPARE, transfer = null)
 }

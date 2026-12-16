@@ -5,6 +5,7 @@ import android.os.Build
 import android.net.Uri
 import android.provider.OpenableColumns
 import io.github.xuantruongg03.wristbridge.protocol.RpkPackage
+import io.github.xuantruongg03.wristbridge.protocol.TransferProgress
 import io.github.xuantruongg03.wristbridge.protocol.WatchApp
 import io.github.xuantruongg03.wristbridge.protocol.WatchFailure
 import java.io.File
@@ -34,8 +35,7 @@ data class ProbeState(
     val rpk: RpkPackage? = null,
     val importing: Boolean = false,
     val fileError: String? = null,
-    val sent: Int = 0,
-    val total: Int = 0,
+    val transfer: TransferProgress? = null,
     val installed: Boolean = false,
     val options: ProbeOptions = ProbeOptions(),
     val heldSeconds: Int = 0,
@@ -207,7 +207,7 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
             return
         }
         mutable.update {
-            it.copy(rpk = null, fileError = null, installed = false,
+            it.copy(rpk = null, fileError = null, installed = false, transfer = null,
                 failedStage = it.failedStage?.takeUnless { step -> step in PairedConnection.installing })
         }
         host.importScope.launch {

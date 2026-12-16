@@ -18,14 +18,14 @@ class WatchSessionTest {
 
     private fun testKey() = ByteArray(16) { it.toByte() }
     private val manifest = """{"package":"org.example.wrist","name":"Wrist Test","versionCode":9,"versionName":"1.2"}"""
-    private fun zip(json: String = manifest, entry: String = "main.js"): ByteArray {
+    private fun zip(json: String = manifest, entry: String = "main.js", bytes: Int = 40000): ByteArray {
         val buf = ByteArrayOutputStream()
         ZipOutputStream(buf).use {
             it.putNextEntry(ZipEntry("manifest.json"))
             it.write(json.toByteArray())
             it.closeEntry()
             it.putNextEntry(ZipEntry(entry))
-            it.write(ByteArray(40000).apply { java.util.Random(7).nextBytes(this) })
+            it.write(ByteArray(bytes).apply { java.util.Random(7).nextBytes(this) })
             it.closeEntry()
         }
         return buf.toByteArray()
@@ -70,7 +70,7 @@ class WatchSessionTest {
                 assertEquals("Clock", session.listApps().single().label)
                 val stages = mutableListOf<InstallStep>()
                 val counts = mutableListOf<Int>()
-                session.install(app, { stages.add(it) }, { done, _ -> counts.add(done) })
+                session.install(app, { stages.add(it) }, { p -> if (counts.lastOrNull() != p.acknowledged) counts.add(p.acknowledged) })
                 assertEquals(InstallStep.entries.toList(), stages)
                 assertTrue(peer.partCount > 256)
                 assertEquals(peer.partCount, counts.last())
@@ -95,6 +95,59 @@ class WatchSessionTest {
             assertFalse(peer.verified)
             assertTrue(peer.commands.all { it.first == 1 })
             assertEquals(if (peer.badProof) 1 else 2, peer.commands.size)
+        }
+    }
+
+    private fun s5() = SimulatedWatch().apply { packetSize = 32768; sliceBytes = 32768 }
+
+    @Test(timeout = 6000) fun fiveS5PartsSurvive512ByteWritesWithCumulativeAcks() {
+        val bytes = zip(bytes = 140000)
+        val peer = s5()
+        val events = mutableListOf<TransferProgress>()
+        RpkPackage.stage(bytes.inputStream(), dir.root).use { app ->
+            runPeer(peer) { session ->
+                session.listApps()
+                session.install(app, {}, events::add)
+            }
+        }
+        assertEquals(512, peer.largestWrite)
+        assertEquals((1..5).toList(), peer.attempts)
+        assertEquals(listOf(0, 3, 5), events.map { it.acknowledged }.distinct())
+        assertTrue(events.all { it.written - it.acknowledged in 0..3 && it.total == 5 })
+        val raw = peer.payload.toByteArray()
+        assertArrayEquals(bytes, raw.copyOfRange(22, raw.size - 4))
+        assertEquals(CRC32().apply { update(raw, 0, raw.size - 4) }.value,
+            ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN).getInt(raw.size - 4).toLong() and 0xffffffffL)
+    }
+
+    @Test(timeout = 6000) fun zeroOfFiveAcknowledgedCanMeanThreePartsWritten() {
+        val peer = s5().apply { dropBeforeAck = true }
+        val events = mutableListOf<TransferProgress>()
+        RpkPackage.stage(zip(bytes = 140000).inputStream(), dir.root).use { app ->
+            val error = assertThrows(SppIoFailure::class.java) {
+                runPeer(peer) { it.listApps(); it.install(app, {}, events::add) }
+            }
+            assertFalse(error.writing)
+            assertEquals(3, events.last().written)
+            assertEquals(0, events.last().acknowledged)
+            assertEquals(5, events.last().total)
+            assertEquals(listOf(1, 2, 3), peer.attempts)
+        }
+    }
+
+    @Test(timeout = 6000) fun failedPartialWriteDoesNotCountAsWritten() {
+        val peer = s5().apply { failWriteAt = 1024 }
+        val events = mutableListOf<TransferProgress>()
+        RpkPackage.stage(zip().inputStream(), dir.root).use { app ->
+            val failure = assertThrows(SppIoFailure::class.java) {
+                runPeer(peer) { it.listApps(); it.install(app, {}, events::add) }
+            }
+            assertTrue(failure.writing)
+            assertEquals(1024, failure.writtenBytes)
+            assertEquals(32776, failure.frameSize)
+            assertEquals(0, events.last().written)
+            assertEquals(0, events.last().acknowledged)
+            assertEquals(0, peer.partCount)
         }
     }
 
@@ -141,7 +194,7 @@ class WatchSessionTest {
                     SimulatedWatch().apply { massIdMismatch = true },
                     SimulatedWatch().apply { offset = app.size + 1 })) {
                 assertThrows(WatchFailure::class.java) {
-                    runPeer(peer) { it.listApps(); it.install(app, {}, { _, _ -> }) }
+                    runPeer(peer) { it.listApps(); it.install(app, {}, {}) }
                 }
                 assertEquals(0, peer.partCount)
             }
@@ -154,7 +207,7 @@ class WatchSessionTest {
                     SimulatedWatch().apply { resultCode = 2 },
                     SimulatedWatch().apply { resultPackage = "org.example.other" })) {
                 assertThrows(IOException::class.java) {
-                    runPeer(peer) { it.listApps(); it.install(app, {}, { _, _ -> }) }
+                    runPeer(peer) { it.listApps(); it.install(app, {}, {}) }
                 }
                 assertTrue(peer.partCount > 0)
             }
@@ -166,12 +219,12 @@ class WatchSessionTest {
             val peer = SimulatedWatch().apply { earlyResult = true; bareResult = true }
             runPeer(peer) {
                 it.listApps()
-                it.install(app, {}, { _, _ -> })
+                it.install(app, {}, {})
             }
             assertEquals(2, peer.commands.count { it == 20 to 0 })
             val stale = SimulatedWatch().apply { bareResult = true; listedVersion = 8 }
             assertThrows(WatchFailure::class.java) {
-                runPeer(stale) { it.listApps(); it.install(app, {}, { _, _ -> }) }
+                runPeer(stale) { it.listApps(); it.install(app, {}, {}) }
             }
         }
     }
@@ -186,7 +239,7 @@ class WatchSessionTest {
             val peer = SimulatedWatch()
             app.file.appendBytes(byteArrayOf(0))
             assertThrows(WatchFailure::class.java) {
-                runPeer(peer) { it.listApps(); it.install(app, {}, { _, _ -> }) }
+                runPeer(peer) { it.listApps(); it.install(app, {}, {}) }
             }
             assertEquals(0, peer.installCount)
         }

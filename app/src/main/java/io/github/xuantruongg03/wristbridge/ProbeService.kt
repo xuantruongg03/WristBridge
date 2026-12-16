@@ -43,7 +43,7 @@ class BridgeApp : Application() {
         pendingInstall = install
         screen.value = old.copy(busy = true, phase = null, version = null, issue = null, failedStage = null,
             session = if (old.keyStatus == KeyStatus.READY) SessionStage.CONNECTING else null,
-            sent = 0, total = 0, apps = emptyList(),
+            transfer = null, apps = emptyList(),
             heldSeconds = 0, leftAt = null, returnedAt = null, completed = false, history = emptyList())
         try {
             startForegroundService(Intent(this, ProbeService::class.java).putExtra(RUN, generation))
