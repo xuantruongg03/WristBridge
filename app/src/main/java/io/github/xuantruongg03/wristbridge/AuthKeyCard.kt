@@ -69,7 +69,7 @@ internal fun AuthKeyCard(
                     state.keyStatus == KeyStatus.CHECKING -> "Đang kiểm tra khóa trên máy…"
                     state.keyStatus == KeyStatus.READY -> "Đã lưu trên máy · Chưa xác thực với đồng hồ"
                     state.keyStatus == KeyStatus.UNREADABLE -> "Không đọc được khóa. Hãy thử mở lại ứng dụng trước khi đổi hoặc xóa khóa."
-                    else -> "Chưa lưu khóa. Bạn có thể nhập trước khi thử kết nối."
+                    else -> "Chưa lưu khóa. Phép thử SPP Hello không cần AuthKey."
                 },
                 color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }

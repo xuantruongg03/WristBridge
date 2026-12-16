@@ -23,7 +23,6 @@ data class ProbeState(
     val leftAt: Int? = null,
     val returnedAt: Int? = null,
     val completed: Boolean = false,
-    val negotiated: Boolean = false,
     val phase: Phase? = null,
     val version: Int? = null,
     val issue: String? = null,
@@ -132,7 +131,7 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
         mutable.update {
             if (it.locked || it.options == options) it
             else it.copy(options = options, version = null, issue = null, completed = false,
-                heldSeconds = 0, negotiated = false)
+                heldSeconds = 0)
         }
     }
 

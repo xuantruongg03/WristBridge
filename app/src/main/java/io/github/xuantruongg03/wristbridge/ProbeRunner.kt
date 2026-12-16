@@ -1,8 +1,6 @@
 package io.github.xuantruongg03.wristbridge
 
-import io.github.xuantruongg03.wristbridge.protocol.L1Probe
 import java.io.Closeable
-import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -17,17 +15,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 
-enum class Phase { PREPARING, OPENING, CONNECTED, SENT, NEGOTIATING, HOLDING }
+enum class Phase { PREPARING, OPENING, CONNECTED, SENT, HOLDING }
 
-data class ProbeOptions(
-    val mode: ProbeMode = ProbeMode.COMPATIBILITY,
-    val seconds: Int = 30,
-    val l1: Boolean = false
-) {
+data class ProbeOptions(val seconds: Int = 30) {
     init { require(seconds == 30 || seconds == 60) }
 }
-
-class UnsupportedVersion : IOException()
 
 // Timeout, cancellation and normal completion can race to close the same socket.
 private class Channel(private val link: ProbeLink) : Closeable {
@@ -52,7 +44,7 @@ private class Channel(private val link: ProbeLink) : Closeable {
 }
 
 class ProbeRunner(
-    private val open: (String, ProbeMode) -> ProbeLink,
+    private val open: (String) -> ProbeLink,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val connectMs: Long = 12_000,
     private val replyMs: Long = 8_000,
@@ -62,12 +54,11 @@ class ProbeRunner(
         id: String,
         options: ProbeOptions = ProbeOptions(),
         onVersion: (Int) -> Unit = {},
-        onConfig: (L1Probe.Config) -> Unit = {},
         onSecond: (Int) -> Unit = {},
         event: (Phase) -> Unit
     ): Int = withContext(io) {
         event(Phase.PREPARING)
-        Channel(open(id, options.mode)).use { channel ->
+        Channel(open(id)).use { channel ->
             event(Phase.OPENING)
             withTimeout(connectMs) { channel.blocking { connect() } }
             event(Phase.CONNECTED)
@@ -75,11 +66,6 @@ class ProbeRunner(
                 channel.blocking { exchange { event(Phase.SENT) } }
             }
             onVersion(version)
-            if (options.l1) {
-                if (version !in 2..3) throw UnsupportedVersion()
-                event(Phase.NEGOTIATING)
-                onConfig(withTimeout(replyMs) { channel.blocking { negotiate() } })
-            }
 
             // Keep this socket and its stream until the entire operation is finished.
             event(Phase.HOLDING)
@@ -100,7 +86,7 @@ class ProbeRunner(
                 // Only our own observation deadline is normal. EOF, I/O errors, outer
                 // cancellation and setup timeouts must never count as holding the channel.
                 withTimeoutOrNull<Unit>(options.seconds * secondMs) {
-                    channel.blocking { observe(options.l1) }
+                    channel.blocking { observe() }
                     throw java.io.EOFException()
                 }
             } finally {

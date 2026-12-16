@@ -1,6 +1,5 @@
 package io.github.xuantruongg03.wristbridge
 
-import io.github.xuantruongg03.wristbridge.protocol.L1Probe
 import java.io.IOException
 import java.io.EOFException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,9 +26,8 @@ class ProbeRunnerTest {
         val closed = CountDownLatch(1)
         val blocked = CompletableDeferred<Unit>()
         var writes = 0
-        var setups = 0
         var closes = 0
-        var watched: Boolean? = null
+        var observations = 0
 
         private fun waitUntilClosed() {
             blocked.complete(Unit)
@@ -50,14 +48,8 @@ class ProbeRunnerTest {
             return version
         }
 
-        override fun negotiate(): L1Probe.Config {
-            setups++
-            if (blockAt == Phase.NEGOTIATING) waitUntilClosed()
-            return L1Probe.Config(2048, 32, 10000)
-        }
-
-        override fun observe(l1: Boolean) {
-            watched = l1
+        override fun observe() {
+            observations++
             if (dropEarly) throw EOFException("Sensitive remote data")
             waitUntilClosed()
         }
@@ -68,12 +60,12 @@ class ProbeRunnerTest {
         }
     }
 
-    @Test fun defaultIsCompatibilityOnlyAndKeepsOneChannelAfterHello() = runBlocking {
+    @Test fun helloAndObservationUseTheSameChannel() = runBlocking {
         val link = FakeLink()
         val events = mutableListOf<Phase>()
-        val modes = mutableListOf<ProbeMode>()
+        val opened = mutableListOf<String>()
         val ticks = mutableListOf<Int>()
-        val runner = ProbeRunner({ _, mode -> modes.add(mode); link }, secondMs = 10)
+        val runner = ProbeRunner({ id -> opened.add(id); link }, secondMs = 10)
         val result = async {
             runner.run("test", onVersion = { assertEquals(3, it) }, onSecond = { ticks.add(it) }) {
                 events.add(it)
@@ -84,38 +76,31 @@ class ProbeRunnerTest {
         assertTrue(result.isActive)
         assertEquals(3, result.await())
         assertEquals(listOf(Phase.PREPARING, Phase.OPENING, Phase.CONNECTED, Phase.SENT, Phase.HOLDING), events)
-        assertEquals(listOf(ProbeMode.COMPATIBILITY), modes)
+        assertEquals(listOf("test"), opened)
         assertEquals(30, ticks.last())
-        assertEquals(false, link.watched)
-        assertEquals(0, link.setups)
+        assertEquals(1, link.observations)
         assertEquals(1, link.writes)
         assertEquals(1, link.closes)
     }
 
-    @Test fun optionalStandardAndL1AreExplicitAndUseTheSameSocket() = runBlocking {
+    @Test fun longerObservationAlsoSendsExactlyOneHello() = runBlocking {
         val link = FakeLink()
-        val modes = mutableListOf<ProbeMode>()
-        val runner = ProbeRunner({ _, mode -> modes.add(mode); link }, secondMs = 3)
-        var config: L1Probe.Config? = null
+        val runner = ProbeRunner({ link }, secondMs = 3)
         var elapsed = 0
-        runner.run("test", ProbeOptions(ProbeMode.STANDARD, 60, true),
-            onConfig = { config = it }, onSecond = { elapsed = it }) {}
+        runner.run("test", ProbeOptions(seconds = 60), onSecond = { elapsed = it }) {}
         assertEquals(60, elapsed)
-        assertEquals(2048, config?.maxPacket)
-        assertEquals(listOf(ProbeMode.STANDARD), modes)
-        assertEquals(true, link.watched)
-        assertEquals(1, link.setups)
+        assertEquals(1, link.writes)
+        assertEquals(1, link.observations)
         assertEquals(1, link.closes)
     }
 
-    @Test fun unsupportedVersionDoesNotSendConfig() {
-        for (v in listOf(1, 4)) {
+    @Test fun helloIsReadOnlyRegardlessOfReportedVersion() = runBlocking {
+        for (v in listOf(1, 2, 3, 4)) {
             val link = FakeLink(version = v)
-            assertThrows(UnsupportedVersion::class.java) {
-                runBlocking { ProbeRunner({ _, _ -> link }).run("test", ProbeOptions(l1 = true)) {} }
-            }
-            assertEquals(0, link.setups)
-            assertNull(link.watched)
+            val version = ProbeRunner({ link }, secondMs = 2).run("test") {}
+            assertEquals(v, version)
+            assertEquals(1, link.writes)
+            assertEquals(1, link.observations)
             assertEquals(1, link.closes)
         }
     }
@@ -123,18 +108,18 @@ class ProbeRunnerTest {
     @Test fun failedConnectNeverWrites() {
         val link = FakeLink(failConnect = true)
         assertThrows(IOException::class.java) {
-            runBlocking { ProbeRunner({ _, _ -> link }).run("test") {} }
+            runBlocking { ProbeRunner({ link }).run("test") {} }
         }
         assertEquals(0, link.writes)
         assertEquals(0L, link.closed.count)
     }
 
     @Test fun timeoutClosesBlockedConnectAndRead() {
-        for (at in listOf(Phase.OPENING, Phase.SENT, Phase.NEGOTIATING)) {
+        for (at in listOf(Phase.OPENING, Phase.SENT)) {
             val link = FakeLink(at)
             assertThrows(TimeoutCancellationException::class.java) {
                 runBlocking {
-                    ProbeRunner({ _, _ -> link }, connectMs = 200, replyMs = 200).run("test", ProbeOptions(l1 = true)) {}
+                    ProbeRunner({ link }, connectMs = 200, replyMs = 200).run("test") {}
                 }
             }
             assertEquals(0L, link.closed.count)
@@ -142,9 +127,9 @@ class ProbeRunnerTest {
     }
 
     @Test fun cancellationClosesAllBlockingStagesExactlyOnce() = runBlocking {
-        for (phase in listOf(Phase.OPENING, Phase.SENT, Phase.NEGOTIATING, Phase.HOLDING)) {
+        for (phase in listOf(Phase.OPENING, Phase.SENT, Phase.HOLDING)) {
             val link = FakeLink(phase)
-            val job = launch { ProbeRunner({ _, _ -> link }).run("test", ProbeOptions(l1 = true)) {} }
+            val job = launch { ProbeRunner({ link }).run("test") {} }
             withTimeout(2000) {
                 link.blocked.await()
                 job.cancelAndJoin()
@@ -162,7 +147,7 @@ class ProbeRunnerTest {
     @Test fun earlyEofPreservesHelloAndDoesNotClaimSuccessOrLeakDetails() = runBlocking {
         val state = selected()
         val link = FakeLink(dropEarly = true)
-        SessionProbe(state, { _, _, _ -> link }).execute()
+        SessionProbe(state, { _, _ -> link }).execute()
         assertEquals(3, state.value.version)
         assertTrue(state.value.issue!!.contains("trước thời hạn"))
         assertFalse(state.value.busy)
@@ -176,7 +161,7 @@ class ProbeRunnerTest {
     @Test fun cancellationIsDistinctFromObservationDeadline() = runBlocking {
         val state = selected()
         val link = FakeLink()
-        val job = launch { SessionProbe(state, { _, _, _ -> link }).execute() }
+        val job = launch { SessionProbe(state, { _, _ -> link }).execute() }
         withTimeout(2000) { link.blocked.await(); job.cancelAndJoin() }
         assertFalse(state.value.busy)
         assertFalse(state.value.completed)
@@ -186,27 +171,27 @@ class ProbeRunnerTest {
 
     @Test fun onlyObservationDeadlineReportsComplete() = runBlocking {
         val state = selected()
-        SessionProbe(state, { _, _, _ -> FakeLink() }, secondMs = 4).execute()
+        SessionProbe(state, { _, _ -> FakeLink() }, secondMs = 4).execute()
+        assertTrue(state.value.report().contains("RFCOMM tương thích · Chỉ Hello · 30 giây"))
         assertEquals(30, state.value.heldSeconds)
         assertTrue(state.value.completed)
         assertFalse(state.value.busy)
         assertNull(state.value.issue)
     }
 
-    @Test fun failedOpenDoesNotRetryWithAnotherMode() = runBlocking {
+    @Test fun failedOpenStopsAfterOneSocket() = runBlocking {
         val state = selected()
-        val modes = mutableListOf<ProbeMode>()
-        SessionProbe(state, { _, m, _ -> modes.add(m); FakeLink(failConnect = true) }).execute()
-        assertEquals(listOf(ProbeMode.COMPATIBILITY), modes)
+        val opened = mutableListOf<String>()
+        SessionProbe(state, { id, _ -> opened.add(id); FakeLink(failConnect = true) }).execute()
+        assertEquals(listOf(state.value.selection), opened)
         assertFalse(state.value.completed)
         assertNull(state.value.version)
     }
 
-    @Test fun closedDuringOpenNeverStartsHelloL1OrObservation() = runBlocking {
+    @Test fun closedDuringOpenNeverStartsHelloOrObservation() = runBlocking {
         val state = selected()
-        state.value = state.value.copy(options = ProbeOptions(l1 = true))
         val link = FakeLink(connectError = IOException("socket closed or timeout, read ret: -1 AA:BB:CC"))
-        SessionProbe(state, { _, _, _ -> link }).execute()
+        SessionProbe(state, { _, _ -> link }).execute()
         val report = state.value.report()
         assertTrue(report.contains("Lỗi I/O khi mở RFCOMM sau"))
         assertTrue(report.contains("Chưa gửi Hello · Chưa bắt đầu theo dõi"))
@@ -214,8 +199,7 @@ class ProbeRunnerTest {
         assertFalse(report.contains("AA:BB:CC"))
         assertFalse(report.contains("Thời gian theo dõi thực tế"))
         assertEquals(0, link.writes)
-        assertEquals(0, link.setups)
-        assertNull(link.watched)
+        assertEquals(0, link.observations)
         assertEquals(1, link.closes)
         assertFalse(state.value.completed)
     }
@@ -223,7 +207,7 @@ class ProbeRunnerTest {
     @Test fun socketCreationIsSeparateFromFailedConnect() {
         val events = mutableListOf<Phase>()
         assertThrows(IOException::class.java) {
-            runBlocking { ProbeRunner({ _, _ -> throw IOException() }).run("test") { events.add(it) } }
+            runBlocking { ProbeRunner({ throw IOException() }).run("test") { events.add(it) } }
         }
         assertEquals(listOf(Phase.PREPARING), events)
     }

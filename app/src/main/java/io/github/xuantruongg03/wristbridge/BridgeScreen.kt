@@ -219,7 +219,6 @@ private fun Hero(state: ProbeState) {
         state.busy -> when (state.phase) {
             Phase.CONNECTED -> "Đang gửi SPP Hello"
             Phase.SENT -> "Đang chờ phản hồi"
-            Phase.NEGOTIATING -> "Đang thiết lập L1"
             Phase.HOLDING -> "Đang giữ kênh"
             else -> "Đang kết nối"
         }
@@ -299,13 +298,11 @@ private fun InfoCard(title: String, detail: String) {
 private fun Result(state: ProbeState) {
     val options = state.options
     if (state.completed) {
-        val setup = if (state.negotiated) "Đã nhận phản hồi L1. " else ""
         InfoCard("Đã theo dõi đủ ${options.seconds} giây",
-            "${setup}Không ghi nhận ngắt kênh. WristBridge đã chủ động đóng kết nối. Chưa xác thực với đồng hồ.")
+            "Không ghi nhận ngắt kênh. WristBridge đã chủ động đóng kết nối. Chưa xác thực với đồng hồ.")
     } else {
         val detail = when {
-            state.version != null -> "Đã nhận SPP v${state.version}. Theo dõi được ${state.heldSeconds}/${options.seconds} giây. " +
-                if (options.l1) "Có thể tắt L1 để so sánh." else "Có thể thử bật L1 để so sánh."
+            state.version != null -> "Đã nhận SPP v${state.version}. Theo dõi được ${state.heldSeconds}/${options.seconds} giây."
             else -> "Xem Nhật ký để biết bước bị gián đoạn. Giữ nguyên ghép đôi và dữ liệu Mi Fitness."
         }
         InfoCard(state.issue.orEmpty(), detail)

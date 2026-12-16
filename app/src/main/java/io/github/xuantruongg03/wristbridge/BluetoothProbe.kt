@@ -8,7 +8,6 @@ import android.bluetooth.BluetoothSocketException
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import io.github.xuantruongg03.wristbridge.protocol.L1Probe
 import io.github.xuantruongg03.wristbridge.protocol.VersionProbe
 import io.github.xuantruongg03.wristbridge.protocol.WatchProfile
 import java.io.Closeable
@@ -28,15 +27,13 @@ data class Devices(val access: Access, val items: List<PairedDevice> = emptyList
 interface ProbeLink : Closeable {
     fun connect()
     fun exchange(onSent: () -> Unit): Int
-    fun negotiate(): L1Probe.Config
-    fun observe(l1: Boolean)
+    fun observe()
 }
 
 class NoLongerPaired : IOException()
 class BluetoothOff : IOException()
 class LowEnergyOnly : IOException()
-
-enum class ProbeMode { STANDARD, COMPATIBILITY }
+class ObservationLimit : IOException()
 
 // Never include an exception's raw message, which may contain device identifiers.
 internal fun connectionFailure(error: IOException): String {
@@ -86,7 +83,7 @@ class BluetoothDevices(private val context: Context) {
     }
 
     @SuppressLint("MissingPermission")
-    fun open(id: String, mode: ProbeMode, record: (String) -> Unit): ProbeLink {
+    fun open(id: String, record: (String) -> Unit): ProbeLink {
         if (!allowed()) throw SecurityException()
         val bt = adapter?.takeIf { it.isEnabled } ?: throw BluetoothOff()
         val device = bt.bondedDevices.orEmpty().firstOrNull { it.address == id } ?: throw NoLongerPaired()
@@ -117,13 +114,9 @@ class BluetoothDevices(private val context: Context) {
                 "Không có quyền dừng dò thiết bị"
             }
         } else "Bỏ qua dừng dò thiết bị do thiếu quyền")
-        // Neither probe mode sends private data or an authentication key.
-        val socket = when (mode) {
-            ProbeMode.STANDARD -> device.createRfcommSocketToServiceRecord(serialPort)
-            ProbeMode.COMPATIBILITY -> device.createInsecureRfcommSocketToServiceRecord(serialPort)
-        }
+        // Only the read-only SPP Hello goes over this unauthenticated RFCOMM socket.
+        val socket = device.createInsecureRfcommSocketToServiceRecord(serialPort)
         return object : ProbeLink {
-            // Share one buffered stream across Hello, optional L1 and observation.
             private val input by lazy { socket.inputStream.buffered() }
 
             override fun connect() {
@@ -134,10 +127,7 @@ class BluetoothDevices(private val context: Context) {
             override fun exchange(onSent: () -> Unit): Int =
                 VersionProbe.exchange(input, socket.outputStream, onSent)
 
-            override fun negotiate() = L1Probe.negotiate(input, socket.outputStream)
-
-            override fun observe(l1: Boolean) {
-                if (l1) L1Probe.observe(input)
+            override fun observe() {
                 val scratch = ByteArray(1024)
                 var total = 0
                 while (total < 256 * 1024) {
@@ -146,7 +136,7 @@ class BluetoothDevices(private val context: Context) {
                     if (count <= 0) throw java.io.EOFException()
                     total += count
                 }
-                throw L1Probe.TrafficLimit()
+                throw ObservationLimit()
             }
 
             override fun close() = socket.close()

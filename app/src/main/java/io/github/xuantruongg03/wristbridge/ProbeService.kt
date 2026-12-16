@@ -35,7 +35,7 @@ class BridgeApp : Application() {
         if (old.locked || old.selected == null || old.devices?.access != Access.READY) return
         generation++
         screen.value = old.copy(busy = true, phase = null, version = null, issue = null,
-            heldSeconds = 0, leftAt = null, returnedAt = null, completed = false, negotiated = false, history = emptyList())
+            heldSeconds = 0, leftAt = null, returnedAt = null, completed = false, history = emptyList())
         try {
             startForegroundService(Intent(this, ProbeService::class.java).putExtra(RUN, generation))
         } catch (_: RuntimeException) {
@@ -105,7 +105,7 @@ class ProbeService : Service() {
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.bridge_mark_mono)
             .setContentTitle("WristBridge · Đang thử kết nối")
-            .setContentText("Giữ kênh ${host.screen.value.options.seconds} giây sau khi thiết lập")
+            .setContentText("Giữ kênh ${host.screen.value.options.seconds} giây sau khi nhận phản hồi SPP")
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, "Dừng thử", stop).build())
             .setOngoing(true)

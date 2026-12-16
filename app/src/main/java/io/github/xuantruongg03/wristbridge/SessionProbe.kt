@@ -1,6 +1,5 @@
 package io.github.xuantruongg03.wristbridge
 
-import io.github.xuantruongg03.wristbridge.protocol.L1Probe
 import io.github.xuantruongg03.wristbridge.protocol.VersionProbe
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -11,7 +10,7 @@ import kotlinx.coroutines.flow.update
 /** Map transport events to a redacted report, without exposing device IDs or payloads. */
 internal class SessionProbe(
     private val screen: MutableStateFlow<ProbeState>,
-    private val open: (String, ProbeMode, (String) -> Unit) -> ProbeLink,
+    private val open: (String, (String) -> Unit) -> ProbeLink,
     private val secondMs: Long = 1000
 ) {
     suspend fun execute() {
@@ -24,10 +23,8 @@ internal class SessionProbe(
             val line = "+${elapsed()} ms  $message"
             screen.update { it.copy(history = it.history + line) }
         }
-        val mode = if (options.mode == ProbeMode.COMPATIBILITY) "tương thích" else "chuẩn"
-        val setup = if (options.l1) "Hello + L1" else "Hello"
-        record("RFCOMM $mode · $setup · ${options.seconds} giây")
-        val runner = ProbeRunner({ id, transport -> open(id, transport, ::record) }, secondMs = secondMs)
+        record("RFCOMM tương thích · Chỉ Hello · ${options.seconds} giây")
+        val runner = ProbeRunner({ id -> open(id, ::record) }, secondMs = secondMs)
         var openingStart: Long? = null
         var holdStart: Long? = null
         var completed = false
@@ -37,11 +34,6 @@ internal class SessionProbe(
                 onVersion = { version ->
                     screen.update { it.copy(version = version) }
                     record("Đã nhận phiên bản SPP $version")
-                },
-                onConfig = { config ->
-                    screen.update { it.copy(negotiated = true) }
-                    record("Đã nhận L1 Start Response · MPS ${config.maxPacket ?: "—"} · " +
-                        "cửa sổ ${config.window ?: "—"} · chờ ${config.timeoutMs ?: "—"} ms")
                 },
                 onSecond = { n ->
                     screen.update { it.copy(heldSeconds = maxOf(n, it.heldSeconds)) }
@@ -57,7 +49,6 @@ internal class SessionProbe(
                     }
                     Phase.CONNECTED -> "Đã kết nối Bluetooth Classic"
                     Phase.SENT -> "Đã gửi SPP Hello, đang chờ phản hồi"
-                    Phase.NEGOTIATING -> "Thử thiết lập L1 trên cùng kênh RFCOMM"
                     Phase.HOLDING -> {
                         holdStart = elapsed()
                         "Bắt đầu theo dõi kênh · Không gửi thêm dữ liệu"
@@ -69,7 +60,6 @@ internal class SessionProbe(
         } catch (_: TimeoutCancellationException) {
             error = when (screen.value.phase) {
                 Phase.SENT -> "Không nhận được phiên bản SPP trong 8 giây."
-                Phase.NEGOTIATING -> "Không hoàn tất thiết lập L1 trong 8 giây."
                 Phase.CONNECTED -> "Hết thời gian gửi yêu cầu SPP."
                 else -> "Hết 12 giây chờ kết nối RFCOMM."
             }
@@ -84,14 +74,8 @@ internal class SessionProbe(
             error = "Bluetooth đã tắt. Hãy bật lại Bluetooth."
         } catch (_: VersionProbe.InvalidResponse) {
             error = "Kết nối kết thúc mà không có phản hồi phiên bản SPP hợp lệ."
-        } catch (_: UnsupportedVersion) {
-            error = "Chưa hỗ trợ thử L1 với phiên bản SPP này."
-        } catch (_: L1Probe.InvalidFrame) {
-            error = "Khung L1 không hợp lệ hoặc chưa được hỗ trợ."
-        } catch (_: L1Probe.TrafficLimit) {
+        } catch (_: ObservationLimit) {
             error = "Đã dừng vì vượt giới hạn dữ liệu của phép thử."
-        } catch (_: L1Probe.SessionEnded) {
-            error = "Đồng hồ gửi lệnh thay đổi hoặc dừng phiên L1."
         } catch (_: SecurityException) {
             error = "Không có quyền kết nối Bluetooth."
         } catch (exception: IOException) {
@@ -102,7 +86,6 @@ internal class SessionProbe(
             }
             error = when (screen.value.phase) {
                 Phase.HOLDING -> "Kênh RFCOMM ngắt trước thời hạn."
-                Phase.NEGOTIATING -> "Mất kết nối khi thiết lập L1."
                 Phase.SENT -> "Mất kết nối khi đọc phản hồi SPP."
                 Phase.CONNECTED -> "Không gửi được yêu cầu SPP."
                 Phase.PREPARING -> "Không tạo được socket RFCOMM."
