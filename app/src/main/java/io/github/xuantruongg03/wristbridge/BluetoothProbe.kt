@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothSocketException
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -44,11 +45,20 @@ internal fun connectionFailure(error: IOException): String {
         "refused" in detail -> "Kết nối RFCOMM bị từ chối."
         "busy" in detail || "in use" in detail -> "Android báo kênh RFCOMM đang bận."
         "sdp" in detail || "service discovery" in detail -> "Không tìm được dịch vụ SPP qua SDP."
-        "closed" in detail || "ret: -1" in detail -> "Kênh RFCOMM đã đóng hoặc hết thời gian chờ."
+        "closed" in detail || "ret: -1" in detail -> "Không mở được RFCOMM. Android báo kênh đóng hoặc hết hạn khi kết nối."
         "timeout" in detail || "timed out" in detail -> "Android báo hết thời gian mở RFCOMM."
         else -> "Lỗi I/O khi mở kênh RFCOMM."
     }
 }
+
+// Keep API 34 classes out of the socket path on older Android versions.
+@androidx.annotation.RequiresApi(34)
+private object SocketErrorApi34 {
+    fun code(error: IOException) = (error as? BluetoothSocketException)?.errorCode
+}
+
+internal fun socketErrorCode(error: IOException): Int? =
+    if (Build.VERSION.SDK_INT >= 34) SocketErrorApi34.code(error) else null
 
 private val serialPort = UUID.fromString("00001101-0000-1000-8000-00805f9b34fb")
 

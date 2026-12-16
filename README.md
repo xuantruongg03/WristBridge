@@ -26,11 +26,14 @@ WristBridge ưu tiên **RFCOMM tương thích** trên đồng hồ đã ghép đ
 
 | Dấu hiệu | Điều đã kiểm tra được |
 | --- | --- |
+| Chưa kết nối RFCOMM | Android chưa mở được kênh nên chưa gửi Hello, chưa thử L1 và chưa tính giờ. SPP trong bộ nhớ đệm chỉ là thông tin dịch vụ đã được lưu. |
 | SPP v3 | Đồng hồ gửi giá trị 3 trong phản hồi phiên bản. |
 | Đã nhận L1 Start Response | Thiết bị phản hồi yêu cầu tham số phiên, qua kiểm tra khung và CRC. Chưa xác thực danh tính. |
 | Đã theo dõi đủ thời gian | Trong thời gian quan sát, Android không báo đóng hoặc lỗi đọc. WristBridge chủ động đóng khi hết giờ. |
 | Kênh ngắt trước thời hạn | Luồng đọc kết thúc hoặc gặp lỗi. Xem thời gian thực tế trong nhật ký. Cần thêm dữ liệu để xác định nguyên nhân. |
 | Đã dừng phép thử | Người dùng hoặc Android kết thúc phiên sớm. |
+
+Nếu lỗi khi mở RFCOMM, giữ nguyên **RFCOMM tương thích · Chỉ Hello** để so sánh. Thử buộc dừng tạm thời Notify và Mi Fitness trong Cài đặt Android, chờ khoảng 10 giây rồi thử một lần. Không xóa dữ liệu hay hủy ghép đôi. Nếu mở được, thử lại với riêng Mi Fitness rồi thêm Notify để kiểm tra khả năng tranh chấp kênh. Mở lại các ứng dụng sau khi thử. Nếu vẫn lỗi, lưu báo cáo đã ẩn danh ngay trước lần thử tiếp theo. API 34 trở lên có thể cung cấp mã lỗi socket, còn một số lỗi I/O không có mã.
 
 Theo dõi là phép thử thụ động. Phần mềm đọc để nhận biết mất kết nối, không gửi lặp Hello hay tự phát gói giữ kết nối. Một kênh im lặng chưa chứng minh đồng hồ vẫn xử lý lệnh. Đồng hồ cũng có thể yêu cầu xác thực ngay sau L1.
 
@@ -38,7 +41,7 @@ Theo dõi là phép thử thụ động. Phần mềm đọc để nhận biết
 
 - Mở socket tối đa 12 giây. Mỗi bước Hello và L1 có giới hạn riêng 8 giây. Bộ đếm 30 hoặc 60 giây bắt đầu sau bước đã chọn cuối cùng. Bấm **Dừng và ngắt kết nối** để dừng sớm.
 - Dịch vụ Android loại `connectedDevice` chỉ chạy trong phiên do bạn khởi động. Có thể dừng từ thông báo nếu hệ thống hiển thị thông báo. Trên Android 13 trở lên, thông báo có thể chỉ hiện trong danh sách ứng dụng đang hoạt động. Ứng dụng không yêu cầu quyền đọc thông báo hoặc dữ liệu của Mi Fitness.
-- Nhật ký chỉ ghi thời gian, chế độ, các bước, thông số giao thức dạng số và lần đầu WristBridge ra nền/trở lại khi giữ kênh. Không ghi danh tính ứng dụng khác, địa chỉ, tên thiết bị, khóa hay nội dung gói. Tránh gửi nhật ký riêng của Mi Fitness.
+- Nhật ký chỉ ghi phiên bản, số build, API, thời gian, chế độ, mã lỗi socket nếu có, các bước, thông số giao thức dạng số và lần đầu WristBridge ra nền/trở lại khi giữ kênh. Không ghi danh tính ứng dụng khác, địa chỉ, tên thiết bị, khóa hay nội dung gói. Tránh gửi nhật ký riêng của Mi Fitness.
 
 ## Kiểm tra lưu khóa
 

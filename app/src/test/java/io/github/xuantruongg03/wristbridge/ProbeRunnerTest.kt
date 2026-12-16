@@ -20,6 +20,7 @@ class ProbeRunnerTest {
     private class FakeLink(
         val blockAt: Phase? = null,
         val failConnect: Boolean = false,
+        val connectError: IOException? = null,
         val version: Int = 3,
         val dropEarly: Boolean = false
     ) : ProbeLink {
@@ -37,6 +38,7 @@ class ProbeRunnerTest {
         }
 
         override fun connect() {
+            connectError?.let { throw it }
             if (failConnect) throw IOException()
             if (blockAt == Phase.OPENING) waitUntilClosed()
         }
@@ -198,6 +200,24 @@ class ProbeRunnerTest {
         assertEquals(listOf(ProbeMode.COMPATIBILITY), modes)
         assertFalse(state.value.completed)
         assertNull(state.value.version)
+    }
+
+    @Test fun closedDuringOpenNeverStartsHelloL1OrObservation() = runBlocking {
+        val state = selected()
+        state.value = state.value.copy(options = ProbeOptions(l1 = true))
+        val link = FakeLink(connectError = IOException("socket closed or timeout, read ret: -1 AA:BB:CC"))
+        SessionProbe(state, { _, _, _ -> link }).execute()
+        val report = state.value.report()
+        assertTrue(report.contains("Lỗi I/O khi mở RFCOMM sau"))
+        assertTrue(report.contains("Chưa gửi Hello · Chưa bắt đầu theo dõi"))
+        assertFalse(report.contains("Hết 12 giây"))
+        assertFalse(report.contains("AA:BB:CC"))
+        assertFalse(report.contains("Thời gian theo dõi thực tế"))
+        assertEquals(0, link.writes)
+        assertEquals(0, link.setups)
+        assertNull(link.watched)
+        assertEquals(1, link.closes)
+        assertFalse(state.value.completed)
     }
 
     @Test fun socketCreationIsSeparateFromFailedConnect() {

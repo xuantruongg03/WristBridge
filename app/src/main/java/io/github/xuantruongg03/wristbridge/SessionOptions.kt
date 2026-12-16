@@ -106,7 +106,9 @@ internal fun SessionProgress(state: ProbeState) {
                 Text(if (holding) "Theo dõi kết nối" else "Thiết lập kết nối",
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f))
-                Text("${state.heldSeconds} / $target s", color = colors.primary, fontWeight = FontWeight.Bold)
+                if (holding) {
+                    Text("${state.heldSeconds} / $target s", color = colors.primary, fontWeight = FontWeight.Bold)
+                }
             }
             if (holding) {
                 LinearProgressIndicator(progress = { state.heldSeconds.toFloat() / target },

@@ -28,6 +28,7 @@ internal class SessionProbe(
         val setup = if (options.l1) "Hello + L1" else "Hello"
         record("RFCOMM $mode · $setup · ${options.seconds} giây")
         val runner = ProbeRunner({ id, transport -> open(id, transport, ::record) }, secondMs = secondMs)
+        var openingStart: Long? = null
         var holdStart: Long? = null
         var completed = false
         var error: String? = null
@@ -50,7 +51,10 @@ internal class SessionProbe(
                 screen.update { it.copy(phase = phase) }
                 record(when (phase) {
                     Phase.PREPARING -> "Đang kiểm tra ghép đôi và tạo socket"
-                    Phase.OPENING -> "Đã tạo socket, đang mở RFCOMM"
+                    Phase.OPENING -> {
+                        openingStart = elapsed()
+                        "Đã tạo socket, đang mở RFCOMM"
+                    }
                     Phase.CONNECTED -> "Đã kết nối Bluetooth Classic"
                     Phase.SENT -> "Đã gửi SPP Hello, đang chờ phản hồi"
                     Phase.NEGOTIATING -> "Thử thiết lập L1 trên cùng kênh RFCOMM"
@@ -91,6 +95,11 @@ internal class SessionProbe(
         } catch (_: SecurityException) {
             error = "Không có quyền kết nối Bluetooth."
         } catch (exception: IOException) {
+            if (screen.value.phase == Phase.OPENING) {
+                val duration = elapsed() - (openingStart ?: 0)
+                val code = socketErrorCode(exception)?.let { " · Mã socket Android $it" }.orEmpty()
+                record("Lỗi I/O khi mở RFCOMM sau $duration ms$code")
+            }
             error = when (screen.value.phase) {
                 Phase.HOLDING -> "Kênh RFCOMM ngắt trước thời hạn."
                 Phase.NEGOTIATING -> "Mất kết nối khi thiết lập L1."
@@ -102,6 +111,9 @@ internal class SessionProbe(
         } catch (_: Exception) {
             error = "Android gặp lỗi khi thử Bluetooth. Hãy xem bước cuối trong Nhật ký."
         } finally {
+            if (screen.value.phase == Phase.OPENING) {
+                record("Chưa kết nối RFCOMM · Chưa gửi Hello · Chưa bắt đầu theo dõi")
+            }
             holdStart?.let { record("Thời gian theo dõi thực tế · ${elapsed() - it} ms") }
             error?.let { record(it) }
             record("Kết thúc phiên thử")

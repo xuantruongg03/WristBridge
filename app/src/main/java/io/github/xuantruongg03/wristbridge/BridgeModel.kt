@@ -35,7 +35,7 @@ data class ProbeState(
 
     // Export only fixed event descriptions, elapsed durations and numeric versions.
     fun report() = buildString {
-        appendLine("WristBridge ${BuildConfig.VERSION_NAME} · Android API ${Build.VERSION.SDK_INT}")
+        appendLine("WristBridge ${BuildConfig.VERSION_NAME} · Build ${BuildConfig.VERSION_CODE} · Android API ${Build.VERSION.SDK_INT}")
         appendLine("Bluetooth · ${devices?.access ?: "—"}")
         history.forEach { appendLine(it) }
         leftAt?.let { appendLine("WristBridge ra nền ở giây $it khi theo dõi") }
