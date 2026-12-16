@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">WristBridge</string>
+    <color name="icon_background">#0C1E35</color>
+    <style name="Theme.WristBridge" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">@color/icon_background</item>
+    </style>
+</resources>

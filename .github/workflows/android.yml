@@ -1,0 +1,53 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+      - name: Prepare Android SDK
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -d "$ANDROID_HOME/platforms/android-36" || ! -d "$ANDROID_HOME/build-tools/35.0.0" ]]; then
+            "$sdkmanager" "platforms;android-36" "build-tools;35.0.0"
+          fi
+      - name: Test protocol, test connection lifecycle and build debug APK
+        run: ./gradlew --stacktrace :protocol:xiaomi:test :app:testDebugUnitTest :app:assembleDebug
+      - name: Verify APK signature and record checksum
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk WristBridge-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose WristBridge-debug.apk
+          echo '### WristBridge · Android 8+' >> "$GITHUB_STEP_SUMMARY"
+          sha256sum WristBridge-debug.apk >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload installable APK
+        id: apk
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: WristBridge-debug.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+      - name: Link to APK
+        run: echo '[Tải WristBridge-debug.apk](${{ steps.apk.outputs.artifact-url }})' >> "$GITHUB_STEP_SUMMARY"

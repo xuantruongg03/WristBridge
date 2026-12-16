@@ -1,0 +1,312 @@
+package io.github.xuantruongg03.wristbridge
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val Day = lightColorScheme(
+    primary = Color(0xFF006B60), onPrimary = Color.White,
+    primaryContainer = Color(0xFFD7F6ED), onPrimaryContainer = Color(0xFF005848),
+    background = Color(0xFFF3F6F9), onBackground = Ink,
+    surface = Color.White, onSurface = Ink, onSurfaceVariant = Color(0xFF52647A),
+    outlineVariant = Color(0xFFDDE5EB)
+)
+private val Night = darkColorScheme(
+    primary = Mint, onPrimary = Color(0xFF013E37),
+    primaryContainer = Color(0xFF143F3C), onPrimaryContainer = Mint,
+    background = Color(0xFF08111D), onBackground = Color(0xFFE2ECFA),
+    surface = Color(0xFF142336), onSurface = Color(0xFFE2ECFA),
+    onSurfaceVariant = Color(0xFFABBDD2), outlineVariant = Color(0xFF29394C)
+)
+
+@Composable
+fun BridgeScreen(
+    state: ProbeState,
+    choose: (PairedDevice) -> Unit,
+    probe: () -> Unit,
+    cancel: () -> Unit,
+    refresh: () -> Unit,
+    permission: () -> Unit,
+    openSettings: () -> Unit
+) {
+    var diagnostics by rememberSaveable { mutableStateOf(false) }
+    var confirmId by remember { mutableStateOf<String?>(null) }
+    BackHandler(diagnostics) { diagnostics = false }
+    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Night else Day) {
+        val colors = MaterialTheme.colorScheme
+        Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
+            Column(
+                Modifier.safeDrawingPadding().widthIn(max = 620.dp).fillMaxSize()
+                    .padding(horizontal = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 70.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (diagnostics) {
+                        IconButton(onClick = { diagnostics = false }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Quay lại")
+                        }
+                    }
+                    Text(
+                        if (diagnostics) "Chẩn đoán" else "WristBridge",
+                        fontWeight = FontWeight.Bold, fontSize = 23.sp,
+                        letterSpacing = (-0.7).sp, modifier = Modifier.weight(1f)
+                    )
+                    if (!diagnostics) {
+                        TextButton(onClick = { diagnostics = true }) {
+                            Icon(Icons.AutoMirrored.Filled.List, null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Nhật ký")
+                        }
+                    }
+                }
+                if (diagnostics) {
+                    Diagnostics(state)
+                } else {
+                    val device = state.selected
+                    val access = state.devices?.access
+                    LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentPadding = PaddingValues(bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        item { Hero(state) }
+                        if (state.issue != null || state.version != null) {
+                            item { Result(state) }
+                        }
+                        if (access == Access.READY) {
+                            item {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Đã ghép đôi", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                    IconButton(onClick = refresh, enabled = !state.busy) {
+                                        Icon(Icons.Default.Refresh, "Làm mới danh sách", tint = colors.primary)
+                                    }
+                                }
+                            }
+                            val list = state.devices.items
+                            if (list.isEmpty()) {
+                                item {
+                                    InfoCard("Chưa thấy thiết bị", "Hãy kiểm tra đồng hồ trong phần Bluetooth của điện thoại rồi làm mới danh sách. Giữ nguyên liên kết với Mi Fitness.")
+                                }
+                            }
+                            items(list, key = { it.id }) { entry ->
+                                DeviceRow(entry, entry.id == state.selection, !state.busy) { choose(entry) }
+                            }
+                            if (list.isNotEmpty()) {
+                                item {
+                                    Text(
+                                        "Chọn đúng Watch S5. Phép thử chỉ đọc phiên bản giao thức rồi tự ngắt kết nối.",
+                                        color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.padding(vertical = 6.dp)
+                                    )
+                                }
+                            }
+                        } else {
+                            item {
+                                Spacer(Modifier.height(8.dp))
+                                when (access) {
+                                    null -> CircularProgressIndicator()
+                                    Access.NEED_PERMISSION -> InfoCard(
+                                        "Cho phép kết nối Bluetooth",
+                                        "WristBridge cần quyền Thiết bị ở gần để hiển thị đồng hồ đã ghép đôi và thử kết nối. Ứng dụng không cần vị trí hay tài khoản Xiaomi."
+                                    )
+                                    Access.DISABLED -> InfoCard("Bluetooth đang tắt", "Bật Bluetooth trên điện thoại rồi quay lại đây.")
+                                    Access.UNAVAILABLE -> InfoCard("Không hỗ trợ Bluetooth", "Cần điện thoại Android hỗ trợ Bluetooth Classic.")
+                                    else -> InfoCard("Chưa đọc được thiết bị", "Kiểm tra Bluetooth rồi thử làm mới danh sách.")
+                                }
+                            }
+                        }
+                    }
+                    val (label, action) = when {
+                        state.busy -> "Hủy và ngắt kết nối" to cancel
+                        access == Access.NEED_PERMISSION -> "Cấp quyền Bluetooth" to permission
+                        access == Access.DISABLED || (access == Access.READY && state.devices.items.isEmpty()) ->
+                            "Mở cài đặt Bluetooth" to openSettings
+                        access == Access.ERROR -> "Thử lại" to refresh
+                        else -> (if (state.history.isEmpty()) "Thử kết nối" else "Thử lại") to {
+                            if (device?.suggested == true) probe() else confirmId = device?.id
+                        }
+                    }
+                    if (access != Access.UNAVAILABLE && access != null) {
+                        Button(
+                            onClick = action, enabled = state.busy || access != Access.READY ||
+                                device != null || state.devices.items.isEmpty(),
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 56.dp)
+                        ) {
+                            Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    if (access == Access.NEED_PERMISSION) {
+                        TextButton(onClick = openSettings) { Text("Mở cài đặt quyền") }
+                    } else {
+                        Text(
+                            "WristBridge  ·  PoC ${BuildConfig.VERSION_NAME}",
+                            color = colors.onSurfaceVariant, fontSize = 12.sp,
+                            modifier = Modifier.padding(vertical = 10.dp)
+                        )
+                    }
+                    if (device != null && confirmId == device.id) {
+                        AlertDialog(
+                            onDismissRequest = { confirmId = null },
+                            title = { Text("Xác nhận đồng hồ") },
+                            text = { Text("Tên “${device.name}” chưa khớp với Watch S5 46 mm. Chỉ tiếp tục nếu đây là đồng hồ của bạn đã được đổi tên.") },
+                            confirmButton = { TextButton(onClick = { confirmId = null; probe() }) { Text("Đúng đồng hồ") } },
+                            dismissButton = { TextButton(onClick = { confirmId = null }) { Text("Quay lại") } }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Hero(state: ProbeState) {
+    val label = when {
+        state.busy -> when (state.phase) {
+            Phase.CONNECTED -> "Đang gửi SPP Hello"
+            Phase.SENT -> "Đang chờ phản hồi"
+            else -> "Đang kết nối"
+        }
+        state.version != null -> "Đã thử thành công"
+        state.issue != null -> "Đã kết thúc"
+        state.selected != null -> "Sẵn sàng thử"
+        else -> "Chưa kết nối"
+    }
+    Box(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF0A162B), Ink, Color(0xFF105260))))
+            .semantics { liveRegion = LiveRegionMode.Polite }
+    ) {
+        WatchArt(Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.45f).height(186.dp))
+        Column(
+            Modifier.fillMaxWidth(0.59f).heightIn(min = 186.dp).padding(start = 20.dp, top = 22.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("BLUETOOTH CLASSIC", fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = Mint)
+            Text(
+                when {
+                    state.version != null -> "SPP v${state.version}"
+                    state.selected?.suggested != false -> "Watch S5"
+                    else -> state.selected?.name.orEmpty()
+                },
+                maxLines = 2, overflow = TextOverflow.Ellipsis, color = Color.White,
+                fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 32.sp,
+                modifier = Modifier.padding(vertical = 12.dp)
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.background(Color.White.copy(alpha = 0.11f), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                if (state.busy) CircularProgressIndicator(Modifier.size(12.dp), color = Mint, strokeWidth = 2.dp)
+                else Box(Modifier.size(7.dp).background(if (state.selected != null) Mint else Color.LightGray, CircleShape))
+                Spacer(Modifier.width(7.dp))
+                Text(label, color = Color.White, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeviceRow(item: PairedDevice, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(c.surface)
+            .border(if (selected) 2.dp else 1.dp, if (selected) c.primary else c.outlineVariant, shape)
+            .selectable(selected, enabled, Role.RadioButton, onClick).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(item.name, color = c.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                (if (item.suggested) "Khớp tên Watch S5" else "Đã ghép đôi") + "  ·  …" + item.id.takeLast(5),
+                fontSize = 13.sp, color = c.onSurfaceVariant
+            )
+        }
+        RadioButton(selected = selected, onClick = null, enabled = enabled)
+    }
+}
+
+@Composable
+private fun InfoCard(title: String, detail: String) {
+    Surface(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun Result(state: ProbeState) {
+    if (state.version != null) {
+        InfoCard("Đã nhận phản hồi và đóng kết nối", "SPP v${state.version} là phiên bản giao thức Bluetooth của đồng hồ. Bản thử này chưa xác thực hoặc đọc firmware.")
+    } else {
+        InfoCard(state.issue.orEmpty(), "Kiểm tra đồng hồ ở gần. Nếu kết nối đang bận, thử tạm dừng Notify hoặc Mi Fitness rồi thử lại. Không hủy ghép đôi hoặc xóa dữ liệu.")
+    }
+}
+
+@Composable
+private fun Diagnostics(state: ProbeState) {
+    val context = LocalContext.current
+    LazyColumn(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        item {
+            InfoCard("Phiên thử gần nhất", "Nhật ký chỉ nằm trong bộ nhớ của ứng dụng. Báo cáo không chứa tên, địa chỉ Bluetooth, khóa hay dữ liệu gói tin.")
+        }
+        item {
+            Surface(color = Ink, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    state.report() + (if (state.history.isEmpty()) "\n\nChưa có lần thử nào." else ""),
+                    fontFamily = FontFamily.Monospace, color = Mint,
+                    lineHeight = 22.sp, fontSize = 13.sp, modifier = Modifier.padding(20.dp)
+                )
+            }
+        }
+        item {
+            OutlinedButton(
+                enabled = state.history.isNotEmpty() && !state.busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                onClick = {
+                    context.getSystemService(ClipboardManager::class.java)
+                        .setPrimaryClip(ClipData.newPlainText("WristBridge", state.report()))
+                    if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, "Đã sao chép", Toast.LENGTH_SHORT).show()
+                }
+            ) { Text("Sao chép báo cáo") }
+        }
+    }
+}
