@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Khóa ký APK · WristBridge</title>
+<style>
+* { box-sizing:border-box }
+body { max-width:620px; margin:auto; padding:28px 16px; color:#18314b; background:#f3f7fa; font:16px/1.5 system-ui,sans-serif }
+header { display:flex; gap:12px; align-items:center; font-size:20px; font-weight:700 }
+svg { border-radius:14px }
+section { background:white; border:1px solid #d8e2ed; border-radius:18px; padding:clamp(16px,4vw,28px); margin:18px 0 }
+h1,h2,p { margin:0 0 14px } h1 { font-size:24px } h2 { font-size:19px }
+label,summary { display:block; margin:12px 0 6px; font-weight:600 }
+summary { display:list-item; cursor:pointer }
+input,textarea,button { display:block; width:100%; padding:12px; border-radius:10px; border:1px solid #9fb6cb; font:inherit; color:inherit }
+button { margin-top:14px; background:#064f69; color:white; border:none; cursor:pointer; font-weight:600 }
+button:disabled { opacity:.6; cursor:wait }
+button.secondary { color:#084863; background:#e1f5f7 }
+a { color:#005972; display:inline-block; padding:12px 0 2px; text-underline-offset:3px }
+code { font-weight:600; font-size:14px; overflow-wrap:anywhere; user-select:all }
+#status { color:#04685a; font-weight:600 }
+#status.error { color:#9e2c0a }
+#pin { font-size:14px; overflow-wrap:anywhere; font-family:monospace }
+[hidden] { display:none!important }
+</style>
+</head>
+<body>
+<header><svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" aria-hidden="true" viewBox="18 18 72 72">
+
+  <defs>
+    <linearGradient id="night" gradientUnits="userSpaceOnUse" x1="22" y1="18" x2="84" y2="91">
+      <stop offset="0" stop-color="#132742"/>
+      <stop offset="0.5" stop-color="#081526"/>
+      <stop offset="1" stop-color="#060F22"/>
+    </linearGradient>
+    <linearGradient id="mint" gradientUnits="userSpaceOnUse" x1="42.667" y1="57.422" x2="77.372" y2="39.739">
+      <stop offset="0" stop-color="#065195"/>
+      <stop offset="0.3" stop-color="#00ADCD"/>
+      <stop offset="0.58" stop-color="#06E2DB"/>
+      <stop offset="1" stop-color="#7BFEC8"/>
+    </linearGradient>
+    <linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="65.333" y1="50.578" x2="30.628" y2="68.261">
+      <stop offset="0" stop-color="#1C3FBF"/>
+      <stop offset="0.19" stop-color="#0A5BEA"/>
+      <stop offset="0.5" stop-color="#14ABFF"/>
+      <stop offset="0.99" stop-color="#624FFF"/>
+    </linearGradient>
+  </defs>
+  <rect x="18" y="18" width="72" height="72" rx="17" fill="url(#night)"/>
+  <path d="M41.908,41.422 A19.475,19.475 0 1,1 40.645,50.557 A11.505,11.505 0 0,1 49.012,47.961 A11.025,11.025 0 1,0 52.126,40.883 A18.995,18.995 0 0,0 41.908,41.422 Z" fill="url(#mint)"/>
+  <path d="M66.092,66.578 A19.475,19.475 0 1,1 67.355,57.443 A11.505,11.505 0 0,1 58.988,60.039 A11.025,11.025 0 1,0 55.874,67.117 A18.995,18.995 0 0,0 66.092,66.578 Z" fill="url(#blue)"/>
+</svg> WristBridge</header>
+<main>
+<section id="setup">
+<h1>Khóa ký APK</h1>
+<p>Tạo một lần để cài đè các bản sau. Công cụ chạy trên máy bạn. Không nhập AuthKey của đồng hồ.</p>
+<label for="password">Mật khẩu bảo vệ bản sao</label>
+<input type="password" id="password" autocomplete="new-password" placeholder="Ít nhất 14 ký tự">
+<div id="newKey">
+<label for="repeat">Nhập lại mật khẩu</label>
+<input type="password" id="repeat" autocomplete="new-password">
+<button id="create">Tạo khóa và tải bản sao mã hóa</button>
+</div>
+<details id="existing">
+<summary>Đã có khóa? Khôi phục từ bản sao</summary>
+<p>Nhập mật khẩu ở trên và chọn tệp .wbsign đã lưu.</p>
+<input type="file" id="backup" aria-label="Bản sao khóa ký">
+<button id="restore" class="secondary">Mở bản sao</button>
+</details>
+</section>
+<p id="status" role="status"></p>
+<div id="result" hidden>
+<p>Giữ tệp <b>.wbsign</b> và mật khẩu ở hai nơi an toàn. Kiểm tra tệp đã tải xong rồi mới đóng trang. Chỉ thiết lập một lần cho đúng repo <b>xuantruongg03/WristBridge</b>.</p>
+<button id="download" class="secondary">Tải lại bản sao mã hóa</button>
+<section>
+<h2>1. Lưu khóa riêng vào Secret</h2>
+<p>Điền tên dưới đây vào ô <b>Name</b>. Dán giá trị bí mật vào ô <b>Secret</b> rồi chọn <b>Add secret</b>.</p>
+<code>WRISTBRIDGE_SIGNING</code>
+<button id="copySecret">Sao chép giá trị bí mật</button>
+<a href="https://github.com/xuantruongg03/WristBridge/settings/secrets/actions/new" target="_blank" rel="noopener noreferrer">Mở New repository secret ↗</a>
+</section>
+<section>
+<h2>2. Lưu dấu vân tay vào Variable</h2>
+<p>Điền tên dưới đây vào ô <b>Name</b>. Dán 64 ký tự SHA-256 vào <b>Value</b> rồi chọn <b>Add variable</b>.</p>
+<code>WRISTBRIDGE_CERT_SHA256</code>
+<p id="pin"></p>
+<button id="copyPin">Sao chép SHA-256 công khai</button>
+<a href="https://github.com/xuantruongg03/WristBridge/settings/variables/actions/new" target="_blank" rel="noopener noreferrer">Mở New repository variable ↗</a>
+</section>
+<section>
+<h2>3. Build APK trên main</h2>
+<p>Xóa khóa riêng khỏi lịch sử sao chép. Chọn <b>Run workflow</b> trên nhánh <b>main</b>. Đối chiếu SHA-256 của chứng chỉ ở phần Summary với giá trị trên.</p>
+<a href="https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml" target="_blank" rel="noopener noreferrer">Mở Android APK ↗</a>
+</section>
+</div>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const encoder = new TextEncoder();
+const randomBytes = n => crypto.getRandomValues(new Uint8Array(n));
+const join = (...parts) => new Uint8Array(parts.flatMap(part => Array.from(part)));
+const b64 = bytes => btoa(String.fromCharCode(...bytes));
+const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+
+// DER primitives for this small self-signed X.509 certificate. All cryptography is native Web Crypto.
+function der(tag, ...items) {
+  const data = join(...items);
+  const n = data.length;
+  const length = n < 128 ? [n] : n < 256 ? [129, n] : [130, n >> 8, n & 255];
+  return join([tag], length, data);
+}
+async function generateMaterial() {
+  const rsa = {name:'RSASSA-PKCS1-v1_5', hash:'SHA-256', modulusLength:3072, publicExponent:new Uint8Array([1,0,1])};
+  const pair = await crypto.subtle.generateKey(rsa, true, ['sign','verify']);
+  const spki = new Uint8Array(await crypto.subtle.exportKey('spki', pair.publicKey));
+  const seq = (...parts) => der(48, ...parts);
+  const algorithm = seq(der(6, [42,134,72,134,247,13,1,1,11]), der(5)); // sha256WithRSAEncryption
+  const name = seq(der(49, seq(der(6, [85,4,3]), der(12, encoder.encode('WristBridge')))));
+  const validity = seq(der(23, encoder.encode('240101000000Z')), der(24, encoder.encode('20740101000000Z')));
+  const serial = randomBytes(16);
+  serial[0] = (serial[0] & 127) || 1;
+  const tbs = seq(der(2, serial), algorithm, name, validity, name, spki);
+  const signature = await crypto.subtle.sign(rsa.name, pair.privateKey, tbs);
+  const cert = seq(tbs, algorithm, der(3, [0], new Uint8Array(signature)));
+  const key = new Uint8Array(await crypto.subtle.exportKey('pkcs8', pair.privateKey));
+  return b64(key) + '.' + b64(cert);
+}
+
+// WBS1 | salt (16 bytes) | IV (12 bytes) | authenticated ciphertext including the GCM tag.
+const header = encoder.encode('WBS1');
+async function backupKey(password, salt) {
+  const base = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:600000, hash:'SHA-256'},
+    base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+async function encryptBackup(material, password) {
+  const salt = randomBytes(16);
+  const iv = randomBytes(12);
+  const key = await backupKey(password, salt);
+  const data = await crypto.subtle.encrypt({name:'AES-GCM', iv, additionalData:header}, key, encoder.encode(material));
+  return join(header, salt, iv, new Uint8Array(data));
+}
+async function decryptBackup(bytes, password) {
+  if (!header.every((b, i) => bytes[i] === b)) throw new Error('Bad backup');
+  const key = await backupKey(password, bytes.slice(4,20));
+  const data = await crypto.subtle.decrypt({name:'AES-GCM', iv:bytes.slice(20,32), additionalData:header}, key, bytes.slice(32));
+  return new TextDecoder().decode(data);
+}
+async function fingerprint(material) {
+  const cert = Uint8Array.from(atob(material.split('.')[1]), c => c.charCodeAt(0));
+  return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', cert)));
+}
+
+function report(text, error = false) {
+  byId('status').textContent = text;
+  byId('status').className = error ? 'error' : '';
+}
+function saveBackup(bytes, pin) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([bytes], {type:'application/octet-stream'}));
+  link.download = 'WristBridge-' + pin.slice(0,12) + '.wbsign';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+function copyButton(id, value) {
+  const button = byId(id);
+  button.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      button.textContent = 'Đã sao chép';
+    } catch {
+      const field = document.createElement('textarea');
+      field.readOnly = true;
+      field.value = value;
+      field.spellcheck = false;
+      button.after(field);
+      field.focus();
+      field.select();
+      button.textContent = 'Chọn Sao chép trong ô bên dưới';
+      field.onblur = () => field.remove();
+    }
+  };
+}
+async function setup(restore) {
+  const password = byId('password').value;
+  const file = byId('backup').files[0];
+  if (!crypto.subtle) return report('Hãy mở tệp HTML đã tải bằng Chrome hoặc Edge trên máy tính.', true);
+  if (password.length < 14) return report('Dùng mật khẩu riêng, dài ít nhất 14 ký tự.', true);
+  if (!restore && password !== byId('repeat').value) return report('Hai mật khẩu chưa khớp.', true);
+  if (restore && (!file || file.size > 16384)) return report('Chọn đúng tệp .wbsign.', true);
+  byId('create').disabled = byId('restore').disabled = true;
+  report(restore ? 'Đang mở bản sao…' : 'Đang tạo khóa RSA 3072 bit…');
+  try {
+    const bytes = restore ? new Uint8Array(await file.arrayBuffer()) : await encryptBackup(await generateMaterial(), password);
+    const material = await decryptBackup(bytes, password);
+    const pin = await fingerprint(material);
+    byId('pin').textContent = pin;
+    copyButton('copySecret', material);
+    copyButton('copyPin', pin);
+    byId('download').onclick = () => saveBackup(bytes, pin);
+    byId('password').value = byId('repeat').value = '';
+    byId('setup').hidden = true;
+    byId('result').hidden = false;
+    report(restore ? 'Đã mở bản sao.' : 'Đã tạo và kiểm tra bản sao.');
+    if (!restore) saveBackup(bytes, pin);
+  } catch {
+    report(restore ? 'Không mở được bản sao. Kiểm tra tệp và mật khẩu.' : 'Không tạo được bản sao. Thử mở tệp bằng Chrome trên máy tính.', true);
+  } finally {
+    byId('create').disabled = byId('restore').disabled = false;
+  }
+}
+byId('existing').ontoggle = () => { byId('newKey').hidden = byId('existing').open; };
+byId('create').onclick = () => setup(false);
+byId('restore').onclick = () => setup(true);
+</script>
+</body>
+</html>

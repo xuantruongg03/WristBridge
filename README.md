@@ -10,8 +10,8 @@ WristBridge ưu tiên **RFCOMM tương thích** trên đồng hồ đã ghép đ
 
 ## Cài trên điện thoại
 
-1. Đăng nhập GitHub bằng tài khoản có quyền đọc repo. Mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml), chọn lần chạy thành công trên `main` rồi tải **WristBridge-0.3.1.apk** trong phần Artifacts. Thời hạn lưu là 30 ngày, tùy chính sách repo.
-2. Cài trên Android 8 trở lên. APK tắt gỡ lỗi và dùng chứng chỉ thử nghiệm có thể thay đổi giữa các lần build. Nếu gặp xung đột chữ ký, chỉ gỡ **WristBridge** rồi cài lại. Gỡ WristBridge cũng xóa khóa cục bộ của ứng dụng. Hãy đảm bảo có thể nhập lại khóa trước khi gỡ các bản từ 0.3.0.
+1. Chủ repo [thiết lập khóa ký APK một lần bằng trình duyệt](docs/signing.md). Khi chưa cấu hình khóa, CI chỉ kiểm thử, không xuất APK.
+2. Trên Android 8+, tải `WristBridge-<phiên bản>-build<số>.apk` từ lần chạy mới nhất trên `main` có liên kết trong phần Summary của [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml). Artifacts được lưu 30 ngày, tùy chính sách repo. Từ bản ký cố định đầu tiên, chọn **Cập nhật**, không gỡ app hay xóa dữ liệu. Xem [lưu ý khi chuyển từ 0.3.1 cũ](docs/signing.md#chuyển-từ-apk-cũ) trước khi cài.
 3. Bật Bluetooth. Trên Android 12 trở lên, cấp quyền **Thiết bị ở gần**. Chọn đúng đồng hồ đã ghép đôi, đối chiếu phần cuối địa chỉ nếu có nhiều thiết bị cùng tên. Không chọn quên thiết bị, không ghép đôi lại, không xóa dữ liệu của Mi Fitness hay Notify.
 
 ## Thử trên Watch S5
@@ -63,7 +63,7 @@ Dùng JDK 17, Android SDK Platform 36, Build Tools 35.0.0 và Gradle Wrapper đi
 ./gradlew :protocol:xiaomi:test :app:testDebugUnitTest :app:assemblePoc
 ```
 
-APK nằm ở `app/build/outputs/apk/poc/app-poc.apk`. GitHub Actions chạy khi push vào `main`, mở PR vào `main` hoặc chọn **Run workflow**. Workflow kiểm tra chữ ký, phiên bản, cờ gỡ lỗi và quyền Internet, sau đó ghi SHA-256 vào phần tóm tắt.
+Gradle tạo tệp chưa ký `app/build/outputs/apk/poc/app-poc-unsigned.apk`. GitHub Actions kiểm tra APK khi push hoặc mở PR vào `main`. Chỉ push vào `main` hoặc **Run workflow** trên `main` mới ký và phát hành APK đã đối chiếu chứng chỉ. Xem [quy trình ký và khôi phục](docs/signing.md).
 
 Kiểm thử JVM dùng khóa AES tạm với bộ cung cấp khóa mô phỏng và phản hồi SPP giả lập. Cần kiểm tra Android Keystore và kết nối với đồng hồ trên điện thoại thật.
 

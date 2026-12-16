@@ -12,7 +12,10 @@ android {
         applicationId = "io.github.xuantruongg03.wristbridge"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
+        // The existing Android workflow has a monotonic run number. Reruns keep their code.
+        versionCode = providers.gradleProperty("ciBuildNumber").orNull?.let {
+            5 + it.toInt().also { number -> require(number in 1..2_099_999_995) }
+        } ?: 5
         versionName = "0.3.1"
     }
 
@@ -20,8 +23,8 @@ android {
         create("poc") {
             initWith(getByName("release"))
             isDebuggable = false
-            // Local test certificate only. No signing key is checked into the repository.
-            signingConfig = signingConfigs.getByName("debug")
+            // Signing happens after Gradle, only for verified main builds.
+            signingConfig = null
         }
     }
 

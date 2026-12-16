@@ -13,3 +13,8 @@ local.properties
 captures/
 .externalNativeBuild/
 .cxx/
+*.p12
+*.pk8
+*.pem
+*.wbsign
+*.idsig

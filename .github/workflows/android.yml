@@ -33,27 +33,64 @@ jobs:
           if [[ ! -d "$ANDROID_HOME/platforms/android-36" || ! -d "$ANDROID_HOME/build-tools/35.0.0" ]]; then
             "$sdkmanager" "platforms;android-36" "build-tools;35.0.0"
           fi
-      - name: Test protocol, secure storage and connection lifecycle, then build PoC
-        run: ./gradlew --stacktrace :protocol:xiaomi:test :app:testDebugUnitTest :app:assemblePoc
-      - name: Verify APK signature and record checksum
+      - name: Test and build unsigned PoC
+        run: ./gradlew --stacktrace -PciBuildNumber="$GITHUB_RUN_NUMBER" :protocol:xiaomi:test :app:testDebugUnitTest :app:assemblePoc
+      - name: Verify package, build number and signing safeguards
+        id: check
+        shell: bash
         run: |
-          cp app/build/outputs/apk/poc/app-poc.apk WristBridge-0.3.1.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose WristBridge-0.3.1.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging WristBridge-0.3.1.apk > badging.txt
-          grep -q "versionName='0.3.1'" badging.txt
+          apk=app/build/outputs/apk/poc/app-poc-unsigned.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/zipalign" -c 4 "$apk"
+          "$tools/aapt" dump badging "$apk" > badging.txt
+          code=$((5 + GITHUB_RUN_NUMBER))
+          grep -Fq "package: name='io.github.xuantruongg03.wristbridge' versionCode='$code' " badging.txt
+          version=$(sed -n "s/^package: .* versionName='\([^']*\)'.*/\1/p" badging.txt)
+          [[ "$version" =~ ^[0-9][0-9a-zA-Z._-]*$ ]]
           if grep -Eq "application-debuggable|android.permission.INTERNET" badging.txt; then
             echo "::error::Unexpected debugging or network access in PoC"
             exit 1
           fi
-          echo '### WristBridge 0.3.1 · Android 8+' >> "$GITHUB_STEP_SUMMARY"
-          sha256sum WristBridge-0.3.1.apk >> "$GITHUB_STEP_SUMMARY"
+          bash scripts/test-signing.sh "$apk"
+          echo "input=$apk" >> "$GITHUB_OUTPUT"
+          echo "filename=WristBridge-$version-build$code.apk" >> "$GITHUB_OUTPUT"
+      - name: Sign on main and verify pinned certificate
+        id: sign
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        shell: bash
+        env:
+          WRISTBRIDGE_SIGNING: ${{ secrets.WRISTBRIDGE_SIGNING }}
+          WRISTBRIDGE_CERT_SHA256: ${{ vars.WRISTBRIDGE_CERT_SHA256 }}
+          INPUT: ${{ steps.check.outputs.input }}
+          APK: ${{ steps.check.outputs.filename }}
+        run: |
+          if [[ -z "$WRISTBRIDGE_SIGNING" && -z "$WRISTBRIDGE_CERT_SHA256" ]]; then
+            echo "::warning::Signing not configured. No APK published."
+            echo '### Chưa bật ký APK' >> "$GITHUB_STEP_SUMMARY"
+            echo 'Đã kiểm thử. Chưa phát hành APK. [Thiết lập khóa ký một lần](https://github.com/xuantruongg03/WristBridge/blob/main/docs/signing.md).' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          bash scripts/sign-apk.sh "$INPUT" "$APK"
+          unset WRISTBRIDGE_SIGNING
+          {
+            echo "### $APK · Android 8+"
+            echo "SHA-256 chứng chỉ ký · $WRISTBRIDGE_CERT_SHA256"
+            echo
+            echo "SHA-256 tệp APK · $(sha256sum "$APK" | cut -d' ' -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "verified=true" >> "$GITHUB_OUTPUT"
       - name: Upload installable APK
         id: apk
+        if: steps.sign.outputs.verified == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          path: WristBridge-0.3.1.apk
+          path: ${{ steps.check.outputs.filename }}
           archive: false
           if-no-files-found: error
           retention-days: 30
       - name: Link to APK
-        run: echo '[Tải WristBridge-0.3.1.apk](${{ steps.apk.outputs.artifact-url }})' >> "$GITHUB_STEP_SUMMARY"
+        if: steps.sign.outputs.verified == 'true'
+        env:
+          APK: ${{ steps.check.outputs.filename }}
+          URL: ${{ steps.apk.outputs.artifact-url }}
+        run: echo "[Tải $APK]($URL)" >> "$GITHUB_STEP_SUMMARY"
