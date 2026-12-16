@@ -46,7 +46,7 @@ class ProbeRunnerTest {
         val link = FakeLink()
         val events = mutableListOf<Phase>()
         val result = ProbeRunner({ link }).run("test") { events.add(it) }
-        assertEquals(listOf(Phase.OPENING, Phase.CONNECTED, Phase.SENT), events)
+        assertEquals(listOf(Phase.PREPARING, Phase.OPENING, Phase.CONNECTED, Phase.SENT), events)
         assertEquals(2, result)
         assertEquals(1, link.writes)
         assertEquals(0L, link.closed.count)
@@ -81,6 +81,24 @@ class ProbeRunnerTest {
             job.cancelAndJoin()
         }
         assertEquals(0L, link.closed.count)
+    }
+
+    @Test fun socketCreationIsSeparateFromFailedConnect() {
+        val events = mutableListOf<Phase>()
+        assertThrows(IOException::class.java) {
+            runBlocking { ProbeRunner({ throw IOException() }).run("test") { events.add(it) } }
+        }
+        assertEquals(listOf(Phase.PREPARING), events)
+    }
+
+    @Test fun errorDetailsNeverEchoIdentifiers() {
+        val address = "00:11:22:33:44:55"
+        for (detail in listOf("closed or timeout", "refused", "busy", "SDP failed", "timed out", "other")) {
+            val message = connectionFailure(IOException("$detail $address"))
+            assertFalse(message.contains(address))
+        }
+        assertTrue(connectionFailure(IOException("connection refused")).contains("từ chối"))
+        assertTrue(connectionFailure(IOException("busy")).contains("bận"))
     }
 
     @Test fun reportExcludesDeviceNameAndAddress() {

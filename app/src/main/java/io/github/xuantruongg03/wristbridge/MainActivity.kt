@@ -1,6 +1,7 @@
 package io.github.xuantruongg03.wristbridge
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -23,7 +24,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val state by model.state.collectAsStateWithLifecycle()
-            val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
                 model.refresh()
             }
             BridgeScreen(
@@ -31,18 +32,23 @@ class MainActivity : ComponentActivity() {
                 choose = model::choose,
                 probe = model::probe,
                 cancel = model::cancel,
+                saveKey = model::saveKey,
+                deleteKey = model::deleteKey,
                 refresh = model::refresh,
                 permission = {
                     if (Build.VERSION.SDK_INT >= 31) {
-                        request.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                        request.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN))
                     }
                 },
                 openSettings = {
                     val intent = if (state.devices?.access == Access.NEED_PERMISSION) {
                         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
                     } else Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
-                    if (intent.resolveActivity(packageManager) != null) startActivity(intent)
-                    else startActivity(Intent(Settings.ACTION_SETTINGS))
+                    try {
+                        startActivity(intent)
+                    } catch (_: ActivityNotFoundException) {
+                        startActivity(Intent(Settings.ACTION_SETTINGS))
+                    }
                 }
             )
         }

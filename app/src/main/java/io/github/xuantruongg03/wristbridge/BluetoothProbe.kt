@@ -36,6 +36,25 @@ interface ProbeLink : Closeable {
 }
 
 class NoLongerPaired : IOException()
+class BluetoothOff : IOException()
+class LowEnergyOnly : IOException()
+
+enum class ProbeMode { STANDARD, COMPATIBILITY }
+
+// Never include an exception's raw message, which may contain device identifiers.
+internal fun connectionFailure(error: IOException): String {
+    val detail = error.message.orEmpty().lowercase()
+    return when {
+        "refused" in detail -> "Kết nối RFCOMM bị từ chối."
+        "busy" in detail || "in use" in detail -> "Android báo kênh RFCOMM đang bận."
+        "sdp" in detail || "service discovery" in detail -> "Không tìm được dịch vụ SPP qua SDP."
+        "closed" in detail || "ret: -1" in detail -> "Kênh RFCOMM đã đóng hoặc hết thời gian chờ."
+        "timeout" in detail || "timed out" in detail -> "Android báo hết thời gian mở RFCOMM."
+        else -> "Lỗi I/O khi mở kênh RFCOMM."
+    }
+}
+
+private val serialPort = UUID.fromString("00001101-0000-1000-8000-00805f9b34fb")
 
 class BluetoothDevices(private val context: Context) {
     private val adapter get() = context.getSystemService(BluetoothManager::class.java)?.adapter
@@ -61,14 +80,42 @@ class BluetoothDevices(private val context: Context) {
     }
 
     @SuppressLint("MissingPermission")
-    fun open(id: String): ProbeLink {
+    fun open(id: String, mode: ProbeMode, record: (String) -> Unit): ProbeLink {
         if (!allowed()) throw SecurityException()
-        val bt = adapter?.takeIf { it.isEnabled } ?: throw IOException()
+        val bt = adapter?.takeIf { it.isEnabled } ?: throw BluetoothOff()
         val device = bt.bondedDevices.orEmpty().firstOrNull { it.address == id } ?: throw NoLongerPaired()
         if (device.bondState != BluetoothDevice.BOND_BONDED) throw NoLongerPaired()
-        val socket = device.createRfcommSocketToServiceRecord(
-            UUID.fromString("00001101-0000-1000-8000-00805f9b34fb")
-        )
+        record(when (device.type) {
+            BluetoothDevice.DEVICE_TYPE_LE -> throw LowEnergyOnly()
+            BluetoothDevice.DEVICE_TYPE_DUAL -> "Loại thiết bị · Classic + BLE"
+            BluetoothDevice.DEVICE_TYPE_CLASSIC -> "Loại thiết bị · Classic"
+            else -> "Loại thiết bị · Chưa xác định"
+        })
+        // Android's SDP cache can be incomplete. It must never gate the connection.
+        val services = runCatching { device.uuids }.getOrNull()
+        record(when {
+            services.isNullOrEmpty() -> "SDP · Chưa có danh sách dịch vụ"
+            services.any { it.uuid == serialPort } -> "SDP · Đã thấy SPP trong bộ nhớ đệm"
+            else -> "SDP · Chưa thấy SPP trong bộ nhớ đệm"
+        })
+        val mayStopDiscovery = Build.VERSION.SDK_INT < 31 ||
+            context.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED
+        record(if (mayStopDiscovery) {
+            try {
+                when {
+                    !bt.isDiscovering -> "Android không dò thiết bị"
+                    bt.cancelDiscovery() -> "Đã yêu cầu dừng dò thiết bị"
+                    else -> "Chưa dừng được dò thiết bị"
+                }
+            } catch (_: SecurityException) {
+                "Không có quyền dừng dò thiết bị"
+            }
+        } else "Bỏ qua dừng dò thiết bị do thiếu quyền")
+        // Both modes expose only the fixed, non-secret SPP version probe.
+        val socket = when (mode) {
+            ProbeMode.STANDARD -> device.createRfcommSocketToServiceRecord(serialPort)
+            ProbeMode.COMPATIBILITY -> device.createInsecureRfcommSocketToServiceRecord(serialPort)
+        }
         return object : ProbeLink {
             override fun connect() {
                 if (device.bondState != BluetoothDevice.BOND_BONDED) throw NoLongerPaired()
@@ -83,7 +130,7 @@ class BluetoothDevices(private val context: Context) {
     }
 }
 
-enum class Phase { OPENING, CONNECTED, SENT }
+enum class Phase { PREPARING, OPENING, CONNECTED, SENT }
 
 class ProbeRunner(
     private val open: (String) -> ProbeLink,
@@ -92,8 +139,9 @@ class ProbeRunner(
     private val replyMs: Long = 8_000
 ) {
     suspend fun run(id: String, event: (Phase) -> Unit): Int = withContext(io) {
-        event(Phase.OPENING)
+        event(Phase.PREPARING)
         open(id).use { link ->
+            event(Phase.OPENING)
             interruptible(link, connectMs) { link.connect() }
             event(Phase.CONNECTED)
             interruptible(link, replyMs) { link.exchange { event(Phase.SENT) } }

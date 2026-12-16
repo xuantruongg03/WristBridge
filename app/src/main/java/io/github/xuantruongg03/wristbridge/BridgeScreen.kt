@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -56,7 +57,9 @@ private val Night = darkColorScheme(
 fun BridgeScreen(
     state: ProbeState,
     choose: (PairedDevice) -> Unit,
-    probe: () -> Unit,
+    probe: (ProbeMode) -> Unit,
+    saveKey: (String, ByteArray) -> Unit,
+    deleteKey: (String) -> Unit,
     cancel: () -> Unit,
     refresh: () -> Unit,
     permission: () -> Unit,
@@ -104,13 +107,13 @@ fun BridgeScreen(
                     ) {
                         item { Hero(state) }
                         if (state.issue != null || state.version != null) {
-                            item { Result(state) }
+                            item { Result(state) { probe(ProbeMode.COMPATIBILITY) } }
                         }
                         if (access == Access.READY) {
                             item {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("Đã ghép đôi", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                    IconButton(onClick = refresh, enabled = !state.busy) {
+                                    IconButton(onClick = refresh, enabled = !state.locked) {
                                         Icon(Icons.Default.Refresh, "Làm mới danh sách", tint = colors.primary)
                                     }
                                 }
@@ -122,12 +125,17 @@ fun BridgeScreen(
                                 }
                             }
                             items(list, key = { it.id }) { entry ->
-                                DeviceRow(entry, entry.id == state.selection, !state.busy) { choose(entry) }
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    DeviceRow(entry, entry.id == state.selection, !state.locked) { choose(entry) }
+                                    if (entry.id == state.selection) {
+                                        AuthKeyCard(entry, state, saveKey, deleteKey)
+                                    }
+                                }
                             }
                             if (list.isNotEmpty()) {
                                 item {
                                     Text(
-                                        "Chọn đúng Watch S5. Phép thử chỉ đọc phiên bản giao thức rồi tự ngắt kết nối.",
+                                        "Phép thử chỉ đọc phiên bản SPP rồi tự ngắt kết nối. Không cần AuthKey để thử.",
                                         color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                                         modifier = Modifier.padding(vertical = 6.dp)
                                     )
@@ -156,13 +164,13 @@ fun BridgeScreen(
                             "Mở cài đặt Bluetooth" to openSettings
                         access == Access.ERROR -> "Thử lại" to refresh
                         else -> (if (state.history.isEmpty()) "Thử kết nối" else "Thử lại") to {
-                            if (device?.suggested == true) probe() else confirmId = device?.id
+                            if (device?.suggested == true) probe(ProbeMode.STANDARD) else confirmId = device?.id
                         }
                     }
                     if (access != Access.UNAVAILABLE && access != null) {
                         Button(
-                            onClick = action, enabled = state.busy || access != Access.READY ||
-                                device != null || state.devices.items.isEmpty(),
+                            onClick = action, enabled = !state.keyBusy && (state.busy || access != Access.READY ||
+                                device != null || state.devices.items.isEmpty()),
                             shape = RoundedCornerShape(18.dp),
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 56.dp)
                         ) {
@@ -183,7 +191,7 @@ fun BridgeScreen(
                             onDismissRequest = { confirmId = null },
                             title = { Text("Xác nhận đồng hồ") },
                             text = { Text("Tên “${device.name}” chưa khớp với Watch S5 46 mm. Chỉ tiếp tục nếu đây là đồng hồ của bạn đã được đổi tên.") },
-                            confirmButton = { TextButton(onClick = { confirmId = null; probe() }) { Text("Đúng đồng hồ") } },
+                            confirmButton = { TextButton(onClick = { confirmId = null; probe(ProbeMode.STANDARD) }) { Text("Đúng đồng hồ") } },
                             dismissButton = { TextButton(onClick = { confirmId = null }) { Text("Quay lại") } }
                         )
                     }
@@ -195,6 +203,8 @@ fun BridgeScreen(
 
 @Composable
 private fun Hero(state: ProbeState) {
+    val compact = LocalConfiguration.current.screenHeightDp < 680
+    val heroHeight = if (compact) 126.dp else 186.dp
     val label = when {
         state.busy -> when (state.phase) {
             Phase.CONNECTED -> "Đang gửi SPP Hello"
@@ -211,9 +221,10 @@ private fun Hero(state: ProbeState) {
             .background(Brush.linearGradient(listOf(Color(0xFF0A162B), Ink, Color(0xFF105260))))
             .semantics { liveRegion = LiveRegionMode.Polite }
     ) {
-        WatchArt(Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.45f).height(186.dp))
+        WatchArt(Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.45f).height(heroHeight))
         Column(
-            Modifier.fillMaxWidth(0.59f).heightIn(min = 186.dp).padding(start = 20.dp, top = 22.dp, bottom = 20.dp),
+            Modifier.fillMaxWidth(0.59f).heightIn(min = heroHeight)
+                .padding(start = 20.dp, top = if (compact) 12.dp else 22.dp, bottom = if (compact) 12.dp else 20.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Text("BLUETOOTH CLASSIC", fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = Mint)
@@ -225,7 +236,7 @@ private fun Hero(state: ProbeState) {
                 },
                 maxLines = 2, overflow = TextOverflow.Ellipsis, color = Color.White,
                 fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 32.sp,
-                modifier = Modifier.padding(vertical = 12.dp)
+                modifier = Modifier.padding(vertical = if (compact) 5.dp else 12.dp)
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -273,11 +284,20 @@ private fun InfoCard(title: String, detail: String) {
 }
 
 @Composable
-private fun Result(state: ProbeState) {
+private fun Result(state: ProbeState, tryCompatibility: () -> Unit) {
     if (state.version != null) {
         InfoCard("Đã nhận phản hồi và đóng kết nối", "SPP v${state.version} là phiên bản giao thức Bluetooth của đồng hồ. Bản thử này chưa xác thực hoặc đọc firmware.")
     } else {
-        InfoCard(state.issue.orEmpty(), "Kiểm tra đồng hồ ở gần. Nếu kết nối đang bận, thử tạm dừng Notify hoặc Mi Fitness rồi thử lại. Không hủy ghép đôi hoặc xóa dữ liệu.")
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            InfoCard(state.issue.orEmpty(), "Đặt đồng hồ ở gần. Nếu kênh đang bận, thử tạm dừng Notify, sau đó đến Mi Fitness nếu cần. Giữ nguyên dữ liệu và ghép đôi.")
+            if (state.offerCompatibility) {
+                Text("Chế độ tương thích dùng RFCOMM không yêu cầu xác thực kênh. Chỉ gửi yêu cầu phiên bản, không gửi khóa.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedButton(onClick = tryCompatibility, enabled = !state.locked, modifier = Modifier.fillMaxWidth()) {
+                    Text("Thử RFCOMM tương thích")
+                }
+            }
+        }
     }
 }
 

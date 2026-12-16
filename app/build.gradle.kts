@@ -12,8 +12,17 @@ android {
         applicationId = "io.github.xuantruongg03.wristbridge"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
+    }
+
+    buildTypes {
+        create("poc") {
+            initWith(getByName("release"))
+            isDebuggable = false
+            // Local test certificate only. No signing key is checked into the repository.
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
 
     buildFeatures {

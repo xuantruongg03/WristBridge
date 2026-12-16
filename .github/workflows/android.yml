@@ -33,21 +33,27 @@ jobs:
           if [[ ! -d "$ANDROID_HOME/platforms/android-36" || ! -d "$ANDROID_HOME/build-tools/35.0.0" ]]; then
             "$sdkmanager" "platforms;android-36" "build-tools;35.0.0"
           fi
-      - name: Test protocol, test connection lifecycle and build debug APK
-        run: ./gradlew --stacktrace :protocol:xiaomi:test :app:testDebugUnitTest :app:assembleDebug
+      - name: Test protocol, secure storage and connection lifecycle, then build PoC
+        run: ./gradlew --stacktrace :protocol:xiaomi:test :app:testDebugUnitTest :app:assemblePoc
       - name: Verify APK signature and record checksum
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk WristBridge-debug.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose WristBridge-debug.apk
-          echo '### WristBridge · Android 8+' >> "$GITHUB_STEP_SUMMARY"
-          sha256sum WristBridge-debug.apk >> "$GITHUB_STEP_SUMMARY"
+          cp app/build/outputs/apk/poc/app-poc.apk WristBridge-0.3.0.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose WristBridge-0.3.0.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging WristBridge-0.3.0.apk > badging.txt
+          grep -q "versionName='0.3.0'" badging.txt
+          if grep -Eq "application-debuggable|android.permission.INTERNET" badging.txt; then
+            echo "::error::Unexpected debugging or network access in PoC"
+            exit 1
+          fi
+          echo '### WristBridge 0.3.0 · Android 8+' >> "$GITHUB_STEP_SUMMARY"
+          sha256sum WristBridge-0.3.0.apk >> "$GITHUB_STEP_SUMMARY"
       - name: Upload installable APK
         id: apk
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          path: WristBridge-debug.apk
+          path: WristBridge-0.3.0.apk
           archive: false
           if-no-files-found: error
           retention-days: 30
       - name: Link to APK
-        run: echo '[Tải WristBridge-debug.apk](${{ steps.apk.outputs.artifact-url }})' >> "$GITHUB_STEP_SUMMARY"
+        run: echo '[Tải WristBridge-0.3.0.apk](${{ steps.apk.outputs.artifact-url }})' >> "$GITHUB_STEP_SUMMARY"
