@@ -1,6 +1,6 @@
 <img src="docs/wristbridge.svg" width="96" height="96" alt="Biểu tượng WristBridge" />
 
-# WristBridge 0.5.2
+# WristBridge 0.5.3
 
 WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem ứng dụng và cài RPK từ Android. Xác nhận tệp **trước khi kết nối** một lần. Nếu đường truyền bị ngắt sớm, WristBridge có thể tự mở lại kênh và tiếp tục cùng tệp trên cùng đồng hồ.
 
@@ -26,7 +26,7 @@ Bộ nền tảng gồm 650 từ và cụm từ trong 22 chủ đề, 60 mẫu n
 ## Cài trên điện thoại
 
 1. Chủ repo [thiết lập khóa ký APK một lần](docs/signing.md). GitHub Actions chỉ xuất APK khi đã đối chiếu thành công chứng chỉ ký cố định.
-2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.5.2-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
+2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.5.3-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
 3. Chọn **Cập nhật** trên cùng điện thoại và hồ sơ Android để giữ AuthKey. Nếu Android đòi gỡ ứng dụng, dừng lại và [kiểm tra chữ ký](docs/signing.md#chuyển-từ-apk-cũ). Gỡ hoặc xóa dữ liệu WristBridge sẽ làm mất khóa.
 4. Bật Bluetooth và cấp quyền **Thiết bị ở gần** trên Android 12 trở lên. Chọn đúng Watch S5 đã ghép đôi, đối chiếu phần cuối địa chỉ. Giữ nguyên Mi Fitness, Notify, dữ liệu và ghép đôi hiện tại.
 
@@ -52,9 +52,22 @@ Bộ nền tảng gồm 650 từ và cụm từ trong 22 chủ đề, 60 mẫu n
 
 Khi chưa lưu AuthKey và chưa đối chiếu được ZIP, **Thử kết nối** gửi Hello rồi theo dõi thụ động 30 hoặc 60 giây. Đồng hồ có thể đóng phiên thụ động. Phiên có AuthKey đi thẳng từ Hello sang L1 và xác thực, không đợi bộ đếm này.
 
+## Nếu Mi Fitness và WristBridge cùng kết nối S5
+
+Nếu Nhật ký ghi **Chưa gửi Hello**, lỗi xảy ra khi mở Bluetooth Classic, trước khi dùng AuthKey. Một phiên đang mở ở ứng dụng khác có thể ảnh hưởng tới bước này. Chỉ riêng thông báo kênh đóng chưa xác định được nguyên nhân.
+
+1. Để kiểm tra trên Android 12 trở lên, chọn đúng đồng hồ và bấm **Cài đặt Mi Fitness** trong WristBridge. Nút này dừng lắng nghe XMS và mở thông tin ứng dụng trong Android. Chọn **Quyền → Thiết bị ở gần → Không cho phép** cho riêng **Mi Fitness**. Giữ quyền của WristBridge, giữ dữ liệu hai ứng dụng và ghép đôi. Trong thời gian này, đồng bộ và thông báo từ Mi Fitness có thể tạm ngưng.
+2. Để Notify đóng trong lần thử này. Quay lại WristBridge, kiểm tra mục **Mi Fitness · Bluetooth**. Nếu kênh cũ chưa đóng, có thể tắt rồi bật Bluetooth một lần trên điện thoại khi không có phiên truyền. Thao tác này ngắt tạm thời cả tai nghe và các thiết bị Bluetooth khác.
+3. Chọn **Kết nối và đọc ứng dụng** để kiểm tra mà chưa gửi tệp. Khi kênh ổn định, chọn RPK và xác nhận gửi một lần.
+4. Ngắt kết nối trong WristBridge. Nếu đã tạm tắt quyền, vào lại **Cài đặt Mi Fitness → Quyền → Thiết bị ở gần → Cho phép**, rồi mở Mi Fitness để đồng bộ và dùng XMS.
+
+Mục Mi Fitness hiển thị quyền Bluetooth hoặc cờ dừng của gói quốc tế `com.xiaomi.wearable` khi Android cho phép đọc trạng thái. Quyền đã cấp không chứng minh Mi Fitness đang giữ kênh. WristBridge không tự sửa quyền, buộc dừng ứng dụng khác, xóa dữ liệu hay hủy ghép đôi.
+
 ## Mở kết nối và khôi phục truyền RPK
 
-- Với khóa đã lưu, mỗi lần thiết lập kênh được thử tối đa 4 lần khi RFCOMM bận, bị từ chối, đóng hoặc mất đường truyền lúc bắt tay và đọc danh sách ban đầu. Đóng socket cũ, chờ 3, 4 rồi 6 giây. Sau khoảng 35 giây không lên lịch thêm lần mở. Có thể bấm dừng bất cứ lúc nào. Bluetooth tắt, mất ghép đôi, sai quyền, gói sai định dạng hay từ chối xác thực sẽ dừng. Lượt mở lại chưa truyền tệp không tiêu hao số lần khôi phục MASS.
+- Với khóa đã lưu, lần đầu ưu tiên UUID SPP tương thích. Nếu không mở được hoặc mất kênh ở Hello, WristBridge có thể thử kênh 5 và 1 với thiết bị đã ghép đôi có tên khớp Watch S5. Android có thể không hỗ trợ API mở theo số kênh. Khi đó ứng dụng bỏ qua cách này, yêu cầu cập nhật dịch vụ SDP của đúng thiết bị tối đa một lần trong mỗi đợt kết nối, chờ tối đa 4 giây rồi dùng UUID SPP.
+- Chỉ ghi nhớ kênh sau khi đồng hồ phản hồi SPP phù hợp, xác thực và trả danh sách ứng dụng. Gợi ý số kênh được lưu riêng theo mã băm định danh thiết bị trên điện thoại. Khi kênh đã nhớ không còn hoạt động, ứng dụng quay về UUID SPP. Phép thử chưa có khóa vẫn chỉ dùng UUID SPP.
+- Với Watch S5 được nhận diện, thử tối đa 5 lần, chờ lần lượt 1, 1, 3 và 6 giây. Với tên thiết bị khác, dùng tối đa 4 lần qua UUID SPP, chờ 1, 4 và 6 giây. Sau khoảng 35 giây không lên lịch thêm lần mở. Có thể bấm dừng bất cứ lúc nào. Bluetooth tắt, mất ghép đôi, sai quyền, gói sai định dạng hay từ chối xác thực sẽ dừng. Lượt mở lại chưa truyền tệp không tiêu hao số lần khôi phục MASS.
 - WristBridge tự thử khôi phục tối đa hai lần sau 3 giây và 5 giây trong cùng một yêu cầu đã xác nhận. Có thể dừng trên màn hình hoặc thông báo. Việc chọn tệp hoặc chỉ đọc danh sách không khởi động một lượt cài.
 - Mỗi lần khôi phục, ứng dụng đóng socket cũ, dùng lại RFCOMM tương thích, xác thực lại và đọc danh sách. Nếu gói đích xuất hiện, biến mất hoặc đổi mã phiên bản so với lần đọc đầu, ứng dụng dừng để bạn kiểm tra. Tệp được đối chiếu lại SHA-256 trước khi gửi.
 - Vị trí tiếp tục do đồng hồ báo trong phản hồi MASS sau khi đối chiếu mã nhận diện tệp. Nếu đồng hồ giữ 0 byte, ứng dụng bắt đầu lại từ đầu. Bộ đếm phần tính riêng cho lượng dữ liệu còn lại ở mỗi lần kết nối.
@@ -71,7 +84,7 @@ Khi chưa lưu AuthKey và chưa đối chiếu được ZIP, **Thử kết nố
 
 ## Chẩn đoán
 
-Mở **Nhật ký → Sao chép báo cáo** trước lần kết nối kế tiếp. Báo cáo gồm phiên bản, trạng thái Bluetooth, thời điểm, bước xử lý và mã lỗi. Không gửi AuthKey, tệp khóa ký hoặc log Mi Fitness.
+Mở **Nhật ký → Sao chép báo cáo** trước lần kết nối kế tiếp. Báo cáo gồm phiên bản, trạng thái Bluetooth, trạng thái quyền Mi Fitness lúc bắt đầu nếu có, kênh được thử, thời điểm, bước xử lý và mã lỗi. Không gửi AuthKey, tệp khóa ký hoặc log Mi Fitness.
 
 | Dấu hiệu | Cách xử lý |
 | --- | --- |
@@ -108,6 +121,8 @@ Gradle tạo APK chưa ký ở `app/build/outputs/apk/poc/app-poc-unsigned.apk`.
 Các bài kiểm thử JVM dùng khóa giả lập và phản hồi mô phỏng, bao gồm chọn tệp trước khi kết nối, mất kênh khi chờ, hủy kết nối lại, chống gửi lặp, sai khóa, kết nối đóng sớm, gói lỗi, tiếp tục truyền, gửi lại, số thứ tự quay vòng, kết quả đến trước ACK cuối, lỗi ghi ACK trả lời, mất kết nối khi chờ cài và đối chiếu danh sách cập nhật chậm.
 
 ## Tham khảo giao thức
+
+- [OronBox trên Android](https://github.com/OronCanopy/OronBox/blob/ca4b604c8a7b211dc53c821e541fb77c550d6842/android/app/src/main/kotlin/org/zxor/oronbox/MainActivity.kt#L1646-L1713) hỗ trợ mở theo số kênh và UUID, cùng với [cập nhật SDP](https://github.com/OronCanopy/OronBox/blob/ca4b604c8a7b211dc53c821e541fb77c550d6842/android/app/src/main/kotlin/org/zxor/oronbox/MainActivity.kt#L2098-L2165). [Cấu hình mặc định của thiết bị](https://github.com/OronCanopy/OronBox/blob/ca4b604c8a7b211dc53c821e541fb77c550d6842/lib/src/device/core/device_profile.dart#L11-L30) có số kênh 5 và 1. Chưa có xác nhận rằng cả hai đều dùng được trên mọi S5 Global.
 
 - [OronBox Android, ghi Bluetooth](https://github.com/OronCanopy/OronBox/blob/v1.3.0/android/app/src/main/kotlin/org/zxor/oronbox/MainActivity.kt#L1776-L1789) chia mỗi khung thành các lần ghi tối đa 512 byte. [Trao đổi MASS](https://github.com/OronCanopy/OronBox/blob/v1.3.0/lib/src/device/xiaomi/protocol/transport/mass_transfer.dart#L310-L331) dùng vị trí do đồng hồ trả về để tiếp tục truyền.
 - [Gadgetbridge, chọn giao thức sau Hello](https://github.com/pschmitt/Gadgetbridge/blob/70b0867aba92c20757b229f30282d81382bdbe73/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/XiaomiSppSupport.java#L263-L285) chọn bộ xử lý V2 cho giá trị từ 2 trở lên. [Cấu trúc tham số phiên](https://github.com/pschmitt/Gadgetbridge/blob/70b0867aba92c20757b229f30282d81382bdbe73/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/XiaomiSppPacketV2.java#L112-L184) có phiên bản, kích thước gói, cửa sổ gửi và thời gian chờ.

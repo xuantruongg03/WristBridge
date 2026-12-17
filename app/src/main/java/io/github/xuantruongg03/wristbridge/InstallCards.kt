@@ -1,5 +1,11 @@
 package io.github.xuantruongg03.wristbridge
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.provider.Settings
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -30,6 +36,34 @@ private fun Panel(content: @Composable ColumnScope.() -> Unit) {
     Surface(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+    }
+}
+
+@Composable
+internal fun FitnessBluetoothCard(access: MiFitnessAccess, locked: Boolean, stopXms: () -> Unit) {
+    val context = LocalContext.current
+    Panel {
+        Text("Mi Fitness · Bluetooth", fontWeight = FontWeight.Bold)
+        Text(access.label, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+        val hint = when (access) {
+            MiFitnessAccess.ALLOWED -> "Nếu khó kết nối, tạm chọn Quyền → Thiết bị ở gần → Không cho phép trong Mi Fitness. Quay lại đây để gửi RPK. Cấp lại quyền sau khi ngắt kết nối."
+            MiFitnessAccess.DENIED -> "Có thể thử kết nối S5. Sau khi gửi, ngắt kết nối rồi cho phép lại Thiết bị ở gần và mở Mi Fitness để đồng bộ."
+            MiFitnessAccess.STOPPED -> "Thử kết nối trước khi mở lại Mi Fitness. Nếu kênh vẫn bận, tạm tắt quyền Thiết bị ở gần của Mi Fitness trên Android 12 trở lên."
+            MiFitnessAccess.DISABLED -> "Mở cài đặt để bật lại Mi Fitness khi bạn muốn đồng bộ."
+            MiFitnessAccess.LEGACY -> "Nếu kênh bận, thử buộc dừng Mi Fitness trước khi kết nối. Mở lại để đồng bộ sau khi gửi."
+        }
+        Text(hint, style = MaterialTheme.typography.bodyMedium)
+        Text("Giữ nguyên dữ liệu và ghép đôi.", style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = {
+            stopXms()
+            try {
+                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$MI_FITNESS".toUri()))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(context, "Vào Cài đặt → Ứng dụng → Mi Fitness.", Toast.LENGTH_LONG).show()
+            } catch (_: SecurityException) {
+                Toast.makeText(context, "Android không cho mở trang cài đặt.", Toast.LENGTH_LONG).show()
+            }
+        }, enabled = !locked) { Text("Cài đặt Mi Fitness") }
     }
 }
 
@@ -181,8 +215,8 @@ internal fun ConnectionProgress(state: ProbeState) {
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         if (checking && stage != SessionStage.RESULT) Text(stage.title)
         if (stage == SessionStage.CONNECTING && state.connectionAttempt > 0) {
-            Text(if (state.retrySeconds > 0) "Sẽ thử lần ${state.connectionAttempt}/4 sau ${state.retrySeconds} giây"
-                else "Lần ${state.connectionAttempt}/4 · Bạn có thể dừng bất cứ lúc nào.")
+            Text(if (state.retrySeconds > 0) "Sẽ thử lần ${state.connectionAttempt}/${state.attemptLimit} sau ${state.retrySeconds} giây"
+                else "Lần ${state.connectionAttempt}/${state.attemptLimit} · Bạn có thể dừng bất cứ lúc nào.")
         }
         when {
             stage == SessionStage.READY -> Text("Đã xác thực · ${state.apps.size} ứng dụng")

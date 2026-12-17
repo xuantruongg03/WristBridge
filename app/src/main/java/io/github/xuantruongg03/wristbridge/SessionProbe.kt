@@ -25,6 +25,7 @@ internal class SessionProbe(
             screen.update { it.copy(history = it.history + line) }
         }
         val checkL1 = initial.checkL1
+        initial.devices?.miFitness?.let { record("Mi Fitness khi bắt đầu · ${it.label}") }
         record(if (checkL1) "RFCOMM tương thích · Hello + L1 · Chưa xác thực"
             else "RFCOMM tương thích · Chỉ Hello · ${options.seconds} giây")
         val runner = ProbeRunner({ id -> open(id, ::record) }, secondMs = secondMs)

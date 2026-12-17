@@ -38,7 +38,7 @@ enum class SessionStage(val title: String) {
 /** The service is the sole owner of the socket, including while the picker is in front. */
 internal class PairedConnection(
     private val state: MutableStateFlow<ProbeState>,
-    private val open: (String, (String) -> Unit) -> SessionLink,
+    private val connector: RfcommConnector,
     private val vault: AuthKeyVault,
     private val pause: suspend (Long) -> Unit = { delay(it) }
 ) {
@@ -190,6 +190,7 @@ internal class PairedConnection(
             val id = checkNotNull(state.value.selected).id
             withContext(Dispatchers.IO) {
                 var retriedIdle = false
+                state.value.devices?.miFitness?.let { log("Mi Fitness khi bắt đầu · ${it.label}") }
                 if (install != null) log("Đã xác nhận gửi RPK sau khi đọc ứng dụng")
                 while (true) {
                     currentCoroutineContext().ensureActive()
@@ -295,7 +296,7 @@ internal class PairedConnection(
             message?.let { log(it) }
             log("Đã đóng phiên RFCOMM")
             state.update {
-                it.copy(busy = false, session = null, issue = message, connectionAttempt = 0, retrySeconds = 0,
+                it.copy(busy = false, session = null, issue = message, connectionAttempt = 0, retrySeconds = 0, attemptLimit = 0,
                     verificationRound = 0, failedStage = when {
                         it.verificationRound > 0 -> SessionStage.RESULT
                         message != null -> it.session
@@ -327,29 +328,42 @@ internal class PairedConnection(
 
     // Only connection setup retries here. No install command or file data may cross this boundary.
     private suspend fun establish(id: String): ActiveLink {
-        val delays = intArrayOf(3, 4, 6)
         val until = now() + 35000
+        val s5 = state.value.selected?.suggested == true
+        val preferred = if (s5) connector.preferred(id) else RfcommRoute.SPP
+        val routes = RfcommRoutes(s5, preferred)
+        val delays = routes.delays
+        if (preferred != RfcommRoute.SPP) log("Ưu tiên lần kết nối thành công trước · ${preferred.title}")
         for (index in 0..delays.size) {
             currentCoroutineContext().ensureActive()
+            check(state.value.selected?.id == id && state.value.busy)
             val attempt = index + 1
             val since = now()
-            state.update { it.copy(session = SessionStage.CONNECTING, connectionAttempt = attempt,
+            state.update { it.copy(session = SessionStage.CONNECTING, connectionAttempt = attempt, attemptLimit = routes.limit,
                 retrySeconds = 0, version = null) }
-            log("Mở RFCOMM tương thích · Lần $attempt/4")
+            log("Mở RFCOMM tương thích · Lần $attempt/${routes.limit}")
             var channel: Channel? = null
             var session: WatchSession? = null
             var keep = false
             try {
-                val socket = open(id, ::log)
+                val socket = routes.open(connector, id, ::log)
                 val link = Channel(socket)
                 channel = link
-                withTimeout(minOf(12000L, (until - now()).coerceAtLeast(1L))) {
+                val direct = routes.current.channel != null
+                currentCoroutineContext().ensureActive()
+                check(state.value.selected?.id == id && state.value.busy)
+                val connectStart = now()
+                log("Đã tạo socket · Bắt đầu mở RFCOMM")
+                withTimeout(minOf(if (direct) 3000L else 10000L, (until - now()).coerceAtLeast(1L))) {
                     link.blocking { connect() }
                 }
                 val opened = now()
-                log("Đã mở Bluetooth Classic")
+                log("Đã mở Bluetooth Classic · ${routes.current.title} · ${opened - connectStart} ms")
                 stage(SessionStage.HELLO)
-                val version = withTimeout(8000) { link.blocking { exchange { log("Đã gửi SPP Hello") } } }
+                val version = withTimeout(if (direct) 3000L else 8000L) {
+                    link.blocking { exchange { log("Đã gửi SPP Hello") } }
+                }
+                if (direct && version !in 2..3) throw VersionProbe.InvalidResponse()
                 state.update { it.copy(version = version) }
                 log("Đã nhận phiên bản SPP $version")
                 stage(SessionStage.LINK)
@@ -365,6 +379,10 @@ internal class PairedConnection(
                 stage(SessionStage.LISTING)
                 val apps = withTimeout(33000) { link.blocking { watch.listApps() } }
                 currentCoroutineContext().ensureActive()
+                if (s5) {
+                    connector.remember(id, routes.current)
+                    log("Đã xác thực và đọc ứng dụng · ${routes.current.title}")
+                }
                 keep = true
                 return ActiveLink(link, watch, opened, apps)
             } catch (e: Exception) {
@@ -374,7 +392,8 @@ internal class PairedConnection(
                 val retryable = when (e) {
                     is BluetoothOff, is NoLongerPaired, is LowEnergyOnly, is WatchFailure,
                     is L1Probe.InvalidFrame, is L1Probe.SessionEnded -> false
-                    is VersionProbe.InvalidResponse -> e.emptyStream
+                    is VersionProbe.InvalidResponse -> e.emptyStream ||
+                        (phase == SessionStage.HELLO && routes.current.channel != null)
                     is SppIoFailure -> true
                     is TimeoutCancellationException -> phase != SessionStage.AUTH
                     is IOException -> phase != SessionStage.AUTH
@@ -382,7 +401,10 @@ internal class PairedConnection(
                 }
                 if (!retryable) throw e
                 val reason = when {
+                    e is TimeoutCancellationException && phase == SessionStage.CONNECTING ->
+                        "Hết thời gian mở RFCOMM · Chưa gửi Hello"
                     e is TimeoutCancellationException -> "Hết thời gian chờ"
+                    e is VersionProbe.InvalidResponse -> "Chưa có phản hồi SPP hợp lệ"
                     e is SppIoFailure -> describe(e)
                     e is IOException && phase == SessionStage.CONNECTING -> {
                         val code = socketErrorCode(e)?.let { " · Mã socket Android $it" }.orEmpty()
@@ -390,10 +412,11 @@ internal class PairedConnection(
                     }
                     else -> "Kênh ngắt lúc bắt tay"
                 }
-                log("Lần $attempt/4 · ${phase?.title} · ${now() - since} ms · $reason")
+                log("Lần $attempt/${routes.limit} · ${phase?.title} · ${now() - since} ms · $reason")
                 if (index == delays.size || now() + delays[index] * 1000L >= until) {
                     throw WatchFailure("Chưa kết nối được sau $attempt lần. $reason")
                 }
+                if (phase == SessionStage.CONNECTING || phase == SessionStage.HELLO) routes.onOpenFailure()
             } finally {
                 if (!keep) {
                     runCatching { session?.close() }
@@ -401,7 +424,7 @@ internal class PairedConnection(
                 }
             }
             val wait = delays[index]
-            log("Thử lại sau $wait giây · Cùng đồng hồ và RFCOMM tương thích")
+            log("Thử lại sau $wait giây · ${routes.current.title} · Cùng đồng hồ")
             state.update { it.copy(session = SessionStage.CONNECTING, version = null,
                 connectionAttempt = attempt + 1, retrySeconds = wait) }
             pause(wait * 1000L)

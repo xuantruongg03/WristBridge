@@ -158,6 +158,10 @@ fun BridgeScreen(
                         if (state.ready || (!state.busy && state.apps.isNotEmpty())) {
                             item { WatchAppsCard(state, reload) }
                         }
+                        val miFitness = state.devices?.miFitness
+                        if (device != null && !state.busy && miFitness != null) {
+                            item { FitnessBluetoothCard(miFitness, state.locked, client::stop) }
+                        }
                         if (device != null && (state.ready || !state.busy)) {
                             item { RpkCard(state, pickFile) }
                         }
@@ -395,6 +399,8 @@ private fun Result(state: ProbeState) {
     } else {
         val detail = when {
             state.installed -> "Đã xác nhận cài đặt. Bạn có thể kết nối lại để cập nhật danh sách."
+            state.failedStage == SessionStage.CONNECTING ->
+                "Chưa mở được Bluetooth Classic. Hãy bật màn hình đồng hồ, để gần điện thoại rồi thử lại. Xem Nhật ký để biết kênh đã thử."
             state.failedStage == SessionStage.READY -> "Bạn có thể chọn RPK và bấm Gửi và cài RPK. WristBridge sẽ kết nối lại sau khi bạn xác nhận."
             state.failedStage in PairedConnection.installing && state.transfer != null ->
                 "Bluetooth đã ghi ${state.transfer.written}/${state.transfer.total} phần. Đồng hồ đã xác nhận ${state.transfer.acknowledged} phần trong lần truyền cuối."

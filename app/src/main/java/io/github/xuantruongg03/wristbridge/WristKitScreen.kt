@@ -59,6 +59,9 @@ internal fun WristKitScreen(
                     }
                 }
             }
+            if (state.devices?.miFitness == MiFitnessAccess.DENIED && !state.busy) {
+                FitnessBluetoothCard(MiFitnessAccess.DENIED, state.locked, client::stop)
+            }
             Surface(shape = RoundedCornerShape(22.dp)) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Cầu nối qua Mi Fitness", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

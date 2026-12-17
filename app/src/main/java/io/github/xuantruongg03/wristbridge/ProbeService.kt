@@ -94,7 +94,7 @@ class ProbeService : Service() {
         val job = scope.launch {
             val devices = BluetoothDevices(host)
             if (host.screen.value.session != null) {
-                PairedConnection(host.screen, devices::open, host.vault).execute(host.takeInstall())
+                PairedConnection(host.screen, devices, host.vault).execute(host.takeInstall())
             } else {
                 SessionProbe(host.screen, devices::open).execute()
             }

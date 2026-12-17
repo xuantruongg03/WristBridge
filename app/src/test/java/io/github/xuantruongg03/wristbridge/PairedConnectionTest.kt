@@ -417,7 +417,7 @@ class PairedConnectionTest {
                 assertEquals(1, first.closes)
                 second
             }
-        }, unusedVault()) { assertEquals(3000L, it) }.execute()
+        }, unusedVault()) { assertEquals(1000L, it) }.execute()
         assertEquals(2, opens)
         assertEquals(0, first.hellos)
         assertEquals(1, second.hellos)
@@ -437,7 +437,7 @@ class PairedConnectionTest {
             assertEquals(1, links.last().closes)
             waits.add(it)
         }.execute()
-        assertEquals(listOf(3000L, 4000L, 6000L), waits)
+        assertEquals(listOf(1000L, 4000L, 6000L), waits)
         assertEquals(4, links.size)
         assertTrue(links.all { it.hellos == 0 && it.closes == 1 })
         assertNull(screen.value.session)
@@ -493,5 +493,152 @@ class PairedConnectionTest {
         assertEquals(1, link.closes)
         assertEquals(0, screen.value.retrySeconds)
         assertFalse(screen.value.busy)
+    }
+
+    private fun s5State() = state().apply {
+        value = value.copy(devices = Devices(Access.READY, listOf(watch.copy(name = "Xiaomi Watch S5 46mm   ")),
+            MiFitnessAccess.DENIED))
+    }
+
+    private class Routes(
+        var preferred: RfcommRoute = RfcommRoute.SPP,
+        val socket: (RfcommRoute) -> SessionLink?
+    ) : RfcommConnector {
+        val attempts = mutableListOf<RfcommRoute>()
+        val verified = mutableListOf<RfcommRoute>()
+        var refreshes = 0
+        override fun open(id: String, record: (String) -> Unit): SessionLink {
+            attempts += RfcommRoute.SPP
+            return checkNotNull(socket(RfcommRoute.SPP))
+        }
+        override fun openDirect(id: String, route: RfcommRoute, record: (String) -> Unit): SessionLink? {
+            attempts += route
+            return socket(route)
+        }
+        override suspend fun refreshServices(id: String, record: (String) -> Unit) { refreshes++ }
+        override fun preferred(id: String) = preferred
+        override fun remember(id: String, route: RfcommRoute) {
+            preferred = route
+            verified += route
+        }
+    }
+
+    @Test(timeout = 5000) fun refusedSppUsesFiveThenRemembersOnlyAfterAuthAndAppList() = runBlocking {
+        val vault = savedVault()
+        val first = Link(IOException("read failed, socket closed or timeout 01:02:03:04:05:06"))
+        val file = testRpk(folder.root)
+        val routes = Routes { route ->
+            if (route == RfcommRoute.SPP) first else {
+                assertEquals(1, first.closes)
+                Link(null, ShortSession())
+            }
+        }
+        repeat(2) { index ->
+            val screen = s5State()
+            screen.value = screen.value.copy(rpk = file)
+            val waits = mutableListOf<Long>()
+            PairedConnection(screen, routes, vault) { waits += it }.execute(InstallRequest(file, watch.id))
+            assertEquals(if (index == 0) listOf(1000L) else emptyList(), waits)
+            assertTrue(screen.value.installed)
+            assertTrue(screen.value.report().contains("Kênh 5"))
+            assertTrue(screen.value.report().contains(MiFitnessAccess.DENIED.label))
+            assertFalse(screen.value.report().contains(watch.id))
+        }
+        assertEquals(0, first.hellos)
+        assertEquals(listOf(RfcommRoute.SPP, RfcommRoute.PORT_5, RfcommRoute.PORT_5), routes.attempts)
+        assertEquals(List(2) { RfcommRoute.PORT_5 }, routes.verified)
+        assertEquals(0, routes.refreshes)
+    }
+
+    @Test(timeout = 5000) fun nonSppReplyOnFiveNeverStartsL1AndOneMayWork() = runBlocking {
+        val file = testRpk(folder.root)
+        val screen = s5State()
+        screen.value = screen.value.copy(rpk = file)
+        val first = Link(IOException("refused"))
+        val invalid = Link(null)
+        val peer = ShortSession()
+        val routes = Routes { route ->
+            when (route) {
+                RfcommRoute.SPP -> first
+                RfcommRoute.PORT_5 -> object : SessionLink by invalid {
+                    override fun exchange(onSent: () -> Unit): Int = 1
+                    override fun startSession(version: Int): WatchSession = error("Wrong protocol")
+                }
+                RfcommRoute.PORT_1 -> Link(null, peer)
+            }
+        }
+        PairedConnection(screen, routes, savedVault()) {}.execute(InstallRequest(file, watch.id))
+        assertEquals(1, invalid.closes)
+        assertEquals(1, peer.events.count { it == SessionStage.PREPARE })
+        assertEquals(listOf(RfcommRoute.PORT_1), routes.verified)
+        assertTrue(screen.value.installed)
+    }
+
+    @Test(timeout = 5000) fun unsupportedDirectUsesSdpOnceAndKeepsBoundedPublicRetries() = runBlocking {
+        val screen = s5State()
+        val routes = Routes { if (it == RfcommRoute.SPP) Link(IOException("busy")) else null }
+        val delays = mutableListOf<Long>()
+        PairedConnection(screen, routes, unusedVault()) { delays += it }.execute()
+        assertEquals(1, routes.refreshes)
+        assertEquals(5, routes.attempts.count { it == RfcommRoute.SPP })
+        assertEquals(1, routes.attempts.count { it.channel != null })
+        assertEquals(listOf(1000L, 1000L, 3000L, 6000L), delays)
+        assertTrue(routes.verified.isEmpty())
+        assertEquals(SessionStage.CONNECTING, screen.value.failedStage)
+        assertTrue(screen.value.report().contains("Chưa gửi Hello"))
+    }
+
+    @Test(timeout = 5000) fun previousPortFallsBackToRefreshedSppAndRemembersIt() = runBlocking {
+        val file = testRpk(folder.root)
+        val screen = s5State()
+        screen.value = screen.value.copy(rpk = file)
+        val routes = Routes(RfcommRoute.PORT_1) {
+            if (it == RfcommRoute.SPP) Link(null, ShortSession()) else Link(IOException("refused"))
+        }
+        PairedConnection(screen, routes, savedVault()) {}.execute(InstallRequest(file, watch.id))
+        assertEquals(listOf(RfcommRoute.PORT_1, RfcommRoute.SPP), routes.attempts)
+        assertEquals(listOf(RfcommRoute.SPP), routes.verified)
+        assertEquals(1, routes.refreshes)
+        assertTrue(screen.value.installed)
+    }
+
+    @Test(timeout = 5000) fun neverLearnOrChangePortsOnAuthOrListRejection() = runBlocking {
+        val vault = savedVault()
+        for (phase in listOf(SessionStage.AUTH, SessionStage.LISTING)) {
+            val routes = Routes(RfcommRoute.PORT_5) { Link(null, ShortSession(phase)) }
+            val screen = s5State()
+            PairedConnection(screen, routes, vault) { fail("No retries after rejection") }.execute()
+            assertEquals(listOf(RfcommRoute.PORT_5), routes.attempts)
+            assertTrue(routes.verified.isEmpty())
+            assertEquals(phase, screen.value.failedStage)
+        }
+    }
+
+    @Test(timeout = 5000) fun stopDuringSdpClosesPreviousSocketAndPreventsAnyMoreOpens() = runBlocking {
+        val screen = s5State()
+        val first = Link(IOException("refused"))
+        val routes = Routes { if (it == RfcommRoute.SPP) first else null }
+        val started = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val blocked = object : RfcommConnector by routes {
+            override suspend fun refreshServices(id: String, record: (String) -> Unit) {
+                started.complete(Unit)
+                kotlinx.coroutines.awaitCancellation()
+            }
+        }
+        val job = launch { PairedConnection(screen, blocked, unusedVault()) {}.execute() }
+        started.await()
+        job.cancelAndJoin()
+        assertEquals(1, first.closes)
+        assertEquals(0, first.hellos)
+        assertEquals(1, routes.attempts.count { it == RfcommRoute.SPP })
+        assertFalse(screen.value.busy)
+    }
+
+    @Test fun miFitnessPermissionAndStopFlagsNeverClaimAnActiveConnection() {
+        assertEquals(MiFitnessAccess.ALLOWED, fitnessAccess(true, false, true))
+        assertEquals(MiFitnessAccess.DENIED, fitnessAccess(true, true, false))
+        assertEquals(MiFitnessAccess.STOPPED, fitnessAccess(true, true, true))
+        assertEquals(MiFitnessAccess.DISABLED, fitnessAccess(false, false, true))
+        assertEquals(MiFitnessAccess.LEGACY, fitnessAccess(true, false, null))
     }
 }

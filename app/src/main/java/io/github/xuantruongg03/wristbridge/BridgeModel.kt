@@ -31,6 +31,7 @@ data class ProbeState(
     val fitness: FitnessSummary? = null,
     val session: SessionStage? = null,
     val connectionAttempt: Int = 0,
+    val attemptLimit: Int = 0,
     val retrySeconds: Int = 0,
     val failedStage: SessionStage? = null,
     val apps: List<WatchApp> = emptyList(),
