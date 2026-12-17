@@ -103,7 +103,7 @@ internal fun ReminderScreen(state: ProbeState, onExit: () -> Unit, watch: () -> 
     }
     BackHandler(onBack = onExit)
     Column(Modifier.safeDrawingPadding().widthIn(max = 620.dp).padding(horizontal = 18.dp)) {
-        PageHeader("Nhắc N5", onExit) {
+        PageHeader("Lịch nhắc N5", null) {
             Text(if (saved.enabled) "Đang bật" else "Đang tắt", fontWeight = FontWeight.Bold, color = colors.primary)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 18.dp),

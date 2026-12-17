@@ -3,7 +3,7 @@ package io.github.xuantruongg03.wristbridge
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -17,11 +17,13 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 class MainActivity : ComponentActivity() {
+    private val journeyRequest = androidx.compose.runtime.mutableIntStateOf(0)
     private val model by viewModels<BridgeModel>()
     private val client by viewModels<WristKitClient>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.action == OPEN_JOURNEY) journeyRequest.intValue++
         enableEdgeToEdge()
         setContent {
             val state by model.state.collectAsStateWithLifecycle()
@@ -31,6 +33,7 @@ class MainActivity : ComponentActivity() {
             val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), model::selectRpk)
             val zip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), model::selectZip)
             BridgeScreen(
+                journeyRequest = journeyRequest.intValue,
                 client = client,
                 pickZip = {
                     if (model.beginZip()) {
@@ -64,7 +67,7 @@ class MainActivity : ComponentActivity() {
                 },
                 openSettings = {
                     val intent = if (state.devices?.access == Access.NEED_PERMISSION) {
-                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri())
                     } else Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
                     try {
                         startActivity(intent)
@@ -74,6 +77,11 @@ class MainActivity : ComponentActivity() {
                 }
             )
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == OPEN_JOURNEY) journeyRequest.intValue++
     }
 
     override fun onResume() {

@@ -52,8 +52,11 @@ jobs:
           [[ "$version" =~ ^[0-9][0-9a-zA-Z._-]*$ ]]
           grep -q "android.permission.INTERNET" badging.txt
           grep -q "android.permission.ACCESS_NETWORK_STATE" badging.txt
-          if grep -Eq "application-debuggable|android.permission.(ACCESS_FINE_LOCATION|READ_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE)" badging.txt; then
-            echo "::error::Unexpected debugging, location or file permission"
+          grep -Fq "android.permission.ACCESS_COARSE_LOCATION" badging.txt
+          grep -Fq "android.permission.ACCESS_FINE_LOCATION" badging.txt
+          grep -Fq "android.permission.FOREGROUND_SERVICE_LOCATION" badging.txt
+          if grep -Eq "application-debuggable|android.permission.(ACCESS_BACKGROUND_LOCATION|READ_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE)" badging.txt; then
+            echo "::error::Unexpected debugging, background location or file permission"
             exit 1
           fi
           unzip -Z1 "$apk" > apk-files.txt

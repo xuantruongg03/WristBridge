@@ -17,7 +17,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -28,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -75,216 +75,95 @@ fun BridgeScreen(
     cancel: () -> Unit,
     refresh: () -> Unit,
     permission: () -> Unit,
-    openSettings: () -> Unit
+    openSettings: () -> Unit,
+    journeyRequest: Int
 ) {
-    val send = state.rpkAction
-    var confirmFile by remember(send, state.rpk, state.selection) { mutableStateOf(false) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-        confirmFile = false
+    val app = LocalContext.current.applicationContext as BridgeApp
+    val recorder by app.journeys.recording.collectAsStateWithLifecycle()
+    val xms by client.status.collectAsStateWithLifecycle()
+    var section by rememberSaveable(journeyRequest) {
+        mutableStateOf(if (journeyRequest > 0) Section.JOURNEY else Section.WATCH)
     }
-    var stopTransfer by remember(state.busy) { mutableStateOf(false) }
-    var diagnostics by rememberSaveable { mutableStateOf(false) }
-    var reminders by rememberSaveable { mutableStateOf(false) }
-    var toolkit by rememberSaveable { mutableStateOf(false) }
-    val xms by client.status.collectAsState()
-    var confirmId by remember { mutableStateOf<String?>(null) }
-    BackHandler(diagnostics) { diagnostics = false }
+    var detail by rememberSaveable(journeyRequest) { mutableStateOf<Detail?>(null) }
+    val pages = rememberSaveableStateHolder()
+    fun go(target: Section) { section = target; detail = null }
+    fun back() { if (detail != null) detail = null else go(Section.WATCH) }
+    BackHandler(detail != null || section != Section.WATCH) { back() }
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Night else Day) {
-        val colors = MaterialTheme.colorScheme
-        Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-            if (reminders) {
-                ReminderScreen(state, onExit = { reminders = false }, watch = { reminders = false; toolkit = true })
-                return@Surface
-            }
-            if (toolkit) {
-                WristKitScreen(state, client, xms, pickFile) { toolkit = false }
-                return@Surface
-            }
-            Column(
-                Modifier.safeDrawingPadding().widthIn(max = 620.dp).fillMaxSize()
-                    .padding(horizontal = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 70.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (diagnostics) {
-                        IconButton(onClick = { diagnostics = false }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Quay lại")
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+            Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+                Column(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        val route = detail?.name ?: section.name
+                        pages.SaveableStateProvider(route) {
+                            when (detail) {
+                                Detail.KIT -> WristKitScreen(state, client, xms, { go(Section.WATCH); pickFile() }, ::back)
+                                Detail.LOG -> Column(Modifier.padding(horizontal = 18.dp)) {
+                                    PageHeader("Chẩn đoán", ::back)
+                                    Diagnostics(state)
+                                }
+                                Detail.DEVICES -> Column(Modifier.padding(horizontal = 18.dp)) {
+                                    PageHeader("Thiết bị và kết nối", ::back)
+                                    DeviceSettings(state, choose, refresh, configure, pickZip, dismissZip, deleteKey,
+                                        client::stop) { go(Section.WATCH) }
+                                }
+                                null -> when (section) {
+                                    Section.WATCH -> WatchScreen(state, pickFile, install, reload, choose, probe, cancel,
+                                        refresh, permission, openSettings, dismissZip) { detail = it }
+                                    Section.JOURNEY -> JourneyScreen(journeyRequest)
+                                    Section.N5 -> ReminderScreen(state, ::back) { detail = Detail.KIT }
+                                    Section.TOOLS -> ToolsScreen(xms.running) { detail = it }
+                                }
+                            }
                         }
                     }
-                    Text(
-                        if (diagnostics) "Chẩn đoán" else "WristBridge",
-                        fontWeight = FontWeight.Bold, fontSize = 23.sp,
-                        letterSpacing = (-0.7).sp, modifier = Modifier.weight(1f)
-                    )
-                    if (!diagnostics) {
-                        TextButton(onClick = { diagnostics = true }) {
-                            Icon(Icons.AutoMirrored.Filled.List, null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Nhật ký")
-                        }
+                    BridgeNavigation(section, state.busy, recorder.active, ::go)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeviceSettings(
+    state: ProbeState, choose: (PairedDevice) -> Unit, refresh: () -> Unit, configure: (ProbeOptions) -> Unit,
+    pickZip: () -> Unit, dismissZip: () -> Unit, deleteKey: (String) -> Unit, stopXms: () -> Unit,
+    watch: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val device = state.selected
+    val access = state.devices?.access
+    LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(bottom = 16.dp)) {
+        if (access != Access.READY) {
+            item { FilledTonalButton(onClick = watch) { Text("Thiết lập Bluetooth") } }
+        } else {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Đã ghép đôi", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    IconButton(onClick = refresh, enabled = !state.locked) {
+                        Icon(Icons.Default.Refresh, "Làm mới danh sách", tint = colors.primary)
                     }
                 }
-                if (diagnostics) {
-                    Diagnostics(state)
-                } else {
-                    val device = state.selected
-                    val access = state.devices?.access
-                    val listState = rememberLazyListState()
-                    LaunchedEffect(state.busy) {
-                        if (state.busy) listState.scrollToItem(0)
+            }
+            val list = state.devices.items
+            if (list.isEmpty()) {
+                item {
+                    InfoCard("Chưa thấy thiết bị", "Hãy kiểm tra đồng hồ trong phần Bluetooth của điện thoại rồi làm mới danh sách. Giữ nguyên liên kết với Mi Fitness.")
+                }
+            }
+            items(list, key = { it.id }) { entry ->
+                DeviceRow(entry, entry.id == state.selection, !state.locked) { choose(entry) }
+            }
+            if (device != null) {
+                item { AuthKeyCard(device, state, deleteKey) }
+                if (!state.busy) {
+                    state.devices.miFitness?.let { info ->
+                        item { FitnessBluetoothCard(info, state.locked, stopXms) }
                     }
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        contentPadding = PaddingValues(bottom = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        item {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                FilledTonalButton(onClick = { toolkit = true }, modifier = Modifier.weight(1f)) {
-                                    Text(if (xms.running) "WristKit · Bật" else "WristKit")
-                                }
-                                FilledTonalButton(onClick = { reminders = true }, modifier = Modifier.weight(1f)) {
-                                    Text("Nhắc N5")
-                                }
-                            }
-                        }
-                        item { Hero(state) }
-                        if (state.busy && !state.ready) item { SessionProgress(state) }
-                        if (!state.busy && (state.issue != null || state.completed)) item { Result(state) }
-                        if (state.installed) {
-                            item { InfoCard("Cài đặt thành công", "Đã xác nhận ${state.rpk?.name.orEmpty()} trên đồng hồ.") }
-                        }
-                        if (state.ready || (!state.busy && state.apps.isNotEmpty())) {
-                            item { WatchAppsCard(state, reload) }
-                        }
-                        val miFitness = state.devices?.miFitness
-                        if (device != null && !state.busy && miFitness != null) {
-                            item { FitnessBluetoothCard(miFitness, state.locked, client::stop) }
-                        }
-                        if (device != null && (state.ready || !state.busy)) {
-                            item { RpkCard(state, pickFile) }
-                        }
-                        if (access == Access.READY) {
-                            item {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Đã ghép đôi", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                    IconButton(onClick = refresh, enabled = !state.locked) {
-                                        Icon(Icons.Default.Refresh, "Làm mới danh sách", tint = colors.primary)
-                                    }
-                                }
-                            }
-                            val list = state.devices.items
-                            if (list.isEmpty()) {
-                                item {
-                                    InfoCard("Chưa thấy thiết bị", "Hãy kiểm tra đồng hồ trong phần Bluetooth của điện thoại rồi làm mới danh sách. Giữ nguyên liên kết với Mi Fitness.")
-                                }
-                            }
-                            items(list, key = { it.id }) { entry ->
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    DeviceRow(entry, entry.id == state.selection, !state.locked) { choose(entry) }
-                                    if (entry.id == state.selection) {
-                                        if (!state.busy) FitnessCard(state, pickZip, dismissZip)
-                                        AuthKeyCard(entry, state, deleteKey)
-                                    }
-                                }
-                            }
-                            if (!state.busy && device != null && state.keyStatus != KeyStatus.READY) {
-                                if (!state.checkL1) item { SessionOptions(state, configure) }
-                            }
-                        } else {
-                            item {
-                                Spacer(Modifier.height(8.dp))
-                                when (access) {
-                                    null -> CircularProgressIndicator()
-                                    Access.NEED_PERMISSION -> InfoCard(
-                                        "Cho phép kết nối Bluetooth",
-                                        "WristBridge cần quyền Thiết bị ở gần để hiển thị đồng hồ đã ghép đôi và thử kết nối. Ứng dụng không cần vị trí hay tài khoản Xiaomi."
-                                    )
-                                    Access.DISABLED -> InfoCard("Bluetooth đang tắt", "Bật Bluetooth trên điện thoại rồi quay lại đây.")
-                                    Access.UNAVAILABLE -> InfoCard("Không hỗ trợ Bluetooth", "Cần điện thoại Android hỗ trợ Bluetooth Classic.")
-                                    else -> InfoCard("Chưa đọc được thiết bị", "Kiểm tra Bluetooth rồi thử làm mới danh sách.")
-                                }
-                            }
-                        }
-                    }
-                    val (label, action) = when {
-                        state.verificationRound > 0 -> "Dừng kiểm tra" to cancel
-                        state.ready && send != null -> "Ngắt kết nối" to cancel
-                        state.ready -> "Chọn tệp RPK" to pickFile
-                        state.session in PairedConnection.installing -> "Dừng cài đặt" to { stopTransfer = true }
-                        state.busy -> "Dừng và ngắt kết nối" to cancel
-                        access == Access.NEED_PERMISSION -> "Cấp quyền Bluetooth" to permission
-                        access == Access.DISABLED || (access == Access.READY && state.devices.items.isEmpty()) ->
-                            "Mở cài đặt Bluetooth" to openSettings
-                        access == Access.ERROR -> "Thử lại" to refresh
-                        state.checkingZip -> "Hủy đọc ZIP" to dismissZip
-                        else -> (when {
-                            state.keyStatus == KeyStatus.READY -> "Kết nối và đọc ứng dụng"
-                            state.checkL1 -> "Kiểm tra SPP và L1"
-                            state.history.isEmpty() -> "Thử kết nối"
-                            else -> "Thử lại"
-                        }) to {
-                            if (device?.suggested == true && state.fitness?.match != FitnessMatch.PARTIAL) probe()
-                            else confirmId = device?.id
-                        }
-                    }
-                    val canAct = access != Access.UNAVAILABLE && access != null && !state.keyBusy && !state.importing &&
-                        (state.checkingZip || state.busy || access != Access.READY || state.devices.items.isEmpty() ||
-                            device != null && state.keyStatus != KeyStatus.CHECKING)
-                    if (send != null) {
-                        SendRpkButton(send) { confirmFile = true }
-                        if (canAct) {
-                            TextButton(onClick = action) {
-                                Text(label, color = if (state.busy && !state.ready) colors.error else colors.primary)
-                            }
-                        }
-                    } else if (access != Access.UNAVAILABLE && access != null) {
-                        Button(
-                            onClick = action, enabled = canAct,
-                            shape = RoundedCornerShape(18.dp),
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 56.dp)
-                        ) {
-                            Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    if (state.ready && send == null) {
-                        TextButton(onClick = cancel) { Text("Ngắt kết nối") }
-                    } else if (access == Access.NEED_PERMISSION) {
-                        TextButton(onClick = openSettings) { Text("Mở cài đặt quyền") }
-                    } else if (send == null) {
-                        Text(
-                            "WristBridge  ·  ${BuildConfig.VERSION_NAME}",
-                            color = colors.onSurfaceVariant, fontSize = 12.sp,
-                            modifier = Modifier.padding(vertical = 10.dp)
-                        )
-                    }
-                    if (confirmFile && state.rpk != null && device != null && send?.canConfirm == true) {
-                        val connectFirst = send != RpkAction.READY
-                        ConfirmInstall(state.rpk, device, state.apps.any { it.packageName == state.rpk.packageName },
-                            connectFirst = connectFirst, match = state.fitness?.match,
-                            dismiss = { confirmFile = false },
-                            confirm = { confirmFile = false; install(state.rpk, device.id, connectFirst) })
-                    }
-                    if (stopTransfer && state.verificationRound == 0 && state.session in PairedConnection.installing) {
-                        AlertDialog(onDismissRequest = { stopTransfer = false },
-                            title = { Text("Dừng cài đặt?") },
-                            text = { Text("WristBridge sẽ ngắt kênh. Nếu đã nhận đủ tệp, đồng hồ vẫn có thể tiếp tục cài đặt.") },
-                            confirmButton = { TextButton(onClick = { stopTransfer = false; cancel() }) { Text("Ngắt kênh") } },
-                            dismissButton = { TextButton(onClick = { stopTransfer = false }) { Text("Tiếp tục") } })
-                    }
-                    if (device != null && confirmId == device.id) {
-                        AlertDialog(
-                            onDismissRequest = { confirmId = null },
-                            title = { Text("Xác nhận đồng hồ") },
-                            text = {
-                                Text(if (state.fitness?.match == FitnessMatch.PARTIAL)
-                                    "Mi Fitness đã che một phần địa chỉ. Hãy kiểm tra ${device.name} (…${device.id.takeLast(5)}) có đúng là đồng hồ của bạn."
-                                else "Tên “${device.name}” chưa khớp với Watch S5 46 mm. Chỉ tiếp tục nếu đây là đồng hồ của bạn đã được đổi tên.")
-                            },
-                            confirmButton = { TextButton(onClick = { confirmId = null; probe() }) { Text("Đúng đồng hồ") } },
-                            dismissButton = { TextButton(onClick = { confirmId = null }) { Text("Quay lại") } }
-                        )
+                    item { FitnessCard(state, pickZip, dismissZip) }
+                    if (!state.checkL1 && state.keyStatus != KeyStatus.READY) {
+                        item { SessionOptions(state, configure) }
                     }
                 }
             }
@@ -293,9 +172,171 @@ fun BridgeScreen(
 }
 
 @Composable
+private fun WatchScreen(
+    state: ProbeState, pickFile: () -> Unit, install: (RpkPackage, String, Boolean) -> Unit, reload: () -> Unit,
+    choose: (PairedDevice) -> Unit, probe: () -> Unit, cancel: () -> Unit, refresh: () -> Unit,
+    permission: () -> Unit, openSettings: () -> Unit, dismissZip: () -> Unit, open: (Detail) -> Unit
+) {
+    val send = state.rpkAction
+    var confirmFile by remember(send, state.rpk, state.selection) { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        confirmFile = false
+    }
+    var stopTransfer by remember(state.busy) { mutableStateOf(false) }
+    var confirmId by remember(state.selection) { mutableStateOf<String?>(null) }
+    val colors = MaterialTheme.colorScheme
+    val device = state.selected
+    val access = state.devices?.access
+    val listState = rememberLazyListState()
+    LaunchedEffect(state.busy) { if (state.busy) listState.scrollToItem(0) }
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 62.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("WristBridge", fontWeight = FontWeight.Bold, fontSize = 24.sp,
+                letterSpacing = (-0.7).sp, modifier = Modifier.weight(1f))
+            TextButton(onClick = { open(Detail.LOG) }) {
+                Icon(Icons.AutoMirrored.Filled.List, null)
+                Spacer(Modifier.width(6.dp))
+                Text("Nhật ký")
+            }
+        }
+        LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { Hero(state) }
+            if (state.busy && !state.ready) item { SessionProgress(state) }
+            if (!state.busy && (state.issue != null || state.completed)) item { Result(state) }
+            if (state.installed) {
+                item { InfoCard("Cài đặt thành công", "Đã xác nhận ${state.rpk?.name.orEmpty()} trên đồng hồ.") }
+            }
+            if (device != null && (state.ready || !state.busy)) {
+                item { RpkCard(state, pickFile) }
+            }
+            if (device != null && !state.busy) item {
+                val summary = when (state.keyStatus) {
+                    KeyStatus.READY -> "Đã lưu khóa"
+                    KeyStatus.UNREADABLE -> "Lỗi đọc khóa"
+                    KeyStatus.CHECKING -> "Đang kiểm tra"
+                    KeyStatus.EMPTY -> "Chưa có khóa"
+                }
+                MenuRow("Thiết bị và kết nối", "…${device.id.takeLast(5)} · $summary", Icons.Default.Settings) {
+                    open(Detail.DEVICES)
+                }
+            }
+            if (state.ready || (!state.busy && state.apps.isNotEmpty())) {
+                item { WatchAppsCard(state, reload) }
+            }
+            if (access == Access.READY && device == null) {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Đã ghép đôi", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        IconButton(onClick = refresh, enabled = !state.locked) {
+                            Icon(Icons.Default.Refresh, "Làm mới danh sách", tint = colors.primary)
+                        }
+                    }
+                }
+                val list = state.devices.items
+                if (list.isEmpty()) {
+                    item {
+                        InfoCard("Chưa thấy thiết bị", "Hãy kiểm tra đồng hồ trong phần Bluetooth của điện thoại rồi làm mới danh sách. Giữ nguyên liên kết với Mi Fitness.")
+                    }
+                }
+                items(list, key = { it.id }) { entry ->
+                    DeviceRow(entry, false, !state.locked) { choose(entry) }
+                }
+            } else if (access != Access.READY) {
+                item {
+                    Spacer(Modifier.height(8.dp))
+                    when (access) {
+                        null -> CircularProgressIndicator()
+                        Access.NEED_PERMISSION -> InfoCard(
+                            "Cho phép kết nối Bluetooth",
+                            "WristBridge cần quyền Thiết bị ở gần để hiển thị đồng hồ đã ghép đôi và thử kết nối. Mục Hành trình hoạt động độc lập."
+                        )
+                        Access.DISABLED -> InfoCard("Bluetooth đang tắt", "Bật Bluetooth trên điện thoại rồi quay lại đây.")
+                        Access.UNAVAILABLE -> InfoCard("Không hỗ trợ Bluetooth", "Cần điện thoại Android hỗ trợ Bluetooth Classic.")
+                        else -> InfoCard("Chưa đọc được thiết bị", "Kiểm tra Bluetooth rồi thử làm mới danh sách.")
+                    }
+                }
+            }
+        }
+        val (label, action) = when {
+            state.verificationRound > 0 -> "Dừng kiểm tra" to cancel
+            state.ready && send != null -> "Ngắt kết nối" to cancel
+            state.ready -> "Chọn tệp RPK" to pickFile
+            state.session in PairedConnection.installing -> "Dừng cài đặt" to { stopTransfer = true }
+            state.busy -> "Dừng và ngắt kết nối" to cancel
+            access == Access.NEED_PERMISSION -> "Cấp quyền Bluetooth" to permission
+            access == Access.DISABLED || (access == Access.READY && state.devices.items.isEmpty()) ->
+                "Mở cài đặt Bluetooth" to openSettings
+            access == Access.ERROR -> "Thử lại" to refresh
+            state.checkingZip -> "Hủy đọc ZIP" to dismissZip
+            else -> (when {
+                state.keyStatus == KeyStatus.READY -> "Kết nối và đọc ứng dụng"
+                state.checkL1 -> "Kiểm tra SPP và L1"
+                state.history.isEmpty() -> "Thử kết nối"
+                else -> "Thử lại"
+            }) to {
+                if (device?.suggested == true && state.fitness?.match != FitnessMatch.PARTIAL) probe()
+                else confirmId = device?.id
+            }
+        }
+        val canAct = access != Access.UNAVAILABLE && access != null && !state.keyBusy && !state.importing &&
+            (state.checkingZip || state.busy || access != Access.READY || state.devices.items.isEmpty() ||
+                device != null && state.keyStatus != KeyStatus.CHECKING)
+        if (send != null) {
+            SendRpkButton(send) { confirmFile = true }
+            if (canAct) {
+                TextButton(onClick = action) {
+                    Text(label, color = if (state.busy && !state.ready) colors.error else colors.primary)
+                }
+            }
+        } else if (access != Access.UNAVAILABLE && access != null) {
+            Button(
+                onClick = action, enabled = canAct,
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 56.dp)
+            ) {
+                Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        if (state.ready && send == null) {
+            TextButton(onClick = cancel) { Text("Ngắt kết nối") }
+        } else if (access == Access.NEED_PERMISSION) {
+            TextButton(onClick = openSettings) { Text("Mở cài đặt quyền") }
+        } else if (send == null) Spacer(Modifier.height(10.dp))
+        if (confirmFile && state.rpk != null && device != null && send?.canConfirm == true) {
+            val connectFirst = send != RpkAction.READY
+            ConfirmInstall(state.rpk, device, state.apps.any { it.packageName == state.rpk.packageName },
+                connectFirst = connectFirst, match = state.fitness?.match,
+                dismiss = { confirmFile = false },
+                confirm = { confirmFile = false; install(state.rpk, device.id, connectFirst) })
+        }
+        if (stopTransfer && state.verificationRound == 0 && state.session in PairedConnection.installing) {
+            AlertDialog(onDismissRequest = { stopTransfer = false },
+                title = { Text("Dừng cài đặt?") },
+                text = { Text("WristBridge sẽ ngắt kênh. Nếu đã nhận đủ tệp, đồng hồ vẫn có thể tiếp tục cài đặt.") },
+                confirmButton = { TextButton(onClick = { stopTransfer = false; cancel() }) { Text("Ngắt kênh") } },
+                dismissButton = { TextButton(onClick = { stopTransfer = false }) { Text("Tiếp tục") } })
+        }
+        if (device != null && confirmId == device.id) {
+            AlertDialog(
+                onDismissRequest = { confirmId = null },
+                title = { Text("Xác nhận đồng hồ") },
+                text = {
+                    Text(if (state.fitness?.match == FitnessMatch.PARTIAL)
+                        "Mi Fitness đã che một phần địa chỉ. Hãy kiểm tra ${device.name} (…${device.id.takeLast(5)}) có đúng là đồng hồ của bạn."
+                    else "Tên “${device.name}” chưa khớp với Watch S5 46 mm. Chỉ tiếp tục nếu đây là đồng hồ của bạn đã được đổi tên.")
+                },
+                confirmButton = { TextButton(onClick = { confirmId = null; probe() }) { Text("Đúng đồng hồ") } },
+                dismissButton = { TextButton(onClick = { confirmId = null }) { Text("Quay lại") } }
+            )
+        }
+    }
+}
+
+@Composable
 private fun Hero(state: ProbeState) {
-    val compact = LocalConfiguration.current.screenHeightDp < 680
-    val heroHeight = if (compact) 126.dp else 186.dp
+    val compact = compactWindow(680)
+    val heroHeight = if (compact) 122.dp else 162.dp
     val label = when {
         state.verificationRound > 0 -> "Kiểm tra cài đặt"
         state.session != null -> when (state.session) {
@@ -317,7 +358,7 @@ private fun Hero(state: ProbeState) {
         state.completed -> "Đã đóng theo hẹn"
         state.issue != null -> "Đã ngắt"
         state.version != null -> "Đã đóng phiên"
-        state.selected != null -> "Sẵn sàng thử"
+        state.selected != null -> "Sẵn sàng"
         else -> "Chưa kết nối"
     }
     Box(
@@ -331,11 +372,11 @@ private fun Hero(state: ProbeState) {
                 .padding(start = 20.dp, top = if (compact) 12.dp else 22.dp, bottom = if (compact) 12.dp else 20.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("BLUETOOTH CLASSIC", fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = Mint)
+            Text(state.version?.let { "BLUETOOTH  ·  SPP $it" } ?: "BLUETOOTH CLASSIC", fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = Mint)
             Text(
                 when {
-                    state.version != null -> "SPP v${state.version}"
-                    state.selected?.suggested != false -> "Watch S5"
+                    state.selected == null -> "Đồng hồ"
+                    state.selected?.suggested == true -> "Watch S5"
                     else -> state.selected?.name.orEmpty()
                 },
                 maxLines = 2, overflow = TextOverflow.Ellipsis, color = Color.White,
@@ -347,7 +388,7 @@ private fun Hero(state: ProbeState) {
                 modifier = Modifier.background(Color.White.copy(alpha = 0.11f), RoundedCornerShape(14.dp))
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
-                if (state.busy) CircularProgressIndicator(Modifier.size(12.dp), color = Mint, strokeWidth = 2.dp)
+                if (state.busy && !state.ready) CircularProgressIndicator(Modifier.size(12.dp), color = Mint, strokeWidth = 2.dp)
                 else Box(Modifier.size(7.dp).background(if (state.selected != null) Mint else Color.LightGray, CircleShape))
                 Spacer(Modifier.width(7.dp))
                 Text(label, color = Color.White, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)

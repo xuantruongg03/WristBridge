@@ -1,0 +1,135 @@
+package io.github.xuantruongg03.wristbridge
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+internal enum class Section(val label: String) {
+    WATCH("Đồng hồ"), JOURNEY("Hành trình"), N5("Nhắc N5"), TOOLS("Tiện ích")
+}
+internal enum class Detail { DEVICES, KIT, LOG }
+
+@Composable
+internal fun compactWindow(height: Int): Boolean {
+    val size = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
+    return with(androidx.compose.ui.platform.LocalDensity.current) { size.height.toDp() < height.dp }
+}
+
+@Composable
+internal fun BridgeNavigation(active: Section, busy: Boolean, recording: Boolean, go: (Section) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val compact = compactWindow(520)
+    Surface(color = colors.surface) {
+        Column {
+            HorizontalDivider(color = colors.outlineVariant)
+            Row(Modifier.fillMaxWidth().selectableGroup()) {
+                Section.entries.forEach { tab ->
+                    val chosen = tab == active
+                    val tint = if (chosen) colors.primary else colors.onSurfaceVariant
+                    Column(Modifier.weight(1f).selectable(chosen, role = Role.Tab, onClick = { go(tab) })
+                        .padding(vertical = if (compact) 2.dp else 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(56.dp, 30.dp)
+                            .background(if (chosen) colors.primaryContainer else Color.Transparent, CircleShape),
+                            contentAlignment = Alignment.Center) {
+                            TabGlyph(tab, tint)
+                            if (tab == Section.WATCH && busy || tab == Section.JOURNEY && recording) {
+                                Box(Modifier.align(Alignment.TopEnd).size(7.dp).background(colors.primary, CircleShape))
+                            }
+                        }
+                        Text(tab.label, fontSize = 12.sp, lineHeight = 18.sp, color = tint,
+                            fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabGlyph(tab: Section, tint: Color) {
+    Canvas(Modifier.size(22.dp)) {
+        scale(size.width / 24f, pivot = Offset.Zero) {
+            val line = Stroke(1.85f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            fun contour(path: Path.() -> Unit) = drawPath(Path().apply(path), tint, style = line)
+            when (tab) {
+                Section.WATCH -> {
+                    drawCircle(tint, 7.3f, Offset(12f,12f), style = line)
+                    contour { moveTo(8f,5.7f); lineTo(9f,1.5f); lineTo(15f,1.5f); lineTo(16f,5.7f) }
+                    contour { moveTo(8f,18.3f); lineTo(9f,22.5f); lineTo(15f,22.5f); lineTo(16f,18.3f) }
+                    contour { moveTo(12f,8f); lineTo(12f,12f); lineTo(15f,13.5f) }
+                }
+                Section.JOURNEY -> {
+                    contour {
+                        moveTo(2f,6f); lineTo(8.5f,3f); lineTo(15.5f,6f); lineTo(22f,3f)
+                        lineTo(22f,18f); lineTo(15.5f,21f); lineTo(8.5f,18f); lineTo(2f,21f); close()
+                        moveTo(8.5f,3f); lineTo(8.5f,18f); moveTo(15.5f,6f); lineTo(15.5f,21f)
+                    }
+                }
+                Section.N5 -> {
+                    contour {
+                        moveTo(12f,6f); quadraticTo(7f,3f,2f,4.5f); lineTo(2f,18f)
+                        quadraticTo(7f,16.5f,12f,20f); quadraticTo(17f,16.5f,22f,18f)
+                        lineTo(22f,4.5f); quadraticTo(17f,3f,12f,6f); lineTo(12f,20f)
+                    }
+                }
+                Section.TOOLS -> for (x in listOf(3f,14f)) for (y in listOf(3f,14f)) {
+                    drawRoundRect(tint, Offset(x,y), Size(7f,7f), CornerRadius(1.8f), style = line)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun MenuRow(title: String, subtitle: String, icon: ImageVector, click: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(onClick = click, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(38.dp).background(colors.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = colors.primary, modifier = Modifier.size(20.dp))
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(title, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+internal fun ToolsScreen(running: Boolean, open: (Detail) -> Unit) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Tiện ích", fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 16.dp))
+        MenuRow("WristKit", if (running) "Đang mở kênh XMS" else "Tải RPK và kết nối qua XMS", Icons.Default.Share) { open(Detail.KIT) }
+        MenuRow("Thiết bị và kết nối", "Đổi đồng hồ, Mi Fitness và AuthKey", Icons.Default.Settings) { open(Detail.DEVICES) }
+        MenuRow("Nhật ký", "Xem và sao chép báo cáo kết nối", Icons.AutoMirrored.Filled.List) { open(Detail.LOG) }
+        Text("WristBridge ${BuildConfig.VERSION_NAME}  ·  Build ${BuildConfig.VERSION_CODE}",
+            modifier = Modifier.padding(8.dp).align(Alignment.CenterHorizontally),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
+}

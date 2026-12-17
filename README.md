@@ -1,8 +1,21 @@
 <img src="docs/wristbridge.svg" width="96" height="96" alt="Biểu tượng WristBridge" />
 
-# WristBridge 0.5.4
+# WristBridge 0.6.0
 
 WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem ứng dụng và cài RPK từ Android. Xác nhận tệp **trước khi kết nối** một lần. Nếu đường truyền bị ngắt sớm, WristBridge có thể tự mở lại kênh và tiếp tục cùng tệp trên cùng đồng hồ.
+
+## Điều hướng
+
+![Bốn tab của WristBridge, ảnh chụp trong môi trường thử nghiệm với lộ trình giả lập ở Hoàn Kiếm](docs/wristbridge-060.jpg)
+
+*Ảnh từ Android mô phỏng với thiết bị và hành trình mẫu. Nền bản đồ [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).*
+
+| Mục | Thao tác |
+| --- | --- |
+| **Đồng hồ** | Kết nối S5, xem ứng dụng và gửi RPK. Chạm **Thiết bị và kết nối** để đổi đồng hồ. |
+| **Hành trình** | Bản đồ OpenStreetMap, GPS điện thoại, thống kê và các lần dừng theo ngày. Dùng được khi Bluetooth tắt. |
+| **Nhắc N5** | Đặt lịch và thử thông báo. Học trên WristKit. |
+| **Tiện ích** | Mở WristKit và XMS, cài đặt kết nối, ZIP Mi Fitness, AuthKey và nhật ký chẩn đoán. |
 
 **Giữ khóa đã lưu.** Hãy cài đè lên bản trước cùng chữ ký, giữ nguyên dữ liệu ứng dụng. Đọc danh sách và cài RPK cần AuthKey đã lưu trong WristBridge cho đúng đồng hồ. Từ bản 0.4.3, ứng dụng không còn nhập thủ công, liên kết chia sẻ hoặc đăng nhập Xiaomi. ZIP Mi Fitness chỉ dùng để đối chiếu thiết bị. Khi cài mới hoặc khi mất khóa, bạn chỉ có thể thử Bluetooth, SPP và L1.
 
@@ -10,9 +23,9 @@ WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem �
 
 ## WristKit cho S5
 
-1. Cài đè APK chính. Tải tệp `.rpk` từ [WristKit Releases](https://github.com/xuantruongg03/WristKit/releases/latest) bằng tài khoản có quyền truy cập repo riêng. Chọn S5 → **Chọn RPK** → chọn tệp vừa tải → **Gửi và cài RPK**. Kiểm tra tên gói, phiên bản và mã SHA-256 trước khi xác nhận. Có thể dùng mục **WristKit** để mở trang phát hành và chọn tệp trên điện thoại.
+1. Cài đè APK chính. Tải tệp `.rpk` từ [WristKit Releases](https://github.com/xuantruongg03/WristKit/releases/latest) bằng tài khoản có quyền truy cập repo riêng. Chọn S5 → **Chọn RPK** → chọn tệp vừa tải → **Gửi và cài RPK**. Kiểm tra tên gói, phiên bản và mã SHA-256 trước khi xác nhận. Có thể dùng mục **Tiện ích → WristKit** để mở trang phát hành và chọn tệp trên điện thoại.
 2. Gói đã ghép có cùng tên gói Android và cùng chứng thư. Bản WristKit cũ dùng `vn.wristkit.tools` có thể vẫn còn trên đồng hồ. Dùng bản có **N5**. Giữ bản cũ nếu cần dữ liệu cũ. Không gỡ WristBridge hoặc hủy ghép đôi.
-3. Sau khi cài, **Ngắt kết nối** RFCOMM, mở lại Mi Fitness và chờ S5 kết nối. Trên điện thoại, mở **WristKit → Tìm đồng hồ qua XMS**, chọn S5 và cho phép quản lý thiết bị khi Xiaomi hỏi. Khi đã lắng nghe, mở **Pin ĐT** trên WristKit. Giữ màn hình WristBridge mở khi kiểm tra tính năng trả lời pin. Lịch nhắc N5 có dịch vụ riêng.
+3. Sau khi cài, **Ngắt kết nối** RFCOMM, mở lại Mi Fitness và chờ S5 kết nối. Trên điện thoại, mở **Tiện ích → WristKit → Tìm đồng hồ qua XMS**, chọn S5 và cho phép quản lý thiết bị khi Xiaomi hỏi. Khi đã lắng nghe, mở **Pin ĐT** trên WristKit. Giữ màn hình WristBridge mở khi kiểm tra tính năng trả lời pin. Lịch nhắc N5 có dịch vụ riêng.
 4. Nút **Tắt XMS** dừng trả lời. Kết nối RFCOMM mới cũng tắt lắng nghe XMS. Mi Fitness phải hỗ trợ XMS và nhận diện ứng dụng. Nếu không tìm được thiết bị, kiểm tra trạng thái Mi Fitness và tên gói WristKit. Tránh xóa dữ liệu.
 
 Khi bật XMS, ứng dụng kiểm tra quyền DEVICE_MANAGER, ứng dụng đã cài và người gửi. Phản hồi gồm mức pin, sạc, nhiệt độ pin nếu có, loại mạng, dung lượng trống và tiết kiệm pin. WristKit từ 0.8.2 đã bỏ tỷ giá. Chỉ khi bản WristKit cũ yêu cầu tỷ giá qua cầu nối thủ công, Android mới gọi HTTPS cố định đến Frankfurter với VND và 8 mã ngoại tệ. Các trường pin, tên thiết bị, ZIP, AuthKey và nội dung học không gửi tới dịch vụ tỷ giá. Không nhận URL từ đồng hồ. Nếu có lỗi, WristKit có thể dùng bảng đã lưu.
@@ -33,20 +46,22 @@ Khi bật XMS, ứng dụng kiểm tra quyền DEVICE_MANAGER, ứng dụng đã
 
 **Kiểm tra trên điện thoại thật.** Chọn lịch 30 phút trong khung giờ hiện tại, thử gửi, bật lịch rồi vuốt ứng dụng khỏi đa nhiệm. Kiểm tra thông báo thường trực và lượt nhắc kế tiếp. Mở lại Nhắc N5 để xem kết quả lượt gửi gần nhất. XMS cần Mi Fitness hoạt động và ứng dụng có thể không được hỗ trợ trên một số firmware.
 
-## Nghiên cứu hành trình
+## Ghi hành trình
 
-[Khả năng định vị của S5, lưu ngoại tuyến, nguồn điện thoại và thời gian dừng](docs/hanh-trinh.md) · [Tải bản đồ mô phỏng rồi mở trong trình duyệt](docs/hanh-trinh.html). Phiên bản này chưa thu thập vị trí.
+Mở **Hành trình** và chạm ghim xanh để định vị một lần. Chọn **Bắt đầu ghi** nếu muốn lưu lộ trình, cấp vị trí chính xác khi dùng ứng dụng và bật thông báo. Dừng trong ứng dụng hoặc trên thông báo. Xem lại từng ngày và chạm điểm dừng để xem giờ đến, giờ rời đi và thời lượng ước tính. Dữ liệu hiện do điện thoại ghi. Chưa đồng bộ GNSS từ S5.
+
+[Hướng dẫn, cách tính, quyền riêng tư và giới hạn](docs/hanh-trinh.md). Khi xem bản đồ, Android tải nền từ OpenStreetMap. Máy chủ thấy địa chỉ IP và khu vực được xem. Lịch sử được mã hóa trên điện thoại.
 
 ## Cài trên điện thoại
 
 1. Chủ repo [thiết lập khóa ký APK một lần](docs/signing.md). GitHub Actions chỉ xuất APK khi đã đối chiếu thành công chứng chỉ ký cố định.
-2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.5.4-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
+2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.6.0-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
 3. Chọn **Cập nhật** trên cùng điện thoại và hồ sơ Android để giữ AuthKey. Nếu Android đòi gỡ ứng dụng, dừng lại và [kiểm tra chữ ký](docs/signing.md#chuyển-từ-apk-cũ). Gỡ hoặc xóa dữ liệu WristBridge sẽ làm mất khóa.
 4. Bật Bluetooth và cấp quyền **Thiết bị ở gần** trên Android 12 trở lên. Chọn đúng Watch S5 đã ghép đôi, đối chiếu phần cuối địa chỉ. Giữ nguyên Mi Fitness, Notify, dữ liệu và ghép đôi hiện tại.
 
 ## Kiểm tra Watch S5 từ ZIP
 
-1. Chọn đồng hồ đã ghép đôi, mở **Nhật ký Mi Fitness → Chọn ZIP** và chọn tệp ZIP gốc đã xuất. Không cần giải nén hay cấp quyền truy cập toàn bộ bộ nhớ.
+1. Chọn đồng hồ đã ghép đôi, mở **Thiết bị và kết nối → Nhật ký Mi Fitness → Chọn ZIP** và chọn tệp ZIP gốc đã xuất. Không cần giải nén hay cấp quyền truy cập toàn bộ bộ nhớ.
 2. Kiểm tra model, firmware và phiên bản Mi Fitness. Nếu chỉ còn hai byte cuối của địa chỉ, WristBridge yêu cầu xác nhận thiết bị. Nếu có nhiều thiết bị cùng đuôi, ứng dụng sẽ báo chưa thể xác định. Bản ghi trong ZIP phản ánh thời điểm ghi log.
 3. Để kiểm tra Bluetooth, tạm ngắt phiên đang dùng đồng hồ của Notify và Mi Fitness, giữ nguyên ghép đôi và dữ liệu. Việc chọn ZIP không tự mở kết nối.
 4. Nếu chưa có khóa và thông tin khớp, chọn **Kiểm tra SPP và L1**. Ứng dụng kiểm tra phiên bản SPP rồi thương lượng cấu hình L1 ngay trên cùng kênh RFCOMM tương thích. Khi nhận được cấu hình hợp lệ, ứng dụng chủ động đóng kênh. Bước này chưa xác thực và không gửi lệnh cài.
@@ -70,7 +85,7 @@ Khi chưa lưu AuthKey và chưa đối chiếu được ZIP, **Thử kết nố
 
 Nếu Nhật ký ghi **Chưa gửi Hello**, lỗi xảy ra khi mở Bluetooth Classic, trước khi dùng AuthKey. Một phiên đang mở ở ứng dụng khác có thể ảnh hưởng tới bước này. Chỉ riêng thông báo kênh đóng chưa xác định được nguyên nhân.
 
-1. Để kiểm tra trên Android 12 trở lên, chọn đúng đồng hồ và bấm **Cài đặt Mi Fitness** trong WristBridge. Nút này dừng lắng nghe XMS và mở thông tin ứng dụng trong Android. Chọn **Quyền → Thiết bị ở gần → Không cho phép** cho riêng **Mi Fitness**. Giữ quyền của WristBridge, giữ dữ liệu hai ứng dụng và ghép đôi. Trong thời gian này, đồng bộ và thông báo từ Mi Fitness có thể tạm ngưng.
+1. Để kiểm tra trên Android 12 trở lên, chọn đúng đồng hồ và bấm **Thiết bị và kết nối → Cài đặt Mi Fitness** trong WristBridge. Nút này dừng lắng nghe XMS và mở thông tin ứng dụng trong Android. Chọn **Quyền → Thiết bị ở gần → Không cho phép** cho riêng **Mi Fitness**. Giữ quyền của WristBridge, giữ dữ liệu hai ứng dụng và ghép đôi. Trong thời gian này, đồng bộ và thông báo từ Mi Fitness có thể tạm ngưng.
 2. Để Notify đóng trong lần thử này. Quay lại WristBridge, kiểm tra mục **Mi Fitness · Bluetooth**. Nếu kênh cũ chưa đóng, có thể tắt rồi bật Bluetooth một lần trên điện thoại khi không có phiên truyền. Thao tác này ngắt tạm thời cả tai nghe và các thiết bị Bluetooth khác.
 3. Chọn **Kết nối và đọc ứng dụng** để kiểm tra mà chưa gửi tệp. Khi kênh ổn định, chọn RPK và xác nhận gửi một lần.
 4. Ngắt kết nối trong WristBridge. Nếu đã tạm tắt quyền, vào lại **Cài đặt Mi Fitness → Quyền → Thiết bị ở gần → Cho phép**, rồi mở Mi Fitness để đồng bộ và dùng XMS.
@@ -115,7 +130,7 @@ Với phiên chỉ đọc bị ngắt khi chờ, WristBridge có thể kết n�
 
 ## Kiến trúc và giới hạn
 
-- `:app` dùng Jetpack Compose và một dịch vụ tiền cảnh để giữ socket khi mở trình chọn tệp hoặc xoay màn hình. Chỉ dùng thiết bị đã ghép đôi. APK dùng quyền Internet cho tỷ giá và ACCESS_NETWORK_STATE cho loại mạng. Không sửa dữ liệu của ứng dụng khác.
+- `:app` dùng Jetpack Compose và một dịch vụ tiền cảnh để giữ socket khi mở trình chọn tệp hoặc xoay màn hình. Chỉ dùng thiết bị đã ghép đôi. APK dùng quyền Internet cho OpenStreetMap, tỷ giá trên phiên bản WristKit cũ và ACCESS_NETWORK_STATE cho loại mạng. Không sửa dữ liệu của ứng dụng khác.
 - AuthKey của từng thiết bị được mã hóa AES-256-GCM bằng khóa trong Android Keystore, lưu riêng tại `noBackupFilesDir`. **Xóa** chỉ tác động đến khóa của đồng hồ đang chọn trong WristBridge. Thao tác này không thể hoàn tác. Không đưa khóa vào báo cáo hoặc GitHub.
 - `:protocol:xiaomi` xử lý SPP v2/v3, CRC-16/ARC, trao đổi nonce và HMAC, xác nhận AES-CCM và lệnh protobuf dùng AES-CTR theo giao thức Xiaomi. AuthKey không được gửi trực tiếp. Kênh RFCOMM tương thích không yêu cầu xác thực ở tầng Bluetooth và dữ liệu RPK trên kênh MASS không được mã hóa ở tầng ứng dụng.
 - Tệp được sao vào bộ nhớ đệm riêng, dọn khi nhập tệp mới. Giới hạn 32 MiB cho RPK, 96 MiB khi giải nén, 4.096 mục và 256 KiB cho `manifest.json` ở thư mục gốc. Kiểm tra đường dẫn, kích thước, CRC, `package`, `versionCode` và đối chiếu lại SHA-256 trước khi gửi. Không xác minh danh tính nhà phát hành hay sửa chữ ký RPK.
