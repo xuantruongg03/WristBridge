@@ -152,7 +152,7 @@ internal class PairedConnection(
                     val current = existing ?: establish(id).also { link = it }
                     checkTarget()
                     val found = try {
-                        withTimeout(18000) { current.channel.blocking { current.session.hasMochi() } }
+                        withTimeout(18000) { current.channel.blocking { current.session.hasMochi(file) } }
                     } catch (e: IOException) {
                         if (!e.connectionLost()) throw e
                         current.close()
@@ -161,11 +161,11 @@ internal class PairedConnection(
                     }
                     checkTarget()
                     if (found) {
-                        log("Đã xác nhận Mochi mới xuất hiện trong danh sách mặt đồng hồ")
+                        log("Đã xác nhận Mochi ${file.versionName} mới xuất hiện trong danh sách mặt đồng hồ")
                         state.update { it.copy(installed = true, verificationRound = 0, session = null) }
                         return@withTimeout
                     }
-                    detail = "Chưa thấy Mochi trong danh sách mặt đồng hồ."
+                    detail = "Chưa thấy Mochi ${file.versionName} trong danh sách mặt đồng hồ."
                     continue
                 }
                 val refreshed = if (existing == null) null else try {

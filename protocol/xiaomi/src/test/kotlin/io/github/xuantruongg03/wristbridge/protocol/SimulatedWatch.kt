@@ -20,6 +20,8 @@ class SimulatedWatch : OutputStream() {
     var badProof = false
     var massIdMismatch = false
     var face = false
+    var expectedFace = "562081726"
+    var previousFace: String? = null
     var faceAlreadyInstalled = false
     var faceWrongId = false
     var faceOldStatus = false
@@ -118,7 +120,7 @@ class SimulatedWatch : OutputStream() {
             sentVerdict = index == count
             if (sentVerdict && face) respond(command(4, 5) {
                 nested(7) {
-                    text(1, if (faceWrongId) "different" else "562081726")
+                    text(1, if (faceWrongId) previousFace ?: "different" else expectedFace)
                     number(2, resultCode.toLong())
                 }
             }, true) else if (sentVerdict) respond(command(20, 2) {
@@ -173,12 +175,13 @@ class SimulatedWatch : OutputStream() {
             4 to 0 -> respond(command(4, 0) {
                 nested(1) {
                     nested(1) { text(1, "factory"); number(3, 1) }
-                    if (faceAlreadyInstalled) nested(1) { text(1, "562081726") }
+                    previousFace?.let { previous -> nested(1) { text(1, previous) } }
+                    if (faceAlreadyInstalled) nested(1) { text(1, expectedFace) }
                 }
             }, true)
             4 to 4 -> {
                 val info = p.nested(6).nested(6)
-                check(face && info.text(1) == "562081726" && info.int(2) > 0 && info.int(3) == 65536)
+                check(face && info.text(1) == expectedFace && info.int(2) > 0 && info.int(3) == 65536)
                 installCount++
                 respond(command(4, 4) {
                     if (faceOldStatus) number(5, reject.toLong())

@@ -207,7 +207,8 @@ private fun WatchScreen(
             if (!state.busy && (state.issue != null || state.completed)) item { Result(state) }
             if (state.installed) {
                 item { InfoCard("Cài đặt thành công", if (state.rpk?.isFace == true)
-                    "Nhấn giữ mặt đồng hồ chính trên S5 và chọn Mochi nếu mặt chưa đổi."
+                    if (state.rpk?.versionName == "1.2") "Nhấn giữ mặt chính, chọn Mochi 1.2 rồi tắt và bật màn hình để gấu thức dậy."
+                    else "Nhấn giữ mặt đồng hồ chính trên S5 và chọn Mochi nếu mặt chưa đổi."
                 else "Đã xác nhận ${state.rpk?.name.orEmpty()} trên đồng hồ.") }
             }
             if (device != null && (state.ready || !state.busy)) {

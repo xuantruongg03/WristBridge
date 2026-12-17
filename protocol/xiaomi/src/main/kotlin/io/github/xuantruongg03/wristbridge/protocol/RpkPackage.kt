@@ -22,8 +22,9 @@ class RpkPackage internal constructor(
     val size: Int,
     val sha256: String,
     internal val md5: ByteArray,
-    val isFace: Boolean = false
+    internal val dial: Mochi? = null
 ) : Closeable {
+    val isFace: Boolean get() = dial != null
     override fun close() { file.delete() }
 
     internal fun checkSnapshot() {
@@ -69,9 +70,9 @@ class RpkPackage internal constructor(
                 }
                 if (face) {
                     val digest = hex(sha.digest())
-                    val revision = Mochi.revision(digest)
-                    return RpkPackage(target,Mochi.id,"Mochi · S5 46 mm",65536L,revision,size,
-                        digest,md5.digest(),isFace = true)
+                    val dial = Mochi.verified(digest)
+                    return RpkPackage(target,dial.id,"Mochi · S5 46 mm",65536L,dial.revision,size,
+                        digest,md5.digest(),dial = dial)
                 }
                 val fields = manifest(target)
                 val id = fields["package"].orEmpty()

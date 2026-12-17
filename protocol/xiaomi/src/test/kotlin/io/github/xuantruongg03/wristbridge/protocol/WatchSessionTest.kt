@@ -267,12 +267,12 @@ class WatchSessionTest {
         assertThrows(WatchFailure::class.java) { Fields(byteArrayOf(8, 0, 8, 0)).int(1) }
     }
 
-    private fun faceTransfer(peer: SimulatedWatch) {
+    private fun faceTransfer(peer: SimulatedWatch, dial: Mochi = Mochi.ORIGINAL) {
         val bytes = ByteArray(1200) { it.toByte() }
         val file = dir.newFile().apply { writeBytes(bytes) }
         val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         val md5 = MessageDigest.getInstance("MD5").digest(bytes)
-        val face = RpkPackage(file, "562081726", "Mochi", 65536, "1", bytes.size, hash, md5, true)
+        val face = RpkPackage(file, dial.id, "Mochi", 65536, dial.revision, bytes.size, hash, md5, dial)
         peer.face = true
         runPeer(peer) { session ->
             session.listApps()
@@ -310,26 +310,52 @@ class WatchSessionTest {
     }
     @Test fun faceMetadataRejectsUnconfirmedOrConflictingResponses() {
         fun fields(write: Encoder.() -> Unit) = Fields(encode(write))
-        for (reply in listOf(fields {}, fields { number(5,0); nested(9) { text(1,Mochi.id); number(2,0) } },
+        for (reply in listOf(fields {}, fields { number(5,0); nested(9) { text(1,Mochi.ORIGINAL.id); number(2,0) } },
             fields { nested(9) { text(1,"other"); number(2,0) } },
-            fields { nested(9) { text(1,Mochi.id); number(2,0); number(3,1) } })) {
-            assertThrows(WatchFailure::class.java) { Mochi.prepare(reply) }
+            fields { nested(9) { text(1,Mochi.ORIGINAL.id); number(2,0); number(3,1) } })) {
+            assertThrows(WatchFailure::class.java) { Mochi.ORIGINAL.prepare(reply) }
         }
-        assertThrows(WatchFailure::class.java) { Mochi.inList(fields { nested(1) {} }) }
-        assertThrows(WatchFailure::class.java) { Mochi.confirm(fields { text(1,Mochi.id) }) }
-        assertFalse(Mochi.inList(fields { nested(1) { nested(1) { text(1,"other") } } }))
+        assertThrows(WatchFailure::class.java) { Mochi.ORIGINAL.inList(fields { nested(1) {} }) }
+        assertThrows(WatchFailure::class.java) { Mochi.ORIGINAL.confirm(fields { text(1,Mochi.ORIGINAL.id) }) }
+        assertFalse(Mochi.ORIGINAL.inList(fields { nested(1) { nested(1) { text(1,"other") } } }))
+    }
+
+    @Test(timeout = 12000) fun newFaceCanCoexistAndRequiresItsOwnVerdict() {
+        fun watch() = SimulatedWatch().apply {
+            previousFace = "562081726"
+            expectedFace = "562081727"
+            resultCode = 2
+        }
+        faceTransfer(watch(), Mochi.LIVELY)
+        val duplicate = watch().apply { faceAlreadyInstalled = true }
+        assertThrows(WatchFailure::class.java) { faceTransfer(duplicate, Mochi.LIVELY) }
+        assertEquals(0, duplicate.payload.size())
+        assertThrows(WatchFailure::class.java) {
+            faceTransfer(watch().apply { faceWrongId = true }, Mochi.LIVELY)
+        }
+        val peer = watch()
+        runPeer(peer) { session ->
+            session.listApps()
+            fun request(dial: Mochi) = RpkPackage(dir.newFile(), dial.id, "Mochi", 65536,
+                dial.revision, 0, "", ByteArray(16), dial)
+            assertFalse(session.hasMochi(request(Mochi.LIVELY)))
+            assertTrue(session.hasMochi(request(Mochi.CUB)))
+        }
     }
 
     @Test fun pinsEachMochiRevisionAndRejectsNearMatches() {
         val old = "4294e6fc1d5676e7624583729c0a9e80a0892fff70238f6b0853128336bfa830"
         val cub = "20ce4c75907a829460e7d9940d0b04576c96df0714e297ab654bda7dd2023ca3"
-        assertEquals("1.0", Mochi.revision(old))
-        assertEquals("1.1", Mochi.revision(cub))
-        for (hash in listOf(old, cub)) {
+        assertEquals("1.0", Mochi.verified(old).revision)
+        assertEquals("1.1", Mochi.verified(cub).revision)
+        val lively = "767b49473930561d078285bc325b4590979712868135cd908bb9349991db1b27"
+        assertEquals("1.2", Mochi.verified(lively).revision)
+        assertEquals("562081727", Mochi.verified(lively).id)
+        for (hash in listOf(old, cub, lively)) {
             assertEquals(64, hash.length)
             val different = (if (hash[0] == '0') "1" else "0") + hash.drop(1)
-            assertThrows(WatchFailure::class.java) { Mochi.revision(different) }
-            assertThrows(WatchFailure::class.java) { Mochi.revision(hash.dropLast(1)) }
+            assertThrows(WatchFailure::class.java) { Mochi.verified(different) }
+            assertThrows(WatchFailure::class.java) { Mochi.verified(hash.dropLast(1)) }
         }
     }
 }

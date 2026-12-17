@@ -28,7 +28,7 @@ interface WatchSession : Closeable {
     val config: L1Probe.Config
     fun authenticate(secret: ByteArray)
     fun listApps(): List<WatchApp>
-    fun hasMochi(): Boolean = throw WatchFailure("Phiên này chưa hỗ trợ mặt đồng hồ.")
+    fun hasMochi(file: RpkPackage): Boolean = throw WatchFailure("Phiên này chưa hỗ trợ mặt đồng hồ.")
     fun idle()
     fun install(rpk: RpkPackage, step: (InstallStep) -> Unit, progress: (TransferProgress) -> Unit)
 
@@ -88,9 +88,9 @@ private class SppSession(private val link: SppTransport, override val config: L1
         }.sortedBy { it.label.lowercase() }.also { listed = true }
     }
 
-    override fun hasMochi(): Boolean {
+    override fun hasMochi(file: RpkPackage): Boolean {
         check(active && listed)
-        return Mochi.inList(link.request(4, 0, command(4, 0)))
+        return checkNotNull(file.dial).inList(link.request(4, 0, command(4, 0)))
     }
 
     override fun idle() {
@@ -106,9 +106,10 @@ private class SppSession(private val link: SppTransport, override val config: L1
         check(active && listed)
         step(InstallStep.PREPARE)
         rpk.checkSnapshot()
-        val suggested = if (rpk.isFace) {
-            verify(!hasMochi(), "Mochi đã có trên S5. Giữ nguyên mặt hiện tại.")
-            Mochi.prepare(link.request(4, 4, Mochi.request(rpk.size)))
+        val dial = rpk.dial
+        val suggested = if (dial != null) {
+            verify(!hasMochi(rpk), "Mã mặt ${dial.id} đã có trên S5. Giữ nguyên mặt hiện tại.")
+            dial.prepare(link.request(4, 4, dial.request(rpk.size)))
         } else prepareApp(rpk)
 
         transferFile(rpk, suggested, step, progress)
@@ -148,7 +149,7 @@ private class SppSession(private val link: SppTransport, override val config: L1
             step(InstallStep.TRANSFER)
             link.transfer(slices, progress) { step(InstallStep.RESULT) }
         }
-        if (rpk.isFace) return Mochi.confirm(result)
+        if (rpk.dial != null) return rpk.dial.confirm(result)
         val code = result.int(1)
         if (code != 0) throw WatchFailure(when (code) {
             1 -> "Đồng hồ báo cài đặt thất bại."
