@@ -221,12 +221,15 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
                 val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
                     if (it.moveToFirst()) it.getString(0) else null
                 }
-                if (name != null && !name.endsWith(".rpk", ignoreCase = true)) {
-                    throw WatchFailure("Vui lòng chọn một tệp có đuôi .rpk.")
+                val face = name?.endsWith(".face", ignoreCase = true) == true
+                if (name != null && !face && !name.endsWith(".rpk", ignoreCase = true)) {
+                    throw WatchFailure("Chọn ứng dụng .rpk hoặc mặt Mochi-S5.face.")
                 }
                 val dir = File(host.cacheDir, "rpk").apply { mkdirs() }
                 dir.listFiles()?.filter { it.name.startsWith("rpk-") }?.forEach { it.delete() }
-                checkNotNull(resolver.openInputStream(uri)).use { RpkPackage.stage(it, dir) }
+                checkNotNull(resolver.openInputStream(uri)).use {
+                    if (face) RpkPackage.stageMochi(it, dir) else RpkPackage.stage(it, dir)
+                }
             }
             val error = result.exceptionOrNull()?.let {
                 (it as? WatchFailure)?.reason ?: "Không đọc được tệp đã chọn. Hãy chọn lại từ bộ nhớ máy."

@@ -46,7 +46,7 @@ internal fun FitnessBluetoothCard(access: MiFitnessAccess, locked: Boolean, stop
         Text("Mi Fitness · Bluetooth", fontWeight = FontWeight.Bold)
         Text(access.label, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
         val hint = when (access) {
-            MiFitnessAccess.ALLOWED -> "Nếu khó kết nối, tạm chọn Quyền → Thiết bị ở gần → Không cho phép trong Mi Fitness. Quay lại đây để gửi RPK. Cấp lại quyền sau khi ngắt kết nối."
+            MiFitnessAccess.ALLOWED -> "Nếu khó kết nối, tạm chọn Quyền → Thiết bị ở gần → Không cho phép trong Mi Fitness. Quay lại đây để gửi tệp. Cấp lại quyền sau khi ngắt kết nối."
             MiFitnessAccess.DENIED -> "Có thể thử kết nối S5. Sau khi gửi, ngắt kết nối rồi cho phép lại Thiết bị ở gần và mở Mi Fitness để đồng bộ."
             MiFitnessAccess.STOPPED -> "Thử kết nối trước khi mở lại Mi Fitness. Nếu kênh vẫn bận, tạm tắt quyền Thiết bị ở gần của Mi Fitness trên Android 12 trở lên."
             MiFitnessAccess.DISABLED -> "Mở cài đặt để bật lại Mi Fitness khi bạn muốn đồng bộ."
@@ -81,11 +81,15 @@ private fun FileDetails(file: RpkPackage) {
 internal fun RpkCard(state: ProbeState, pick: () -> Unit) {
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Gói ứng dụng", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+            Text(when (state.rpk?.isFace) {
+                true -> "Mặt hệ thống"
+                false -> "Gói ứng dụng"
+                null -> "Ứng dụng và mặt số"
+            }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f))
             if (!state.ready || state.rpkAction != null) {
                 FilledTonalButton(onClick = pick, enabled = !state.importing && !state.keyBusy && !state.checkingZip) {
-                    Text(if (state.rpk == null) "Chọn RPK" else "Đổi tệp")
+                    Text(if (state.rpk == null) "Chọn tệp" else "Đổi tệp")
                 }
             }
         }
@@ -96,14 +100,14 @@ internal fun RpkCard(state: ProbeState, pick: () -> Unit) {
             }
             state.fileError != null -> Text(state.fileError, color = MaterialTheme.colorScheme.error)
             state.rpk != null -> FileDetails(state.rpk)
-            else -> Text("Chọn tệp .rpk từ điện thoại để xem thông tin trước khi cài.",
+            else -> Text("Chọn ứng dụng .rpk hoặc mặt gấu trúc Mochi-S5.face cho S5 46 mm.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable
-internal fun SendRpkButton(action: RpkAction, onClick: () -> Unit) {
+internal fun SendRpkButton(action: RpkAction, face: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val enabled = action.canConfirm
     val icon = when (action) {
@@ -117,7 +121,7 @@ internal fun SendRpkButton(action: RpkAction, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Icon(icon, null, Modifier.size(17.dp), tint = colors.primary)
-        Text(action.hint, style = MaterialTheme.typography.bodyMedium,
+        Text(if (face) action.hint.replace("RPK", "mặt đồng hồ") else action.hint, style = MaterialTheme.typography.bodyMedium,
             color = if (enabled) colors.primary else colors.onSurfaceVariant)
     }
     Button(
@@ -131,7 +135,7 @@ internal fun SendRpkButton(action: RpkAction, onClick: () -> Unit) {
     ) {
         Icon(Icons.AutoMirrored.Filled.Send, null, Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
-        Text("Gửi và cài RPK", fontWeight = FontWeight.Bold)
+        Text(if (face) "Cài mặt đồng hồ Mochi" else "Gửi và cài RPK", fontWeight = FontWeight.Bold)
     }
 }
 
@@ -142,6 +146,7 @@ internal fun ConfirmInstall(file: RpkPackage, device: PairedDevice, update: Bool
     AlertDialog(
         onDismissRequest = dismiss,
         title = { Text(when {
+            file.isFace -> "Cài mặt hệ thống Mochi?"
             connectFirst -> "Kết nối và cài RPK?"
             update -> "Cập nhật ứng dụng?"
             else -> "Cài lên đồng hồ?"
@@ -151,7 +156,10 @@ internal fun ConfirmInstall(file: RpkPackage, device: PairedDevice, update: Bool
                 FileDetails(file)
                 HorizontalDivider()
                 Text("Thiết bị · ${device.name} (…${device.id.takeLast(5)})")
-                if (connectFirst) {
+                if (file.isFace) {
+                    Text("Bản thử cho Watch S5 46 mm Global, 480 × 480. Xác nhận đúng mẫu trước khi cài. Đồng hồ có thể chuyển sang Mochi sau khi nhận tệp.")
+                    Text("Đã đối chiếu mã băm. WristBridge sẽ kiểm tra danh sách mặt và chỉ truyền nếu S5 đồng ý. Không xóa mặt cũ.")
+                } else if (connectFirst) {
                     if (match == FitnessMatch.PARTIAL || !device.suggested) {
                         Text("Hãy kiểm tra đúng đồng hồ. Tên hoặc địa chỉ chỉ khớp một phần.",
                             color = MaterialTheme.colorScheme.error)
@@ -161,7 +169,7 @@ internal fun ConfirmInstall(file: RpkPackage, device: PairedDevice, update: Bool
                 Text("SHA-256 · ${file.sha256}", style = MaterialTheme.typography.bodySmall)
                 Text("Nếu mất kết nối trước phần cuối, ứng dụng có thể tự kết nối lại tối đa 2 lần để gửi tiếp. Bạn có thể dừng bất cứ lúc nào.",
                     style = MaterialTheme.typography.bodySmall)
-                Text("Chỉ cài tệp từ nguồn bạn tin cậy. Đồng hồ sẽ kiểm tra gói. Kênh truyền tệp Xiaomi không mã hóa nội dung RPK ở tầng ứng dụng.")
+                Text("Chỉ cài tệp từ nguồn bạn tin cậy. Kênh truyền tệp Xiaomi không mã hóa nội dung tệp ở tầng ứng dụng.")
             }
         },
         confirmButton = { Button(onClick = confirm) { Text(when {

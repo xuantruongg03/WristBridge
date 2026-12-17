@@ -1,0 +1,46 @@
+package io.github.xuantruongg03.wristbridge.protocol
+
+/** Xiaomi WearPacket WATCH_FACE (4). Never overwrite, remove or activate a different dial. */
+internal object Mochi {
+    const val id = "562081726"
+    const val sha256 = "4294e6fc1d5676e7624583729c0a9e80a0892fff70238f6b0853128336bfa830"
+
+    fun request(size: Int) = command(4, 4) {
+        nested(6) {
+            text(1, id)
+            number(2, size.toLong())
+            number(3, 65536)
+        }
+    }
+
+    fun inList(body: Fields): Boolean {
+        val items = body.nested(1).list(1)
+        verify(items.size in 1..512, "Không xác nhận được danh sách mặt đồng hồ.")
+        val ids = items.map { it.text(1) }
+        verify(ids.all { it.isNotBlank() } && ids.distinct().size == ids.size,
+            "S5 trả về danh sách mặt không hợp lệ.")
+        return id in ids
+    }
+
+    fun prepare(body: Fields): Int? {
+        verify(body.has(9) xor body.has(5), "Chưa có xác nhận sẵn sàng cài mặt đồng hồ.")
+        if (body.has(5)) {
+            ready(body.int(5))
+            return null
+        }
+        val reply = body.nested(9)
+        verify(reply.text(1) == id, "S5 trả lời cho mặt đồng hồ khác.")
+        ready(reply.int(2))
+        verify((reply.optional(3) ?: 0) == 0, "S5 yêu cầu nén chưa hỗ trợ.")
+        return reply.optional(4)
+    }
+
+    fun confirm(result: Fields) {
+        verify(result.text(1) == id, "Kết quả không khớp với mặt Mochi.")
+        when (val code = result.int(2)) {
+            2, 3 -> return
+            0 -> throw WatchFailure("S5 không xác minh được tệp mặt đồng hồ.")
+            else -> throw WatchFailure("S5 từ chối cài mặt đồng hồ · mã $code.")
+        }
+    }
+}

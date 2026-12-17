@@ -266,4 +266,57 @@ class WatchSessionTest {
         assertThrows(WatchFailure::class.java) { Fields(byteArrayOf()).int(1) }
         assertThrows(WatchFailure::class.java) { Fields(byteArrayOf(8, 0, 8, 0)).int(1) }
     }
+
+    private fun faceTransfer(peer: SimulatedWatch) {
+        val bytes = ByteArray(1200) { it.toByte() }
+        val file = dir.newFile().apply { writeBytes(bytes) }
+        val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        val md5 = MessageDigest.getInstance("MD5").digest(bytes)
+        val face = RpkPackage(file, "562081726", "Mochi", 65536, "1", bytes.size, hash, md5, true)
+        peer.face = true
+        runPeer(peer) { session ->
+            session.listApps()
+            session.install(face, {}, {})
+        }
+        val sent = peer.payload.toByteArray()
+        assertEquals(16, sent[1].toInt())
+        assertArrayEquals(bytes,sent.copyOfRange(22,sent.size-4))
+        assertEquals(listOf(4 to 0, 4 to 4, 22 to 0),peer.commands.takeLast(3))
+    }
+
+    @Test(timeout = 12000) fun faceRequiresSeparateListPrepareMassAndMatchingReport() {
+        faceTransfer(SimulatedWatch().apply { resultCode = 2; earlyResult = true })
+        faceTransfer(SimulatedWatch().apply { resultCode = 3; faceOldStatus = true })
+        for (peer in listOf(SimulatedWatch().apply { resultCode = 2; faceWrongId = true },
+                SimulatedWatch().apply { resultCode = 0 }, SimulatedWatch().apply { resultCode = 1 })) {
+            assertThrows(WatchFailure::class.java) { faceTransfer(peer) }
+        }
+    }
+
+    @Test(timeout = 12000) fun noWatchFaceBytesOnDuplicateOrRefusal() {
+        for (peer in listOf(SimulatedWatch().apply { faceAlreadyInstalled = true },
+                SimulatedWatch().apply { reject = 3 },SimulatedWatch().apply { reject = 6; faceOldStatus = true })) {
+            assertThrows(WatchFailure::class.java) { faceTransfer(peer) }
+            assertEquals(0,peer.payload.size())
+            assertFalse(peer.commands.any { it == 4 to 2 || it == 22 to 0 })
+        }
+    }
+
+    @Test fun faceGateRejectsRenamedApplicationOrForgedHeader() {
+        for (data in listOf(zip(),byteArrayOf(0x5a,0xa5.toByte(),0x34,0x12)+ByteArray(8192))) {
+            assertThrows(WatchFailure::class.java) { RpkPackage.stageMochi(data.inputStream(),dir.root) }
+        }
+        assertEquals(0,dir.root.listFiles()!!.size)
+    }
+    @Test fun faceMetadataRejectsUnconfirmedOrConflictingResponses() {
+        fun fields(write: Encoder.() -> Unit) = Fields(encode(write))
+        for (reply in listOf(fields {}, fields { number(5,0); nested(9) { text(1,Mochi.id); number(2,0) } },
+            fields { nested(9) { text(1,"other"); number(2,0) } },
+            fields { nested(9) { text(1,Mochi.id); number(2,0); number(3,1) } })) {
+            assertThrows(WatchFailure::class.java) { Mochi.prepare(reply) }
+        }
+        assertThrows(WatchFailure::class.java) { Mochi.inList(fields { nested(1) {} }) }
+        assertThrows(WatchFailure::class.java) { Mochi.confirm(fields { text(1,Mochi.id) }) }
+        assertFalse(Mochi.inList(fields { nested(1) { nested(1) { text(1,"other") } } }))
+    }
 }

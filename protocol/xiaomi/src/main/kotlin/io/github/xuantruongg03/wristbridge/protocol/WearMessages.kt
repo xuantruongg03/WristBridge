@@ -97,7 +97,7 @@ internal fun ready(status: Int) {
         4 -> "Pin đồng hồ quá thấp"
         5 -> "Đồng hồ từ chối hạ phiên bản"
         6 -> "Đồng hồ không hỗ trợ thao tác này"
-        7 -> "Đã đạt giới hạn số ứng dụng"
+        7 -> "Đã đạt giới hạn số mục có thể cài"
         8 -> "Đồng hồ báo lỗi mạng"
         else -> "Đồng hồ từ chối yêu cầu"
     }

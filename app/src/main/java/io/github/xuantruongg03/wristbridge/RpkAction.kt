@@ -4,12 +4,13 @@ import io.github.xuantruongg03.wristbridge.protocol.RpkPackage
 
 /** The same decision controls the pinned action, confirmation and the service hand-off. */
 internal enum class RpkAction(val hint: String) {
-    READING("Đang kiểm tra tệp RPK…"),
-    INVALID("Tệp chưa hợp lệ. Hãy chọn lại RPK."),
+    READING("Đang kiểm tra tệp…"),
+    INVALID("Tệp chưa hợp lệ. Hãy chọn tệp khác."),
     PERMISSION("Cần quyền Thiết bị ở gần để kết nối."),
     BLUETOOTH_OFF("Hãy bật Bluetooth để kết nối."),
     UNAVAILABLE("Chưa truy cập được Bluetooth."),
     SELECT("Chọn đồng hồ đã ghép đôi để gửi RPK."),
+    FACE_DEVICE("Mochi chỉ dành cho Xiaomi Watch S5 46 mm."),
     CHECKING_ZIP("Đang đối chiếu nhật ký Mi Fitness…"),
     CHECKING_KEY("Đang kiểm tra AuthKey trên máy…"),
     NO_KEY("Chưa có AuthKey đã lưu. ZIP không cấp khóa."),
@@ -47,6 +48,7 @@ internal val ProbeState.rpkAction: RpkAction?
         devices?.access == Access.DISABLED -> RpkAction.BLUETOOTH_OFF
         devices?.access != Access.READY -> RpkAction.UNAVAILABLE
         selected == null -> RpkAction.SELECT
+        rpk.isFace && selected?.suggested != true -> RpkAction.FACE_DEVICE
         checkingZip -> RpkAction.CHECKING_ZIP
         keyBusy || keyStatus == KeyStatus.CHECKING -> RpkAction.CHECKING_KEY
         busy && session == null -> RpkAction.PROBING
@@ -68,7 +70,7 @@ internal val ProbeState.rpkAction: RpkAction?
 /** A confirmation belongs to one file and watch for the lifetime of one service run. */
 internal class InstallRequest(private val file: RpkPackage, private val deviceId: String) {
     fun matches(state: ProbeState) = state.rpk === file && state.selected?.id == deviceId &&
-        state.keyStatus == KeyStatus.READY && !state.installed && !state.importing &&
+        (!file.isFace || state.selected?.suggested == true) && state.keyStatus == KeyStatus.READY && !state.installed && !state.importing &&
         !state.keyBusy && !state.checkingZip && state.fileError == null && state.devices?.access == Access.READY
 
     fun canStart(state: ProbeState) = matches(state) && !state.locked && state.session == null &&

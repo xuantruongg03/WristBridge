@@ -13,7 +13,7 @@ import java.util.zip.CRC32
 import java.util.zip.ZipFile
 
 /** A private snapshot avoids rereading a changed document after user confirmation. */
-class RpkPackage private constructor(
+class RpkPackage internal constructor(
     internal val file: File,
     val packageName: String,
     val name: String,
@@ -21,7 +21,8 @@ class RpkPackage private constructor(
     val versionName: String,
     val size: Int,
     val sha256: String,
-    internal val md5: ByteArray
+    internal val md5: ByteArray,
+    val isFace: Boolean = false
 ) : Closeable {
     override fun close() { file.delete() }
 
@@ -36,7 +37,7 @@ class RpkPackage private constructor(
             }
         }
         verify(file.length() == size.toLong() && hex(digest.digest()) == sha256,
-            "Tệp đã thay đổi sau khi kiểm tra. Hãy chọn lại RPK.")
+            "Tệp đã thay đổi sau khi kiểm tra. Hãy chọn lại tệp.")
     }
 
     companion object {
@@ -44,7 +45,10 @@ class RpkPackage private constructor(
         private const val MANIFEST_LIMIT = 256 * 1024
         private fun hex(data: ByteArray) = data.joinToString("") { "%02x".format(it) }
 
-        fun stage(input: InputStream, directory: File): RpkPackage {
+        // Explicit entry points prevent an invalid application from falling through to the dial installer.
+        fun stage(input: InputStream, directory: File) = read(input,directory,false)
+        fun stageMochi(input: InputStream, directory: File) = read(input,directory,true)
+        private fun read(input: InputStream, directory: File, face: Boolean): RpkPackage {
             val target = File.createTempFile("rpk-", ".tmp", directory)
             try {
                 val sha = MessageDigest.getInstance("SHA-256")
@@ -55,12 +59,19 @@ class RpkPackage private constructor(
                     while (true) {
                         val n = input.read(buffer)
                         if (n < 0) break
-                        verify(n > 0 && size + n <= LIMIT, "Chỉ hỗ trợ RPK tối đa 32 MiB.")
+                        val limit = if (face) 4 * 1024 * 1024 else LIMIT
+                        verify(n > 0 && size + n <= limit, "Tệp quá lớn hoặc bị gián đoạn khi đọc.")
                         size += n
                         output.write(buffer, 0, n)
                         sha.update(buffer, 0, n)
                         md5.update(buffer, 0, n)
                     }
+                }
+                if (face) {
+                    val digest = hex(sha.digest())
+                    verify(digest == Mochi.sha256, "Chỉ nhận đúng Mochi-S5.face đã kiểm tra cho Watch S5 46 mm.")
+                    return RpkPackage(target,Mochi.id,"Mochi · S5 46 mm",65536L,"1.0",size,
+                        digest,md5.digest(),isFace = true)
                 }
                 val fields = manifest(target)
                 val id = fields["package"].orEmpty()
@@ -73,6 +84,7 @@ class RpkPackage private constructor(
             } catch (e: Exception) {
                 target.delete()
                 if (e is WatchFailure) throw e
+                if (face) throw WatchFailure("Không thể đọc tệp mặt đồng hồ.")
                 throw WatchFailure("Không đọc được RPK. Kiểm tra cấu trúc ZIP và manifest.json.")
             }
         }

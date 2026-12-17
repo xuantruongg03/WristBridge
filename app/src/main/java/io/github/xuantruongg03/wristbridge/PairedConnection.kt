@@ -32,7 +32,7 @@ enum class SessionStage(val title: String) {
     LINK("Thiết lập phiên L1"), AUTH("Xác thực đồng hồ"),
     LISTING("Đọc ứng dụng"), READY("Đã kết nối"),
     PREPARE("Kiểm tra yêu cầu cài đặt"), MASS("Thỏa thuận truyền tệp"),
-    TRANSFER("Đang truyền RPK"), RESULT("Chờ kết quả cài đặt")
+    TRANSFER("Đang truyền tệp"), RESULT("Chờ kết quả cài đặt")
 }
 
 /** The service is the sole owner of the socket, including while the picker is in front. */
@@ -49,7 +49,8 @@ internal class PairedConnection(
     private val start = System.nanoTime()
     private fun now() = (System.nanoTime() - start) / 1_000_000
     private fun log(text: String) {
-        val line = "+${now()} ms  $text"
+        val note = if (state.value.rpk?.isFace == true) text.replace("RPK", "mặt đồng hồ") else text
+        val line = "+${now()} ms  $note"
         state.update { it.copy(history = (it.history + line).takeLast(160)) }
     }
 
@@ -143,10 +144,30 @@ internal class PairedConnection(
             for ((index, seconds) in listOf(5, 6, 10).withIndex()) {
                 val round = index + 1
                 state.update { it.copy(verificationRound = round, session = SessionStage.RESULT) }
-                log("Đối chiếu ứng dụng · Lần $round/3 sau $seconds giây")
+                log("Đối chiếu ${if (file.isFace) "mặt đồng hồ" else "ứng dụng"} · Lần $round/3 sau $seconds giây")
                 val existing = waitToRead(link, seconds * 1000L)
                 currentCoroutineContext().ensureActive()
                 checkTarget()
+                if (file.isFace) {
+                    val current = existing ?: establish(id).also { link = it }
+                    checkTarget()
+                    val found = try {
+                        withTimeout(18000) { current.channel.blocking { current.session.hasMochi() } }
+                    } catch (e: IOException) {
+                        if (!e.connectionLost()) throw e
+                        current.close()
+                        link = null
+                        false
+                    }
+                    checkTarget()
+                    if (found) {
+                        log("Đã xác nhận Mochi mới xuất hiện trong danh sách mặt đồng hồ")
+                        state.update { it.copy(installed = true, verificationRound = 0, session = null) }
+                        return@withTimeout
+                    }
+                    detail = "Chưa thấy Mochi trong danh sách mặt đồng hồ."
+                    continue
+                }
                 val refreshed = if (existing == null) null else try {
                     stage(SessionStage.LISTING)
                     withTimeout(33000) { existing.channel.blocking { existing.session.listApps() } }
@@ -286,7 +307,7 @@ internal class PairedConnection(
             if (state.value.verificationRound > 0) {
                 message = listOfNotNull(message, "Kiểm tra trên đồng hồ trước khi gửi lại.").joinToString(" ")
             } else if (state.value.session == SessionStage.PREPARE || state.value.session == SessionStage.MASS) {
-                message = listOfNotNull(message, "Chưa gửi dữ liệu RPK.").joinToString(" ")
+                message = listOfNotNull(message, "Chưa gửi dữ liệu tệp.").joinToString(" ")
             } else if (state.value.session in installing) {
                 state.value.transfer?.let { log(summary(it)) }
                 message = listOfNotNull(message, "Chưa xác nhận cài đặt. Kiểm tra trên đồng hồ trước khi thử lại.").joinToString(" ")
@@ -447,7 +468,7 @@ internal class PairedConnection(
                     initial = null
                     currentCoroutineContext().ensureActive()
                     val request = confirmed
-                    if (request != null && previousVersions != null) {
+                    if (request != null && previousVersions != null && state.value.rpk?.isFace == false) {
                         val pkg = checkNotNull(state.value.rpk).packageName
                         val versions = apps.filter { it.packageName == pkg }.map { it.versionCode }.sorted()
                         if (versions != previousVersions) {
@@ -482,13 +503,23 @@ internal class PairedConnection(
                     if (confirmed == null) confirmed = InstallRequest(file, id)
                     check(confirmed?.matches(current) == true)
                     if (previousVersions == null) {
-                        previousVersions = current.apps.filter { it.packageName == file.packageName }
+                        previousVersions = if (file.isFace) emptyList() else current.apps.filter { it.packageName == file.packageName }
                             .map { it.versionCode }.sorted()
+                    }
+                    if (file.isFace) {
+                        if (current.selected?.suggested != true || current.version != 3)
+                            throw WatchFailure("Cần Watch S5 46 mm và SPP 3 để thử mặt Mochi.")
+                        log("Đọc danh sách mặt S5 và kiểm tra quyền cài Mochi")
                     }
                     sendFile(channel, session)
                     confirmed = null
                     previousVersions = null
                     recoveries = 0
+                    if (file.isFace) {
+                        state.update { it.copy(installed = true, session = null) }
+                        log("S5 đã xác nhận cài mặt Mochi")
+                        return
+                    }
                     state.update { s -> s.copy(installed = true, session = SessionStage.LISTING) }
                     log("Đồng hồ báo cài đặt thành công · Đang cập nhật danh sách")
                 }

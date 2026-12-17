@@ -28,6 +28,7 @@ interface WatchSession : Closeable {
     val config: L1Probe.Config
     fun authenticate(secret: ByteArray)
     fun listApps(): List<WatchApp>
+    fun hasMochi(): Boolean = throw WatchFailure("Phiên này chưa hỗ trợ mặt đồng hồ.")
     fun idle()
     fun install(rpk: RpkPackage, step: (InstallStep) -> Unit, progress: (TransferProgress) -> Unit)
 
@@ -87,6 +88,11 @@ private class SppSession(private val link: SppTransport, override val config: L1
         }.sortedBy { it.label.lowercase() }.also { listed = true }
     }
 
+    override fun hasMochi(): Boolean {
+        check(active && listed)
+        return Mochi.inList(link.request(4, 0, command(4, 0)))
+    }
+
     override fun idle() {
         check(active)
         link.idle()
@@ -100,6 +106,15 @@ private class SppSession(private val link: SppTransport, override val config: L1
         check(active && listed)
         step(InstallStep.PREPARE)
         rpk.checkSnapshot()
+        val suggested = if (rpk.isFace) {
+            verify(!hasMochi(), "Mochi đã có trên S5. Giữ nguyên mặt hiện tại.")
+            Mochi.prepare(link.request(4, 4, Mochi.request(rpk.size)))
+        } else prepareApp(rpk)
+
+        transferFile(rpk, suggested, step, progress)
+    }
+
+    private fun prepareApp(rpk: RpkPackage): Int? {
         val permission = link.request(20, 1, command(20, 1) {
             nested(2) {
                 text(1, rpk.packageName)
@@ -108,11 +123,16 @@ private class SppSession(private val link: SppTransport, override val config: L1
             }
         }).nested(3)
         ready(permission.int(1))
+        return permission.optional(2)
+    }
+
+    private fun transferFile(rpk: RpkPackage, suggested: Int?, step: (InstallStep) -> Unit,
+                             progress: (TransferProgress) -> Unit) {
 
         step(InstallStep.MASS)
         val transfer = link.request(22, 0, command(22, 0) {
             nested(1) {
-                number(1, 64)
+                number(1, if (rpk.isFace) 16 else 64)
                 bytes(2, rpk.md5)
                 number(3, rpk.size.toLong())
             }
@@ -120,12 +140,15 @@ private class SppSession(private val link: SppTransport, override val config: L1
         ready(transfer.int(2))
         verify(MessageDigest.isEqual(rpk.md5, transfer.bytes(1)), "Đồng hồ xác nhận một tệp khác.")
         verify((transfer.optional(3) ?: 0) == 0, "Đồng hồ yêu cầu chế độ nén chưa hỗ trợ.")
-        val sliceSize = minOf(link.packetSize, transfer.optional(5) ?: permission.optional(2) ?: 244)
+        val negotiated = transfer.optional(5) ?: suggested ?: 244
+        val sliceSize = minOf(link.packetSize, negotiated,
+            if (rpk.isFace) suggested ?: link.packetSize else link.packetSize)
         val offset = transfer.optional(4) ?: 0
         val result = MassSlices(rpk, offset, sliceSize).use { slices ->
             step(InstallStep.TRANSFER)
             link.transfer(slices, progress) { step(InstallStep.RESULT) }
         }
+        if (rpk.isFace) return Mochi.confirm(result)
         val code = result.int(1)
         if (code != 0) throw WatchFailure(when (code) {
             1 -> "Đồng hồ báo cài đặt thất bại."

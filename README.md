@@ -1,8 +1,17 @@
 <img src="docs/wristbridge.svg" width="96" height="96" alt="Biểu tượng WristBridge" />
 
-# WristBridge 0.7.0
+# WristBridge 0.7.1
 
 WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem ứng dụng và cài RPK từ Android. Xác nhận tệp **trước khi kết nối** một lần. Nếu đường truyền bị ngắt sớm, WristBridge có thể tự mở lại kênh và tiếp tục cùng tệp trên cùng đồng hồ.
+
+## Mặt đồng hồ hệ thống Mochi · bản thử S5 46 mm
+
+Chọn đúng Xiaomi Watch S5 46 mm Bluetooth Global đã ghép đôi. Tải [Mochi-S5.face](https://github.com/xuantruongg03/WristKit/actions/runs/50063814885/artifacts/17119899253) về Android, giữ nguyên định dạng. Trong tab Đồng hồ chọn **Chọn tệp → Mochi-S5.face → Cài mặt đồng hồ Mochi**, đối chiếu thiết bị rồi xác nhận. Nếu S5 chưa tự chuyển, nhấn giữ mặt chính và chọn Mochi. Không cần cập nhật WristKit, nhập PIN hoặc bật XMS. Để quay lại, chọn mặt cũ trên S5.
+
+- Giới hạn thử nghiệm ở đúng bản có SHA-256 `4294e6fc1d5676e7624583729c0a9e80a0892fff70238f6b0853128336bfa830`. Tệp được cài độc lập, không nhúng vào APK. Mỗi lần build lại mặt có thể cần cập nhật mã băm.
+- Cần SPP 3 đã xác thực. Tên Bluetooth chỉ giúp nhận diện. Đồng hồ phải trả được danh sách mặt hợp lệ, chưa có ID Mochi và đồng ý cho cài trước khi truyền MASS loại 16. Nếu có mã từ chối, ứng dụng dừng tại đó. Không tự xóa mặt hoặc can thiệp kiểm tra của firmware.
+- WristBridge kiểm tra kết quả cài mặt có đúng ID và mã thành công 2 hoặc 3. Nếu mất phản hồi sau phần cuối, chỉ đọc lại danh sách để xác nhận mặt mới. Việc firmware S5 Global cho phép dùng mặt ngoài và lưu tiến độ cần được kiểm tra trên thiết bị.
+- Tham khảo [giao thức WatchFace của OronBox](https://github.com/OronCanopy/OronBox/blob/main/protos/xiaomi/wear_watch_face.proto), [trình cài](https://github.com/OronCanopy/OronBox/blob/main/lib/src/device/xiaomi/systems/install_system.dart) và [Gadgetbridge](https://github.com/pschmitt/Gadgetbridge/blob/master/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/services/XiaomiWatchfaceService.java).
 
 ## Bộ sưu tập trên điện thoại và S5
 
@@ -25,7 +34,7 @@ WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem �
 
 | Mục | Thao tác |
 | --- | --- |
-| **Đồng hồ** | Kết nối S5, xem ứng dụng và gửi RPK. Chạm **Thiết bị và kết nối** để đổi đồng hồ. |
+| **Đồng hồ** | Kết nối S5, xem ứng dụng, gửi RPK và cài mặt Mochi. Chạm **Thiết bị và kết nối** để đổi đồng hồ. |
 | **Hành trình** | Bản đồ OpenStreetMap, GPS điện thoại, thống kê và các lần dừng theo ngày. Dùng được khi Bluetooth tắt. |
 | **Nhắc N5** | Đặt lịch và thử thông báo. Học trên WristKit. |
 | **Tiện ích** | Mở WristKit và XMS, cài đặt kết nối, ZIP Mi Fitness, AuthKey và nhật ký chẩn đoán. |
@@ -36,7 +45,7 @@ WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem �
 
 ## WristKit cho S5
 
-1. Cài đè APK chính. Tải tệp `.rpk` từ [WristKit Releases](https://github.com/xuantruongg03/WristKit/releases/latest) bằng tài khoản có quyền truy cập repo riêng. Chọn S5 → **Chọn RPK** → chọn tệp vừa tải → **Gửi và cài RPK**. Kiểm tra tên gói, phiên bản và mã SHA-256 trước khi xác nhận. Có thể dùng mục **Tiện ích → WristKit** để mở trang phát hành và chọn tệp trên điện thoại.
+1. Cài đè APK chính. Tải tệp `.rpk` từ [WristKit Releases](https://github.com/xuantruongg03/WristKit/releases/latest) bằng tài khoản có quyền truy cập repo riêng. Chọn S5 → **Chọn tệp** → chọn tệp vừa tải → **Gửi và cài RPK**. Kiểm tra tên gói, phiên bản và mã SHA-256 trước khi xác nhận. Có thể dùng mục **Tiện ích → WristKit** để mở trang phát hành và chọn tệp trên điện thoại.
 2. Gói đã ghép có cùng tên gói Android và cùng chứng thư. Bản WristKit cũ dùng `vn.wristkit.tools` có thể vẫn còn trên đồng hồ. Dùng bản có **N5**. Giữ bản cũ nếu cần dữ liệu cũ. Không gỡ WristBridge hoặc hủy ghép đôi.
 3. Sau khi cài, **Ngắt kết nối** RFCOMM, mở lại Mi Fitness và chờ S5 kết nối. Trên điện thoại, mở **Tiện ích → WristKit → Tìm đồng hồ qua XMS**, chọn S5 và cho phép quản lý thiết bị khi Xiaomi hỏi. Khi đã lắng nghe, mở **Pin ĐT** trên WristKit. Giữ màn hình WristBridge mở khi kiểm tra tính năng trả lời pin. Lịch nhắc N5 có dịch vụ riêng.
 4. Nút **Tắt XMS** dừng trả lời. Kết nối RFCOMM mới cũng tắt lắng nghe XMS. Mi Fitness phải hỗ trợ XMS và nhận diện ứng dụng. Nếu không tìm được thiết bị, kiểm tra trạng thái Mi Fitness và tên gói WristKit. Tránh xóa dữ liệu.
@@ -68,7 +77,7 @@ Mở **Hành trình** và chạm ghim xanh để định vị một lần. Chọ
 ## Cài trên điện thoại
 
 1. Chủ repo [thiết lập khóa ký APK một lần](docs/signing.md). GitHub Actions chỉ xuất APK khi đã đối chiếu thành công chứng chỉ ký cố định.
-2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.7.0-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
+2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.7.1-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
 3. Chọn **Cập nhật** trên cùng điện thoại và hồ sơ Android để giữ AuthKey. Nếu Android đòi gỡ ứng dụng, dừng lại và [kiểm tra chữ ký](docs/signing.md#chuyển-từ-apk-cũ). Gỡ hoặc xóa dữ liệu WristBridge sẽ làm mất khóa.
 4. Bật Bluetooth và cấp quyền **Thiết bị ở gần** trên Android 12 trở lên. Chọn đúng Watch S5 đã ghép đôi, đối chiếu phần cuối địa chỉ. Giữ nguyên Mi Fitness, Notify, dữ liệu và ghép đôi hiện tại.
 
@@ -85,7 +94,7 @@ Mở **Hành trình** và chạm ghim xanh để định vị một lần. Chọ
 ## Gửi và cài RPK
 
 1. Chọn đúng đồng hồ và kiểm tra mục **AuthKey** hiển thị **Đã lưu trên máy**. Có thể bỏ qua ZIP nếu đã có khóa. Nếu một ứng dụng khác đang truyền tệp, tạm ngắt phiên đó và giữ nguyên ghép đôi.
-2. Bấm **Chọn RPK** khi chưa kết nối. Chọn tệp từ nguồn tin cậy. Nút **Gửi và cài RPK** nằm ở cuối màn hình, kèm trạng thái và điều kiện còn thiếu. Chọn tệp chưa tạo kết nối.
+2. Bấm **Chọn tệp** khi chưa kết nối. Chọn tệp từ nguồn tin cậy. Nút **Gửi và cài RPK** nằm ở cuối màn hình, kèm trạng thái và điều kiện còn thiếu. Chọn tệp chưa tạo kết nối.
 3. Bấm **Gửi và cài RPK**. Kiểm tra đồng hồ, tên gói, phiên bản, kích thước và SHA-256. **Kết nối và gửi** cho phép cài mới hoặc cập nhật ứng dụng cùng tên gói. **Hủy** giữ tệp đã chọn.
 4. WristBridge mở RFCOMM tương thích, đọc SPP, thiết lập L1, xác thực hai chiều và đọc danh sách. Nếu tất cả thành công, ứng dụng gửi yêu cầu cài ngay trên cùng kênh. Xác nhận trên đồng hồ nếu được hỏi. Mỗi lần xác nhận chỉ áp dụng cho đúng đồng hồ và bản sao tệp vừa chọn trong phiên này.
 5. Theo dõi riêng số phần đã ghi vào Bluetooth và số phần đồng hồ đã xác nhận. Nếu hiện **Đang chờ kết nối lại để gửi tiếp**, giữ đồng hồ gần điện thoại và không cần bấm gửi lần nữa. Chờ **Cài đặt thành công** rồi kiểm tra ứng dụng trên đồng hồ. Khi thấy **Đối chiếu ứng dụng**, cứ để WristBridge kiểm tra, không cần gửi thêm lần nữa. Nếu kênh còn mở khi hoàn tất, bấm **Ngắt kết nối**.
@@ -134,7 +143,7 @@ Mở **Nhật ký → Sao chép báo cáo** trước lần kết nối kế ti�
 | Nhận SPP v3 rồi dừng ở L1 | Đã có phản hồi Hello. Xem lỗi cấu hình, CRC hoặc thời gian chờ trong nhật ký. |
 | Không xác thực được | Kiểm tra đúng đồng hồ và phần cuối địa chỉ. Giữ khóa đã lưu để kiểm tra tiếp. |
 | Đã xác thực nhưng chưa đọc được danh sách | Ghi nhận mã phản hồi. Bản này cần đọc danh sách thành công trước khi cho cài. |
-| Ngắt khi chờ sau khi đọc ứng dụng | Dùng **Chọn RPK → Gửi và cài RPK → Kết nối và gửi** khi chưa kết nối. ZIP `PARTIAL` nghĩa là chỉ khớp phần cuối địa chỉ. |
+| Ngắt khi chờ sau khi đọc ứng dụng | Dùng **Chọn tệp → Gửi và cài RPK → Kết nối và gửi** khi chưa kết nối. ZIP `PARTIAL` nghĩa là chỉ khớp phần cuối địa chỉ. |
 | Bluetooth đã ghi 3/5, đồng hồ xác nhận 0/5 | Điện thoại đã ghi ba phần vào socket. Chưa biết đồng hồ giữ được bao nhiêu. Xem dòng MASS của phiên tiếp theo. |
 | Đồng hồ từ chối cài | Kiểm tra mã lỗi, dung lượng, pin, phiên bản và khả năng hỗ trợ RPK của firmware. |
 | Đủ 100% rồi ngắt trước khi nhận kết quả | Chờ WristBridge tự đối chiếu. Nếu chưa rõ kết quả, kiểm tra trên S5 trước khi gửi lại. |

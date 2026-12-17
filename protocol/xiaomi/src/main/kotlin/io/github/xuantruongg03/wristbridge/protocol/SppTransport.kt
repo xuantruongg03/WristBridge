@@ -103,7 +103,7 @@ internal class SppTransport(
                 // only an in-order encrypted install result, including a rejection.
                 if (!awaitingInstall || !authenticated || channel != 1) throw e
                 val reply = decode(body)
-                if (reply?.type != 20 || reply.id != 2 || !reply.encrypted) throw e
+                if (reply == null || !reply.encrypted || !(reply.matchesResult(false) || reply.matchesResult(true))) throw e
                 rx = (rx + 1) and 255
                 return reply
             }
@@ -170,6 +170,9 @@ internal class SppTransport(
         val seq get() = frame[3].toInt() and 255
     }
 
+    private fun Reply.matchesResult(face: Boolean) =
+        if (face) type == 4 && id == 5 else type == 20 && id == 2
+
     fun transfer(slices: MassSlices, progress: (TransferProgress) -> Unit, waiting: () -> Unit): Fields {
         check(authenticated)
         val pending = ArrayDeque<Pending>()
@@ -183,7 +186,7 @@ internal class SppTransport(
         fun resend() {
             if (++retries > 3) {
                 if (sent == slices.count) throw SocketTimeoutException()
-                throw WatchFailure("Không nhận được xác nhận các phần RPK sau 3 lần gửi lại.")
+                throw WatchFailure("Không nhận được xác nhận các phần tệp sau 3 lần gửi lại.")
             }
             retransmits++
             report()
@@ -210,8 +213,12 @@ internal class SppTransport(
                 continue
             }
             val reply = process(f, awaitingInstall = sent == slices.count)
-            if (reply?.type == 20 && reply.id == 2) {
+            if (reply != null && reply.matchesResult(slices.isFace)) {
                 // Some watches deliver the install result before their final cumulative ACK.
+                if (slices.isFace) {
+                    verify(sent == slices.count, "Kết quả mặt đồng hồ đến trước khi gửi đủ tệp.")
+                    return reply.payload().nested(7)
+                }
                 val result = reply.payload().nested(4)
                 verify(sent == slices.count || result.int(1) != 0, "Đồng hồ báo kết quả quá sớm.")
                 return result
@@ -233,7 +240,7 @@ internal class SppTransport(
         while (left(end) > 0) {
             val f = receive(left(end)) ?: break
             val reply = process(f, awaitingInstall = true) ?: continue
-            if (reply.type == 20 && reply.id == 2) return reply.payload().nested(4)
+            if (reply.matchesResult(slices.isFace)) return reply.payload().nested(if (slices.isFace) 7 else 4)
         }
         throw SocketTimeoutException()
     }

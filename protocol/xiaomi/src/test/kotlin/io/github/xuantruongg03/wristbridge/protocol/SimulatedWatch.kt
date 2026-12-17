@@ -19,6 +19,10 @@ class SimulatedWatch : OutputStream() {
     var allow = true
     var badProof = false
     var massIdMismatch = false
+    var face = false
+    var faceAlreadyInstalled = false
+    var faceWrongId = false
+    var faceOldStatus = false
     var systemApps = false
     var nackOnce = false
     var reject = 0
@@ -112,7 +116,12 @@ class SimulatedWatch : OutputStream() {
             }
             if (if (index == count) !earlyResult else index % 3 == 0) frame(1, f.seq)
             sentVerdict = index == count
-            if (sentVerdict) respond(command(20, 2) {
+            if (sentVerdict && face) respond(command(4, 5) {
+                nested(7) {
+                    text(1, if (faceWrongId) "different" else "562081726")
+                    number(2, resultCode.toLong())
+                }
+            }, true) else if (sentVerdict) respond(command(20, 2) {
                 nested(4) {
                     number(1, resultCode.toLong())
                     if (!bareResult) text(2, resultPackage)
@@ -161,6 +170,21 @@ class SimulatedWatch : OutputStream() {
             2 to 29 -> respond(command(2, 29) {
                 nested(10) { nested(1) { text(1, "org.test.clock"); text(2, "Clock"); number(3, 1) } }
             }, true)
+            4 to 0 -> respond(command(4, 0) {
+                nested(1) {
+                    nested(1) { text(1, "factory"); number(3, 1) }
+                    if (faceAlreadyInstalled) nested(1) { text(1, "562081726") }
+                }
+            }, true)
+            4 to 4 -> {
+                val info = p.nested(6).nested(6)
+                check(face && info.text(1) == "562081726" && info.int(2) > 0 && info.int(3) == 65536)
+                installCount++
+                respond(command(4, 4) {
+                    if (faceOldStatus) number(5, reject.toLong())
+                    else nested(9) { text(1, info.text(1)); number(2, reject.toLong()); number(4, 256) }
+                }, true)
+            }
             20 to 1 -> {
                 val app = p.nested(22).nested(2)
                 check(app.text(1) == "org.example.wrist" && app.number(2) == expectVersion && app.int(3) > 0)
@@ -169,7 +193,7 @@ class SimulatedWatch : OutputStream() {
             }
             22 to 0 -> {
                 val req = p.nested(24).nested(1)
-                check(req.int(1) == 64)
+                check(req.int(1) == if (face) 16 else 64)
                 val hash = req.bytes(2)
                 if (massIdMismatch) hash[0]++
                 respond(command(22, 0) {
