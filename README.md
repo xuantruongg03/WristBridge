@@ -1,12 +1,12 @@
 <img src="docs/wristbridge.svg" width="96" height="96" alt="Biểu tượng WristBridge" />
 
-# WristBridge 0.5.1
+# WristBridge 0.5.2
 
 WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem ứng dụng và cài RPK từ Android. Xác nhận tệp **trước khi kết nối** một lần. Nếu đường truyền bị ngắt sớm, WristBridge có thể tự mở lại kênh và tiếp tục cùng tệp trên cùng đồng hồ.
 
-**Giữ khóa đã lưu.** Hãy cài đè lên Build 22 cùng chữ ký. Đọc danh sách và cài RPK cần AuthKey đã lưu trong WristBridge cho đúng đồng hồ. Từ bản 0.4.3, ứng dụng không còn nhập thủ công, liên kết chia sẻ hoặc đăng nhập Xiaomi. ZIP Mi Fitness chỉ dùng để đối chiếu thiết bị. Khi cài mới hoặc khi mất khóa, bạn chỉ có thể thử Bluetooth, SPP và L1.
+**Giữ khóa đã lưu.** Hãy cài đè lên bản trước cùng chữ ký, giữ nguyên dữ liệu ứng dụng. Đọc danh sách và cài RPK cần AuthKey đã lưu trong WristBridge cho đúng đồng hồ. Từ bản 0.4.3, ứng dụng không còn nhập thủ công, liên kết chia sẻ hoặc đăng nhập Xiaomi. ZIP Mi Fitness chỉ dùng để đối chiếu thiết bị. Khi cài mới hoặc khi mất khóa, bạn chỉ có thể thử Bluetooth, SPP và L1.
 
-**Mức kiểm chứng.** Nhật ký Build 21 trên S5 Global `miwear.watch.p62g` cho thấy SPP 3, L1, xác thực, đọc danh sách và cài RPK thành công. Đồng hồ đã giữ 122.776 byte, xác nhận đủ 45 phần còn lại và báo cài thành công sau khoảng 32 giây tính từ khi bắt đầu. Nhật ký này không ghi các lần mở kênh thất bại trước đó. Cần kiểm tra kết nối lại và XMS trên đồng hồ thật.
+**Mức kiểm chứng.** Nhật ký Build 21 trên S5 Global `miwear.watch.p62g` cho thấy SPP 3, L1, xác thực, đọc danh sách và cài RPK thành công. Đồng hồ đã giữ 122.776 byte, xác nhận đủ 45 phần còn lại và báo cài thành công sau khoảng 32 giây tính từ khi bắt đầu. Nhật ký này không ghi các lần mở kênh thất bại trước đó. Đã thử tình huống mất kết quả cài đặt với đồng hồ mô phỏng và tệp WristKit 0.7.0. Cần kiểm tra lại trên S5 thật.
 
 ## WristKit cho S5
 
@@ -26,7 +26,7 @@ Bộ nền tảng gồm 650 từ và cụm từ trong 22 chủ đề, 60 mẫu n
 ## Cài trên điện thoại
 
 1. Chủ repo [thiết lập khóa ký APK một lần](docs/signing.md). GitHub Actions chỉ xuất APK khi đã đối chiếu thành công chứng chỉ ký cố định.
-2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.5.1-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
+2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.5.2-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
 3. Chọn **Cập nhật** trên cùng điện thoại và hồ sơ Android để giữ AuthKey. Nếu Android đòi gỡ ứng dụng, dừng lại và [kiểm tra chữ ký](docs/signing.md#chuyển-từ-apk-cũ). Gỡ hoặc xóa dữ liệu WristBridge sẽ làm mất khóa.
 4. Bật Bluetooth và cấp quyền **Thiết bị ở gần** trên Android 12 trở lên. Chọn đúng Watch S5 đã ghép đôi, đối chiếu phần cuối địa chỉ. Giữ nguyên Mi Fitness, Notify, dữ liệu và ghép đôi hiện tại.
 
@@ -46,7 +46,7 @@ Bộ nền tảng gồm 650 từ và cụm từ trong 22 chủ đề, 60 mẫu n
 2. Bấm **Chọn RPK** khi chưa kết nối. Chọn tệp từ nguồn tin cậy. Nút **Gửi và cài RPK** nằm ở cuối màn hình, kèm trạng thái và điều kiện còn thiếu. Chọn tệp chưa tạo kết nối.
 3. Bấm **Gửi và cài RPK**. Kiểm tra đồng hồ, tên gói, phiên bản, kích thước và SHA-256. **Kết nối và gửi** cho phép cài mới hoặc cập nhật ứng dụng cùng tên gói. **Hủy** giữ tệp đã chọn.
 4. WristBridge mở RFCOMM tương thích, đọc SPP, thiết lập L1, xác thực hai chiều và đọc danh sách. Nếu tất cả thành công, ứng dụng gửi yêu cầu cài ngay trên cùng kênh. Xác nhận trên đồng hồ nếu được hỏi. Mỗi lần xác nhận chỉ áp dụng cho đúng đồng hồ và bản sao tệp vừa chọn trong phiên này.
-5. Theo dõi riêng số phần đã ghi vào Bluetooth và số phần đồng hồ đã xác nhận. Nếu hiện **Đang chờ kết nối lại để gửi tiếp**, giữ đồng hồ gần điện thoại và không cần bấm gửi lần nữa. Chờ **Cài đặt thành công** rồi kiểm tra ứng dụng trên đồng hồ. WristBridge tự đọc lại danh sách. Bấm **Ngắt kết nối** khi hoàn tất.
+5. Theo dõi riêng số phần đã ghi vào Bluetooth và số phần đồng hồ đã xác nhận. Nếu hiện **Đang chờ kết nối lại để gửi tiếp**, giữ đồng hồ gần điện thoại và không cần bấm gửi lần nữa. Chờ **Cài đặt thành công** rồi kiểm tra ứng dụng trên đồng hồ. Khi thấy **Đối chiếu ứng dụng**, cứ để WristBridge kiểm tra, không cần gửi thêm lần nữa. Nếu kênh còn mở khi hoàn tất, bấm **Ngắt kết nối**.
 
 Để chỉ kiểm tra danh sách, dùng **Kết nối và đọc ứng dụng** rồi bấm **Xem**. Kể cả khi đã chọn tệp, thao tác này không tự gửi RPK. Nếu kênh vẫn mở, bạn cũng có thể bấm **Gửi và cài RPK** rồi xác nhận **Cài đặt** hoặc **Cập nhật**. Khi không thao tác trong 10 phút, ứng dụng đóng phiên.
 
@@ -55,12 +55,19 @@ Khi chưa lưu AuthKey và chưa đối chiếu được ZIP, **Thử kết nố
 ## Mở kết nối và khôi phục truyền RPK
 
 - Với khóa đã lưu, mỗi lần thiết lập kênh được thử tối đa 4 lần khi RFCOMM bận, bị từ chối, đóng hoặc mất đường truyền lúc bắt tay và đọc danh sách ban đầu. Đóng socket cũ, chờ 3, 4 rồi 6 giây. Sau khoảng 35 giây không lên lịch thêm lần mở. Có thể bấm dừng bất cứ lúc nào. Bluetooth tắt, mất ghép đôi, sai quyền, gói sai định dạng hay từ chối xác thực sẽ dừng. Lượt mở lại chưa truyền tệp không tiêu hao số lần khôi phục MASS.
-
-
 - WristBridge tự thử khôi phục tối đa hai lần sau 3 giây và 5 giây trong cùng một yêu cầu đã xác nhận. Có thể dừng trên màn hình hoặc thông báo. Việc chọn tệp hoặc chỉ đọc danh sách không khởi động một lượt cài.
 - Mỗi lần khôi phục, ứng dụng đóng socket cũ, dùng lại RFCOMM tương thích, xác thực lại và đọc danh sách. Nếu gói đích xuất hiện, biến mất hoặc đổi mã phiên bản so với lần đọc đầu, ứng dụng dừng để bạn kiểm tra. Tệp được đối chiếu lại SHA-256 trước khi gửi.
 - Vị trí tiếp tục do đồng hồ báo trong phản hồi MASS sau khi đối chiếu mã nhận diện tệp. Nếu đồng hồ giữ 0 byte, ứng dụng bắt đầu lại từ đầu. Bộ đếm phần tính riêng cho lượng dữ liệu còn lại ở mỗi lần kết nối.
-- Không khôi phục tự động khi có thể đã gửi phần cuối, khi đang chờ kết quả cài đặt, khi đồng hồ từ chối lệnh hoặc khi người dùng dừng. Nếu chưa nhận kết quả cài, kiểm tra trực tiếp trên đồng hồ trước khi xác nhận lượt mới.
+- Khi có thể đã gửi phần cuối, WristBridge không tự gửi lại RPK. Lệnh từ chối của đồng hồ, khung lỗi hoặc thao tác dừng của bạn kết thúc lượt cài.
+
+### Khi đã truyền xong nhưng mất kết quả cài đặt
+
+Đồng hồ xác nhận đủ các phần chỉ cho biết tệp đã được truyền. S5 cần thêm thời gian kiểm tra và cài gói. Trong lần cài thành công ở Build 21, hai mốc cách nhau khoảng 9 giây.
+
+- Nếu đã nhận được phản hồi cài đặt hợp lệ ngay trước khi kênh đóng, WristBridge giữ kết quả đó kể cả khi không thể gửi ACK trả lời.
+- Nếu mất kênh sau khi đã ghi hết tệp, phiên L1 kết thúc hoặc không nhận được kết quả trong 60 giây sau ACK cuối, WristBridge tự kết nối lại, xác thực và **chỉ đọc danh sách**. Ứng dụng chờ 5 giây trước lần đối chiếu đầu. Nếu cần, ứng dụng chờ thêm 6 giây rồi 10 giây cho hai lần tiếp theo. Tổng thời gian kiểm tra lại tối đa 65 giây, kể cả kết nối. Có thể bấm **Dừng kiểm tra**.
+- WristBridge chỉ xác nhận qua danh sách khi thấy đúng tên gói và mã phiên bản, đồng thời trước khi gửi chưa có gói này hoặc gói có mã phiên bản khác đã biết. Nếu cùng phiên bản đã có sẵn, danh sách không chứng minh được lần cài lại. Khi chưa xác nhận được, hãy kiểm tra phiên bản trên S5 hoặc dùng **Kết nối và đọc ứng dụng** trước khi quyết định gửi lại.
+- Nếu cần báo lỗi, sao chép đoạn **Nhật ký** từ các phần cuối đến khi đóng RFCOMM, gồm cả các lần đối chiếu. Không gửi khóa hay ZIP Mi Fitness.
 
 ## Chẩn đoán
 
@@ -75,9 +82,9 @@ Mở **Nhật ký → Sao chép báo cáo** trước lần kết nối kế ti�
 | Ngắt khi chờ sau khi đọc ứng dụng | Dùng **Chọn RPK → Gửi và cài RPK → Kết nối và gửi** khi chưa kết nối. ZIP `PARTIAL` nghĩa là chỉ khớp phần cuối địa chỉ. |
 | Bluetooth đã ghi 3/5, đồng hồ xác nhận 0/5 | Điện thoại đã ghi ba phần vào socket. Chưa biết đồng hồ giữ được bao nhiêu. Xem dòng MASS của phiên tiếp theo. |
 | Đồng hồ từ chối cài | Kiểm tra mã lỗi, dung lượng, pin, phiên bản và khả năng hỗ trợ RPK của firmware. |
-| Đủ 100% hoặc đã ngắt trước khi nhận kết quả | Kiểm tra trực tiếp trên đồng hồ và kết nối lại để đọc danh sách trước khi thử lại. Đồng hồ có thể tiếp tục cài sau khi ngắt. |
+| Đủ 100% rồi ngắt trước khi nhận kết quả | Chờ WristBridge tự đối chiếu. Nếu chưa rõ kết quả, kiểm tra trên S5 trước khi gửi lại. |
 
-Nếu Android báo kênh đóng trong hai giây đầu khi mở RFCOMM trước Hello, ứng dụng có thể đóng socket cũ, chờ ba giây rồi thử lại một lần. Đây là khoảng chờ thử nghiệm do hai báo cáo ngắt ở khoảng 2,5 giây. Với phiên chỉ đọc bị ngắt khi chờ, WristBridge có thể kết nối lại một lần sau một giây để đọc danh sách. Nhật ký ghi thời gian từ khi mở được socket, lỗi đọc hoặc ghi, kích thước phần, vị trí tiếp tục và hai bộ đếm tiến độ.
+Với phiên chỉ đọc bị ngắt khi chờ, WristBridge có thể kết nối lại một lần sau một giây để đọc danh sách. Nhật ký ghi thời gian từ khi mở được socket, lỗi đọc hoặc ghi, kích thước phần, vị trí tiếp tục và hai bộ đếm tiến độ.
 
 ## Kiến trúc và giới hạn
 
@@ -86,7 +93,7 @@ Nếu Android báo kênh đóng trong hai giây đầu khi mở RFCOMM trước 
 - `:protocol:xiaomi` xử lý SPP v2/v3, CRC-16/ARC, trao đổi nonce và HMAC, xác nhận AES-CCM và lệnh protobuf dùng AES-CTR theo giao thức Xiaomi. AuthKey không được gửi trực tiếp. Kênh RFCOMM tương thích không yêu cầu xác thực ở tầng Bluetooth và dữ liệu RPK trên kênh MASS không được mã hóa ở tầng ứng dụng.
 - Tệp được sao vào bộ nhớ đệm riêng, dọn khi nhập tệp mới. Giới hạn 32 MiB cho RPK, 96 MiB khi giải nén, 4.096 mục và 256 KiB cho `manifest.json` ở thư mục gốc. Kiểm tra đường dẫn, kích thước, CRC, `package`, `versionCode` và đối chiếu lại SHA-256 trước khi gửi. Không xác minh danh tính nhà phát hành hay sửa chữ ký RPK.
 - Sau khi đồng hồ chấp nhận yêu cầu cài và đề nghị truyền MASS loại 64, ứng dụng kiểm tra mã nhận diện MD5, vị trí tiếp tục và kích thước phần. Mỗi lần ghi socket tối đa 512 byte, giữ nguyên ranh giới khung L1 và kích thước phần MASS đã thỏa thuận. Ứng dụng đọc ACK và NACK đang chờ trước khi ghi khung tiếp theo, dùng cửa sổ có giới hạn và CRC-32. Không hỗ trợ chế độ nén bổ sung hoặc quá 65.535 phần.
-- Chỉ báo thành công khi nhận mã cài thành công kèm đúng gói. Nếu phản hồi thiếu tên gói, WristBridge đọc lại danh sách để đối chiếu cả tên gói và mã phiên bản. Phản hồi truyền đủ dữ liệu riêng lẻ chưa xác nhận kết quả cài.
+- WristBridge nhận mã cài thành công kèm đúng gói hoặc xác nhận thay đổi qua danh sách sau khi mất kết quả như mô tả ở trên. Nếu phản hồi thiếu tên gói, WristBridge đọc lại danh sách để đối chiếu cả tên gói và mã phiên bản. Phản hồi truyền đủ dữ liệu riêng lẻ chưa xác nhận kết quả cài.
 
 ## Build và kiểm thử
 
@@ -98,7 +105,7 @@ Cần JDK 17, Android SDK Platform 36, Build Tools 35.0.0 và Gradle Wrapper đi
 
 Gradle tạo APK chưa ký ở `app/build/outputs/apk/poc/app-poc-unsigned.apk`. GitHub Actions chạy kiểm thử, đóng gói và kiểm tra an toàn ký. Chỉ push hoặc **Run workflow** trên `main` mới được ký bằng khóa của repo. Xem [quy trình ký và khôi phục](docs/signing.md).
 
-Các bài kiểm thử JVM dùng khóa giả lập và phản hồi mô phỏng, bao gồm chọn tệp trước khi kết nối, mất kênh khi chờ, hủy kết nối lại, chống gửi lặp, sai khóa, kết nối đóng sớm, gói lỗi, tiếp tục truyền, gửi lại, số thứ tự quay vòng, kết quả đến trước ACK cuối và mất kết nối trước khi đồng hồ trả kết quả.
+Các bài kiểm thử JVM dùng khóa giả lập và phản hồi mô phỏng, bao gồm chọn tệp trước khi kết nối, mất kênh khi chờ, hủy kết nối lại, chống gửi lặp, sai khóa, kết nối đóng sớm, gói lỗi, tiếp tục truyền, gửi lại, số thứ tự quay vòng, kết quả đến trước ACK cuối, lỗi ghi ACK trả lời, mất kết nối khi chờ cài và đối chiếu danh sách cập nhật chậm.
 
 ## Tham khảo giao thức
 

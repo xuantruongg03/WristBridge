@@ -214,6 +214,23 @@ class WatchSessionTest {
         }
     }
 
+    @Test(timeout = 6000) fun receivedVerdictSurvivesBrokenAckWithoutOverridingFailureOrPackageChecks() {
+        RpkPackage.stage(zip().inputStream(), dir.root).use { app ->
+            for (early in listOf(true, false)) {
+                val peer = s5().apply { failVerdictAck = true; earlyResult = early }
+                runPeer(peer) { it.listApps(); it.install(app, {}, {}) }
+                assertEquals(1, peer.installCount)
+            }
+            for (peer in listOf(s5().apply { failVerdictAck = true; resultCode = 2 },
+                    s5().apply { failVerdictAck = true; resultPackage = "org.example.other" })) {
+                assertThrows(WatchFailure::class.java) {
+                    runPeer(peer) { it.listApps(); it.install(app, {}, {}) }
+                }
+                assertEquals(1, peer.installCount)
+            }
+        }
+    }
+
     @Test(timeout = 12000) fun earlyResultAndBareSuccessNeedAConfirmedPackage() {
         RpkPackage.stage(zip().inputStream(), dir.root).use { app ->
             val peer = SimulatedWatch().apply { earlyResult = true; bareResult = true }

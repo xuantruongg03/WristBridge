@@ -81,7 +81,7 @@ internal class SppTransport(
         }
     }
 
-    private fun process(frame: L1Probe.Frame): Reply? {
+    private fun process(frame: L1Probe.Frame, awaitingInstall: Boolean = false): Reply? {
         if (frame.type == 2) throw L1Probe.SessionEnded()
         if (frame.type != 3) {
             verify(frame.data.isEmpty())
@@ -96,10 +96,24 @@ internal class SppTransport(
                 send(if (ahead) L1Probe.frame(0, rx) else L1Probe.frame(1, (rx - 1) and 255))
                 return null
             }
-            send(L1Probe.frame(1, rx))
+            try {
+                send(L1Probe.frame(1, rx))
+            } catch (e: SppIoFailure) {
+                // The watch can close immediately after delivering its verdict. Preserve
+                // only an in-order encrypted install result, including a rejection.
+                if (!awaitingInstall || !authenticated || channel != 1) throw e
+                val reply = decode(body)
+                if (reply?.type != 20 || reply.id != 2 || !reply.encrypted) throw e
+                rx = (rx + 1) and 255
+                return reply
+            }
             rx = (rx + 1) and 255
         }
         if (channel != 1) return null
+        return decode(body)
+    }
+
+    private fun decode(body: ByteArray): Reply? {
         val encrypted = body[1].toInt() == 2
         if (!encrypted && (authenticated || body[1].toInt() != 1)) return null
         val fields = body.copyOfRange(2, body.size)
@@ -167,7 +181,10 @@ internal class SppTransport(
             window, ackMs, sent, sent - pending.size, retransmits))
         report()
         fun resend() {
-            if (++retries > 3) throw WatchFailure("Không nhận được xác nhận các phần RPK sau 3 lần gửi lại.")
+            if (++retries > 3) {
+                if (sent == slices.count) throw SocketTimeoutException()
+                throw WatchFailure("Không nhận được xác nhận các phần RPK sau 3 lần gửi lại.")
+            }
             retransmits++
             report()
             pending.forEach { send(it.frame) }
@@ -192,7 +209,7 @@ internal class SppTransport(
                 report()
                 continue
             }
-            val reply = process(f)
+            val reply = process(f, awaitingInstall = sent == slices.count)
             if (reply?.type == 20 && reply.id == 2) {
                 // Some watches deliver the install result before their final cumulative ACK.
                 val result = reply.payload().nested(4)
@@ -215,10 +232,10 @@ internal class SppTransport(
         val end = after(60000)
         while (left(end) > 0) {
             val f = receive(left(end)) ?: break
-            val reply = process(f) ?: continue
+            val reply = process(f, awaitingInstall = true) ?: continue
             if (reply.type == 20 && reply.id == 2) return reply.payload().nested(4)
         }
-        throw WatchFailure("Đã gửi xong nhưng chưa nhận kết quả cài đặt. Đọc lại danh sách ứng dụng trước khi thử lại.")
+        throw SocketTimeoutException()
     }
 
     private fun after(ms: Int) = System.nanoTime() + ms * 1_000_000L

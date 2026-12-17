@@ -36,6 +36,8 @@ class SimulatedWatch : OutputStream() {
     var bareResult = false
     var listedVersion = 9L
     var lostResult = false
+    var failVerdictAck = false
+    private var sentVerdict = false
     var installCount = 0
     var partCount = 0
     var verified = false
@@ -73,7 +75,10 @@ class SimulatedWatch : OutputStream() {
         val stream = DataInputStream(bytes.inputStream())
         val f = L1Probe.read(stream)
         check(stream.available() == 0)
-        if (f.type == 1) return
+        if (f.type == 1) {
+            if (sentVerdict && failVerdictAck) throw java.io.IOException("closed")
+            return
+        }
         if (f.type == 2) {
             check(f.data[0].toInt() == 1)
             frame(2, 0, byteArrayOf(2, 2, 2, 0, packetSize.toByte(), (packetSize ushr 8).toByte(),
@@ -106,7 +111,8 @@ class SimulatedWatch : OutputStream() {
                 return
             }
             if (if (index == count) !earlyResult else index % 3 == 0) frame(1, f.seq)
-            if (index == count) respond(command(20, 2) {
+            sentVerdict = index == count
+            if (sentVerdict) respond(command(20, 2) {
                 nested(4) {
                     number(1, resultCode.toLong())
                     if (!bareResult) text(2, resultPackage)

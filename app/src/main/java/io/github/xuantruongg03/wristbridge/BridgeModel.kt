@@ -39,6 +39,7 @@ data class ProbeState(
     val fileError: String? = null,
     val transfer: TransferProgress? = null,
     val installed: Boolean = false,
+    val verificationRound: Int = 0,
     val options: ProbeOptions = ProbeOptions(),
     val heldSeconds: Int = 0,
     val leftAt: Int? = null,

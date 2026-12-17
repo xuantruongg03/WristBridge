@@ -153,7 +153,7 @@ fun BridgeScreen(
                         if (state.busy && !state.ready) item { SessionProgress(state) }
                         if (!state.busy && (state.issue != null || state.completed)) item { Result(state) }
                         if (state.installed) {
-                            item { InfoCard("Cài đặt thành công", "Đồng hồ đã xác nhận cài đặt ${state.rpk?.name.orEmpty()}.") }
+                            item { InfoCard("Cài đặt thành công", "Đã xác nhận ${state.rpk?.name.orEmpty()} trên đồng hồ.") }
                         }
                         if (state.ready || (!state.busy && state.apps.isNotEmpty())) {
                             item { WatchAppsCard(state, reload) }
@@ -205,6 +205,7 @@ fun BridgeScreen(
                         }
                     }
                     val (label, action) = when {
+                        state.verificationRound > 0 -> "Dừng kiểm tra" to cancel
                         state.ready && send != null -> "Ngắt kết nối" to cancel
                         state.ready -> "Chọn tệp RPK" to pickFile
                         state.session in PairedConnection.installing -> "Dừng cài đặt" to { stopTransfer = true }
@@ -261,7 +262,7 @@ fun BridgeScreen(
                             dismiss = { confirmFile = false },
                             confirm = { confirmFile = false; install(state.rpk, device.id, connectFirst) })
                     }
-                    if (stopTransfer && state.session in PairedConnection.installing) {
+                    if (stopTransfer && state.verificationRound == 0 && state.session in PairedConnection.installing) {
                         AlertDialog(onDismissRequest = { stopTransfer = false },
                             title = { Text("Dừng cài đặt?") },
                             text = { Text("WristBridge sẽ ngắt kênh. Nếu đã nhận đủ tệp, đồng hồ vẫn có thể tiếp tục cài đặt.") },
@@ -292,6 +293,7 @@ private fun Hero(state: ProbeState) {
     val compact = LocalConfiguration.current.screenHeightDp < 680
     val heroHeight = if (compact) 126.dp else 186.dp
     val label = when {
+        state.verificationRound > 0 -> "Kiểm tra cài đặt"
         state.session != null -> when (state.session) {
             SessionStage.READY -> "Đã kết nối"
             SessionStage.AUTH -> "Đang xác thực"
@@ -392,7 +394,7 @@ private fun Result(state: ProbeState) {
             "Không ghi nhận ngắt kênh. WristBridge đã chủ động đóng kết nối. Chưa xác thực với đồng hồ.")
     } else {
         val detail = when {
-            state.installed -> "Đồng hồ đã xác nhận cài đặt. Bạn có thể kết nối lại để cập nhật danh sách."
+            state.installed -> "Đã xác nhận cài đặt. Bạn có thể kết nối lại để cập nhật danh sách."
             state.failedStage == SessionStage.READY -> "Bạn có thể chọn RPK và bấm Gửi và cài RPK. WristBridge sẽ kết nối lại sau khi bạn xác nhận."
             state.failedStage in PairedConnection.installing && state.transfer != null ->
                 "Bluetooth đã ghi ${state.transfer.written}/${state.transfer.total} phần. Đồng hồ đã xác nhận ${state.transfer.acknowledged} phần trong lần truyền cuối."

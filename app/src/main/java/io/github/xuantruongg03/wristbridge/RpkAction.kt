@@ -26,9 +26,10 @@ internal enum class RpkAction(val hint: String) {
     READY("Đã xác thực. Sẵn sàng gửi RPK."),
     SENDING("Đang gửi yêu cầu và truyền RPK…"),
     RESULT("Đã gửi tệp. Chờ đồng hồ xác nhận cài đặt."),
+    VERIFYING("Đang kiểm tra phiên bản trên đồng hồ. Không gửi lại RPK."),
     NOT_SENT("Chưa truyền tệp. Kiểm tra nhật ký và kết nối lại."),
     INTERRUPTED("Chưa rõ kết quả. Kiểm tra đồng hồ trước khi gửi lại."),
-    INSTALLED("Đồng hồ đã xác nhận cài đặt gói này.");
+    INSTALLED("Đã xác nhận cài đặt gói này trên đồng hồ.");
 
     val canConfirm get() = this == READY || this == CONNECT || this == RECONNECT
 }
@@ -39,6 +40,7 @@ internal val ProbeState.rpkAction: RpkAction?
         fileError != null -> RpkAction.INVALID
         rpk == null -> null
         installed -> RpkAction.INSTALLED
+        verificationRound > 0 -> RpkAction.VERIFYING
         session == SessionStage.RESULT -> RpkAction.RESULT
         session in PairedConnection.installing -> RpkAction.SENDING
         devices?.access == Access.NEED_PERMISSION -> RpkAction.PERMISSION
@@ -73,6 +75,7 @@ internal class InstallRequest(private val file: RpkPackage, private val deviceId
         state.rpkAction?.canConfirm == true
 
     fun afterList(state: ProbeState, connectedId: String): ProbeState {
+        check(state.verificationRound == 0)
         check(matches(state) && deviceId == connectedId && state.busy && state.session == SessionStage.LISTING)
         return state.copy(session = SessionStage.PREPARE, transfer = null)
     }

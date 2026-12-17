@@ -176,7 +176,10 @@ internal fun WatchAppsCard(state: ProbeState, reload: () -> Unit) {
 internal fun ConnectionProgress(state: ProbeState) {
     val stage = state.session ?: return
     Panel {
-        Text(stage.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        val checking = state.verificationRound > 0
+        val title = if (checking) "Đối chiếu ứng dụng · Lần ${state.verificationRound}/3" else stage.title
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        if (checking && stage != SessionStage.RESULT) Text(stage.title)
         if (stage == SessionStage.CONNECTING && state.connectionAttempt > 0) {
             Text(if (state.retrySeconds > 0) "Sẽ thử lần ${state.connectionAttempt}/4 sau ${state.retrySeconds} giây"
                 else "Lần ${state.connectionAttempt}/4 · Bạn có thể dừng bất cứ lúc nào.")
@@ -193,7 +196,8 @@ internal fun ConnectionProgress(state: ProbeState) {
             }
             else -> {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                if (stage == SessionStage.RESULT) Text("Đã truyền xong. Chờ đồng hồ xác nhận cài đặt.")
+                if (checking) Text("Thiếu phản hồi cuối. WristBridge chỉ đọc danh sách để kiểm tra gói và phiên bản.")
+                else if (stage == SessionStage.RESULT) Text("Đã truyền xong. Chờ đồng hồ xác nhận cài đặt.")
             }
         }
     }

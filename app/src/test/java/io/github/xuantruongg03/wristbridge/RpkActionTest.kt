@@ -73,6 +73,9 @@ class RpkActionTest {
             assertBlocked(state.copy(session = stage), reason)
         }
         assertBlocked(state.copy(installed = true), RpkAction.INSTALLED)
+        for (stage in SessionStage.entries) {
+            assertBlocked(state.copy(session = stage, verificationRound = 1), RpkAction.VERIFYING)
+        }
         assertBlocked(state.copy(busy = false), RpkAction.CONNECTING)
         assertBlocked(state.copy(keyStatus = KeyStatus.EMPTY), RpkAction.NO_KEY)
     }
@@ -131,11 +134,11 @@ class RpkActionTest {
     }
 }
 
-internal fun testRpk(directory: java.io.File): RpkPackage {
+internal fun testRpk(directory: java.io.File, versionCode: Long = 1): RpkPackage {
     val data = ByteArrayOutputStream()
     ZipOutputStream(data).use {
         it.putNextEntry(ZipEntry("manifest.json"))
-        it.write("""{"package":"org.example.watch","name":"Test","versionCode":1,"versionName":"1.0"}""".toByteArray())
+        it.write("""{"package":"org.example.watch","name":"Test","versionCode":$versionCode,"versionName":"1.0"}""".toByteArray())
         it.closeEntry()
         it.putNextEntry(ZipEntry("main.js"))
         it.write(byteArrayOf(0))
