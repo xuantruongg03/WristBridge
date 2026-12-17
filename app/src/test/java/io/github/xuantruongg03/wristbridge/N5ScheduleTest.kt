@@ -56,7 +56,7 @@ class N5ScheduleTest {
             val cards = book.cards.filter { it.deck == deck }
             var cursor = 0
             for ((index, card) in cards.withIndex()) {
-                val notice = n5Notice(cards, cursor)
+                val notice = n5Notice(cards, cursor, N5Delivery.ANDROID)
                 assertEquals(index, cursor)
                 assertEquals("N5 · " + card.front, notice.title)
                 assertTrue(notice.message.endsWith(card.answer))
@@ -67,7 +67,29 @@ class N5ScheduleTest {
                 cursor = notice.next
             }
             assertEquals(0, cursor)
-            assertEquals(n5Notice(cards, cards.lastIndex), n5Notice(cards, -1))
+            assertEquals(n5Notice(cards, cards.lastIndex, N5Delivery.ANDROID), n5Notice(cards, -1, N5Delivery.ANDROID))
+        }
+    }
+
+    @Test fun xmsUsesWordsEvenForOldSchedules() {
+        for (deck in Deck.entries) {
+            assertEquals(Deck.WORD, N5Schedule(deck = deck).noticeDeck)
+            assertEquals(deck, plan.copy(deck = deck).noticeDeck)
+        }
+    }
+
+    @Test fun directNoticesStartWithTheWordAndKeepReadingAndMeaning() {
+        val cards = StudyDeck.read { File("src/main/assets/n5/$it.txt").readLines() }
+            .cards.filter { it.deck == Deck.WORD }
+        cards.forEachIndexed { i, card ->
+            val notice = n5Notice(cards, i, N5Delivery.XMS)
+            assertEquals(card.front, notice.title)
+            assertTrue(notice.message.contains(card.answer))
+            assertEquals((i + 1) % cards.size, notice.next)
+            when (card.front) {
+                "猫" -> assertEquals("ねこ · mèo 🐱", notice.message)
+                "こんにちは" -> assertEquals("xin chào (ban ngày)", notice.message)
+            }
         }
     }
 }

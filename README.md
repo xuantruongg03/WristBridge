@@ -1,6 +1,6 @@
 <img src="docs/wristbridge.svg" width="96" height="96" alt="Biểu tượng WristBridge" />
 
-# WristBridge 0.6.0
+# WristBridge 0.6.1
 
 WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem ứng dụng và cài RPK từ Android. Xác nhận tệp **trước khi kết nối** một lần. Nếu đường truyền bị ngắt sớm, WristBridge có thể tự mở lại kênh và tiếp tục cùng tệp trên cùng đồng hồ.
 
@@ -38,7 +38,7 @@ Khi bật XMS, ứng dụng kiểm tra quyền DEVICE_MANAGER, ứng dụng đã
 
 1. Ngắt phiên gửi RPK. Nếu đã tạm thu hồi quyền **Thiết bị ở gần** của Mi Fitness, cấp lại rồi mở Mi Fitness cho S5 kết nối.
 2. Chọn **Nhắc N5 → XMS trực tiếp → Tìm đồng hồ**, chọn S5. Dùng **Gửi thử** trước. Nếu cần, bấm **Mở N5 trên S5** để yêu cầu mở trang Study trên bản WristKit ghép đúng chữ ký. Lệnh mở trang chỉ chạy khi bạn chủ động bấm.
-3. Chọn bộ thẻ và chu kỳ 30, 60, 90 hoặc 120 phút, cùng giờ bắt đầu và kết thúc theo điện thoại. Hỗ trợ lịch qua đêm. Nhấn **Bật lịch**. Cho phép thông báo, Thiết bị ở gần và các quyền XMS thông báo, quản lý thiết bị khi được hỏi. Lịch chỉ gửi cho đồng hồ đã chọn. Gửi thử không làm nhảy thẻ.
+3. XMS trực tiếp chỉ gửi từ vựng, với tiêu đề là từ tiếng Nhật, bên dưới là cách đọc (nếu có), nghĩa tiếng Việt và biểu tượng minh họa cho một số từ. Đồng hồ cần hỗ trợ ký tự tương ứng để hiện biểu tượng. Qua Android vẫn chọn được bộ thẻ. Chọn chu kỳ 30, 60, 90 hoặc 120 phút, cùng giờ bắt đầu và kết thúc theo điện thoại. Hỗ trợ lịch qua đêm. Nhấn **Bật lịch**. Cho phép thông báo, Thiết bị ở gần và các quyền XMS thông báo, quản lý thiết bị khi được hỏi. Lịch chỉ gửi cho đồng hồ đã chọn. Gửi thử không làm nhảy thẻ.
 4. Bật lịch XMS cũng bật dịch vụ tiền cảnh loại connectedDevice theo dõi trạng thái kết nối S5. Có thể vuốt khỏi đa nhiệm và xem trạng thái trên thông báo thường trực. Dùng **Tắt lịch nhắc** trong thông báo hoặc trong ứng dụng để dừng cả dịch vụ và lịch. Trong phiên Bluetooth trực tiếp, ứng dụng tạm ngưng theo dõi XMS và bỏ qua lượt gửi. Phiên truyền tệp vẫn dừng khi bỏ tác vụ để tránh tự gửi lại.
 5. Nếu Mi Fitness Global không hỗ trợ XMS hoặc S5 không nhận, chọn **Qua Android**, bật chuyển tiếp thông báo của WristBridge trong Mi Fitness, **Gửi thử** rồi **Lưu lịch**. Cách này chỉ dùng lịch hệ thống, không mở kênh XMS. Thông báo sẽ hiện cả trên điện thoại. Hai cách không tự gửi song song.
 
@@ -55,7 +55,7 @@ Mở **Hành trình** và chạm ghim xanh để định vị một lần. Chọ
 ## Cài trên điện thoại
 
 1. Chủ repo [thiết lập khóa ký APK một lần](docs/signing.md). GitHub Actions chỉ xuất APK khi đã đối chiếu thành công chứng chỉ ký cố định.
-2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.6.0-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
+2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.6.1-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
 3. Chọn **Cập nhật** trên cùng điện thoại và hồ sơ Android để giữ AuthKey. Nếu Android đòi gỡ ứng dụng, dừng lại và [kiểm tra chữ ký](docs/signing.md#chuyển-từ-apk-cũ). Gỡ hoặc xóa dữ liệu WristBridge sẽ làm mất khóa.
 4. Bật Bluetooth và cấp quyền **Thiết bị ở gần** trên Android 12 trở lên. Chọn đúng Watch S5 đã ghép đôi, đối chiếu phần cuối địa chỉ. Giữ nguyên Mi Fitness, Notify, dữ liệu và ghép đôi hiện tại.
 

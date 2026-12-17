@@ -215,8 +215,8 @@ internal class N5Reminders(private val app: BridgeApp) {
 
     private suspend fun nextCard(plan: N5Schedule): N5Notice = withContext(Dispatchers.IO) {
         val cards = StudyDeck.read { app.assets.open("n5/$it.txt").bufferedReader().use { file -> file.readLines() } }
-            .cards.filter { it.deck == plan.deck }
-        n5Notice(cards, prefs.getInt("cursor_${plan.deck.name}", 0))
+            .cards.filter { it.deck == plan.noticeDeck }
+        n5Notice(cards, prefs.getInt("cursor_${plan.noticeDeck.name}", 0), plan.delivery)
     }
 
     suspend fun send(plan: N5Schedule, test: Boolean): String {
@@ -258,7 +258,7 @@ internal class N5Reminders(private val app: BridgeApp) {
                 "Đã tạo thông báo Android. Kiểm tra chuyển tiếp trên S5."
             }
             if (!test && stamp == generation) prefs.edit {
-                putInt("cursor_${plan.deck.name}", notice.next)
+                putInt("cursor_${plan.noticeDeck.name}", notice.next)
                 putLong("sentAt", System.currentTimeMillis())
             }
             return result

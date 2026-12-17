@@ -112,7 +112,7 @@ internal fun ReminderScreen(state: ProbeState, onExit: () -> Unit, watch: () -> 
             if (saved.enabled) {
                 PanelN5 {
                     val s = saved.plan
-                    Text("${s.deck.title} · ${s.minutes} phút/lần", fontWeight = FontWeight.Bold)
+                    Text("${s.noticeDeck.title} · ${s.minutes} phút/lần", fontWeight = FontWeight.Bold)
                     Text("${hour(s.startHour)} – ${hour(s.endHour)} · " +
                         if (s.delivery == N5Delivery.XMS) "XMS" else "Android")
                     if (saved.last.isNotBlank()) Text(saved.last, style = MaterialTheme.typography.bodySmall)
@@ -174,7 +174,12 @@ internal fun ReminderScreen(state: ProbeState, onExit: () -> Unit, watch: () -> 
             PanelN5 {
                 Text("Lịch hằng ngày", fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Selection("Nội dung", plan.deck, Deck.entries, { it.title }, Modifier.weight(1f)) {
+                    if (direct) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Nội dung", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                            Text(Deck.WORD.title, Modifier.padding(top = 12.dp), fontWeight = FontWeight.SemiBold)
+                        }
+                    } else Selection("Nội dung", plan.deck, Deck.entries, { it.title }, Modifier.weight(1f)) {
                         plan = plan.copy(deck = it); note = ""
                     }
                     Selection("Lặp lại", plan.minutes, N5Schedule.intervals, { "$it phút" }, Modifier.weight(1f)) {
