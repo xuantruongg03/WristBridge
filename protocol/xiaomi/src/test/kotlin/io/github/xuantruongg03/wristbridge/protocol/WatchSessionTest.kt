@@ -319,4 +319,17 @@ class WatchSessionTest {
         assertThrows(WatchFailure::class.java) { Mochi.confirm(fields { text(1,Mochi.id) }) }
         assertFalse(Mochi.inList(fields { nested(1) { nested(1) { text(1,"other") } } }))
     }
+
+    @Test fun pinsEachMochiRevisionAndRejectsNearMatches() {
+        val old = "4294e6fc1d5676e7624583729c0a9e80a0892fff70238f6b0853128336bfa830"
+        val cub = "20ce4c75907a829460e7d9940d0b04576c96df0714e297ab654bda7dd2023ca3"
+        assertEquals("1.0", Mochi.revision(old))
+        assertEquals("1.1", Mochi.revision(cub))
+        for (hash in listOf(old, cub)) {
+            assertEquals(64, hash.length)
+            val different = (if (hash[0] == '0') "1" else "0") + hash.drop(1)
+            assertThrows(WatchFailure::class.java) { Mochi.revision(different) }
+            assertThrows(WatchFailure::class.java) { Mochi.revision(hash.dropLast(1)) }
+        }
+    }
 }

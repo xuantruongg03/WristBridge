@@ -69,8 +69,8 @@ class RpkPackage internal constructor(
                 }
                 if (face) {
                     val digest = hex(sha.digest())
-                    verify(digest == Mochi.sha256, "Chỉ nhận đúng Mochi-S5.face đã kiểm tra cho Watch S5 46 mm.")
-                    return RpkPackage(target,Mochi.id,"Mochi · S5 46 mm",65536L,"1.0",size,
+                    val revision = Mochi.revision(digest)
+                    return RpkPackage(target,Mochi.id,"Mochi · S5 46 mm",65536L,revision,size,
                         digest,md5.digest(),isFace = true)
                 }
                 val fields = manifest(target)

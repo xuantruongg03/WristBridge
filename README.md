@@ -1,14 +1,16 @@
 <img src="docs/wristbridge.svg" width="96" height="96" alt="Biểu tượng WristBridge" />
 
-# WristBridge 0.7.1
+# WristBridge 0.7.2
 
 WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem ứng dụng và cài RPK từ Android. Xác nhận tệp **trước khi kết nối** một lần. Nếu đường truyền bị ngắt sớm, WristBridge có thể tự mở lại kênh và tiếp tục cùng tệp trên cùng đồng hồ.
 
 ## Mặt đồng hồ hệ thống Mochi · bản thử S5 46 mm
 
-Chọn đúng Xiaomi Watch S5 46 mm Bluetooth Global đã ghép đôi. Tải [Mochi-S5.face](https://github.com/xuantruongg03/WristKit/actions/runs/50063814885/artifacts/17119899253) về Android, giữ nguyên định dạng. Trong tab Đồng hồ chọn **Chọn tệp → Mochi-S5.face → Cài mặt đồng hồ Mochi**, đối chiếu thiết bị rồi xác nhận. Nếu S5 chưa tự chuyển, nhấn giữ mặt chính và chọn Mochi. Không cần cập nhật WristKit, nhập PIN hoặc bật XMS. Để quay lại, chọn mặt cũ trên S5.
+Chọn đúng Xiaomi Watch S5 46 mm Bluetooth Global đã ghép đôi. Tải [Mochi-S5.face](https://github.com/xuantruongg03/WristKit/actions/runs/50068532175/artifacts/17123536857) về Android, giữ nguyên định dạng. Trong tab Đồng hồ chọn **Chọn tệp → Mochi-S5.face → Cài mặt đồng hồ Mochi**, đối chiếu thiết bị rồi xác nhận. Nếu S5 chưa tự chuyển, nhấn giữ mặt chính và chọn Mochi. Không cần cập nhật WristKit, nhập PIN hoặc bật XMS. Để quay lại, chọn mặt cũ trên S5.
 
-- Giới hạn thử nghiệm ở đúng bản có SHA-256 `4294e6fc1d5676e7624583729c0a9e80a0892fff70238f6b0853128336bfa830`. Tệp được cài độc lập, không nhúng vào APK. Mỗi lần build lại mặt có thể cần cập nhật mã băm.
+- [Video Mochi 1.1](https://github.com/xuantruongg03/WristKit/actions/runs/50068532175/artifacts/17122443613) và [bản tương tác HTML](https://github.com/xuantruongg03/WristKit/actions/runs/50068532175/artifacts/17124127473) sử dụng đúng 72 hình trong tệp. Tốc độ video là 24 khung hình/giây. Tốc độ trên S5 cần được đo riêng.
+- WristBridge 0.7.2 nhận Mochi 1.1 với SHA-256 `20ce4c75907a829460e7d9940d0b04576c96df0714e297ab654bda7dd2023ca3` và giữ hỗ trợ Mochi 1.0 với SHA-256 `4294e6fc1d5676e7624583729c0a9e80a0892fff70238f6b0853128336bfa830`. Mặt số được tải riêng. Mỗi lần dựng lại có thể cần cập nhật mã băm.
+- Hai phiên bản có cùng mã mặt. Nếu S5 đã có Mochi, WristBridge giữ nguyên mặt hiện tại và dừng cài. Không tự xóa mặt cũ hoặc dữ liệu nuôi.
 - Cần SPP 3 đã xác thực. Tên Bluetooth chỉ giúp nhận diện. Đồng hồ phải trả được danh sách mặt hợp lệ, chưa có ID Mochi và đồng ý cho cài trước khi truyền MASS loại 16. Nếu có mã từ chối, ứng dụng dừng tại đó. Không tự xóa mặt hoặc can thiệp kiểm tra của firmware.
 - WristBridge kiểm tra kết quả cài mặt có đúng ID và mã thành công 2 hoặc 3. Nếu mất phản hồi sau phần cuối, chỉ đọc lại danh sách để xác nhận mặt mới. Việc firmware S5 Global cho phép dùng mặt ngoài và lưu tiến độ cần được kiểm tra trên thiết bị.
 - Tham khảo [giao thức WatchFace của OronBox](https://github.com/OronCanopy/OronBox/blob/main/protos/xiaomi/wear_watch_face.proto), [trình cài](https://github.com/OronCanopy/OronBox/blob/main/lib/src/device/xiaomi/systems/install_system.dart) và [Gadgetbridge](https://github.com/pschmitt/Gadgetbridge/blob/master/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/services/XiaomiWatchfaceService.java).
@@ -77,7 +79,7 @@ Mở **Hành trình** và chạm ghim xanh để định vị một lần. Chọ
 ## Cài trên điện thoại
 
 1. Chủ repo [thiết lập khóa ký APK một lần](docs/signing.md). GitHub Actions chỉ xuất APK khi đã đối chiếu thành công chứng chỉ ký cố định.
-2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.7.1-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
+2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.7.2-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
 3. Chọn **Cập nhật** trên cùng điện thoại và hồ sơ Android để giữ AuthKey. Nếu Android đòi gỡ ứng dụng, dừng lại và [kiểm tra chữ ký](docs/signing.md#chuyển-từ-apk-cũ). Gỡ hoặc xóa dữ liệu WristBridge sẽ làm mất khóa.
 4. Bật Bluetooth và cấp quyền **Thiết bị ở gần** trên Android 12 trở lên. Chọn đúng Watch S5 đã ghép đôi, đối chiếu phần cuối địa chỉ. Giữ nguyên Mi Fitness, Notify, dữ liệu và ghép đôi hiện tại.
 

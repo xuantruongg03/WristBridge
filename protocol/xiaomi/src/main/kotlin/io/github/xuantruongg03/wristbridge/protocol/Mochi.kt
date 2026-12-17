@@ -3,7 +3,12 @@ package io.github.xuantruongg03.wristbridge.protocol
 /** Xiaomi WearPacket WATCH_FACE (4). Never overwrite, remove or activate a different dial. */
 internal object Mochi {
     const val id = "562081726"
-    const val sha256 = "4294e6fc1d5676e7624583729c0a9e80a0892fff70238f6b0853128336bfa830"
+    // Art revisions share the same dial ID and on-device format version.
+    fun revision(sha256: String): String = when (sha256) {
+        "4294e6fc1d5676e7624583729c0a9e80a0892fff70238f6b0853128336bfa830" -> "1.0"
+        "20ce4c75907a829460e7d9940d0b04576c96df0714e297ab654bda7dd2023ca3" -> "1.1"
+        else -> throw WatchFailure("Chỉ nhận đúng Mochi-S5.face đã kiểm tra cho Watch S5 46 mm.")
+    }
 
     fun request(size: Int) = command(4, 4) {
         nested(6) {

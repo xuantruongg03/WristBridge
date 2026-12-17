@@ -73,7 +73,7 @@ private fun FileDetails(file: RpkPackage) {
         else "${(file.size + 1023) / 1024} KiB"
     Text(file.name, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
     Text(file.packageName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-    Text("v${file.versionName} (${file.versionCode})  ·  $size",
+    Text(if (file.isFace) "Mochi ${file.versionName}  ·  $size" else "v${file.versionName} (${file.versionCode})  ·  $size",
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
