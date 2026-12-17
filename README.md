@@ -1,17 +1,32 @@
 <img src="docs/wristbridge.svg" width="96" height="96" alt="Biểu tượng WristBridge" />
 
-# WristBridge 0.4.4
+# WristBridge 0.5.0
 
 WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem ứng dụng và cài RPK từ Android. Xác nhận tệp **trước khi kết nối** một lần. Nếu đường truyền bị ngắt sớm, WristBridge có thể tự mở lại kênh và tiếp tục cùng tệp trên cùng đồng hồ.
 
-**Giữ khóa đã lưu.** Hãy cài đè lên Build 20 cùng chữ ký. Đọc danh sách và cài RPK cần AuthKey đã lưu trong WristBridge cho đúng đồng hồ. Từ bản 0.4.3, ứng dụng không còn nhập thủ công, liên kết chia sẻ hoặc đăng nhập Xiaomi. ZIP Mi Fitness chỉ dùng để đối chiếu thiết bị. Khi cài mới hoặc khi mất khóa, bạn chỉ có thể thử Bluetooth, SPP và L1.
+**Giữ khóa đã lưu.** Hãy cài đè lên Build 21 cùng chữ ký. Đọc danh sách và cài RPK cần AuthKey đã lưu trong WristBridge cho đúng đồng hồ. Từ bản 0.4.3, ứng dụng không còn nhập thủ công, liên kết chia sẻ hoặc đăng nhập Xiaomi. ZIP Mi Fitness chỉ dùng để đối chiếu thiết bị. Khi cài mới hoặc khi mất khóa, bạn chỉ có thể thử Bluetooth, SPP và L1.
 
-**Mức kiểm chứng.** Watch S5 Global `miwear.watch.p62g` firmware `3.222.007` đã xác thực qua SPP v3, L1 với MPS 32768 và cửa sổ 3. Build 19 mất kênh lúc chờ sau khi đọc danh sách. Build 20 đã được chấp nhận truyền MASS rồi mất kênh khi chưa nhận ACK cho 5 phần của RPK. Hai lần mất kênh xảy ra ở +2506 ms và +2507 ms kể từ khi bắt đầu thử kết nối. Chưa xác định được nguyên nhân. Đã thử khôi phục với đồng hồ mô phỏng. Cần kiểm chứng độ ổn định trên S5 thật.
+**Mức kiểm chứng.** Nhật ký Build 21 trên S5 Global `miwear.watch.p62g` cho thấy SPP 3, L1, xác thực, đọc danh sách và cài RPK thành công. Đồng hồ đã giữ 122.776 byte, xác nhận đủ 45 phần còn lại và báo cài thành công sau khoảng 32 giây tính từ khi bắt đầu. Nhật ký này không ghi các lần mở kênh thất bại trước đó. Cần kiểm tra kết nối lại và XMS trên đồng hồ thật.
+
+## WristKit 0.7.0 cho S5
+
+1. Cài đè APK chính. Chọn S5 → **WristKit → Chọn WristKit 0.7.0 → Gửi và cài RPK**. Đối chiếu và xác nhận **Kết nối và gửi**. Có thể bỏ qua bước chọn tệp từ bộ nhớ. Nút chọn gói thay tệp tạm và chưa gửi lệnh cài.
+2. Gói đã ghép có cùng tên gói Android và cùng chứng thư. Bản WristKit cũ dùng `vn.wristkit.tools` có thể vẫn còn trên đồng hồ. Dùng bản có **N5**. Giữ bản cũ nếu cần dữ liệu cũ. Không gỡ WristBridge hoặc hủy ghép đôi.
+3. Sau khi cài, **Ngắt kết nối** RFCOMM, mở lại Mi Fitness và chờ S5 kết nối. Trên điện thoại, mở **WristKit → Tìm đồng hồ qua XMS**, chọn S5 và cho phép quản lý thiết bị khi Xiaomi hỏi. Khi đã lắng nghe, mở **Pin ĐT** hoặc **Tỷ giá** trên WristKit. Giữ WristBridge mở khi kiểm tra. Android có thể dừng tiến trình nền.
+4. Nút **Tắt XMS** dừng trả lời. Kết nối RFCOMM mới cũng tắt lắng nghe XMS. Mi Fitness phải hỗ trợ XMS và nhận diện ứng dụng. Nếu không tìm được thiết bị, kiểm tra trạng thái Mi Fitness và tên gói WristKit. Tránh xóa dữ liệu.
+
+Khi bật XMS, ứng dụng kiểm tra quyền DEVICE_MANAGER, ứng dụng đã cài và người gửi. Phản hồi gồm mức pin, sạc, nhiệt độ pin nếu có, loại mạng, dung lượng trống và tiết kiệm pin. Khi đồng hồ yêu cầu tỷ giá, Android gọi HTTPS cố định đến Frankfurter với VND và 8 mã ngoại tệ. Các trường pin, tên thiết bị, ZIP, AuthKey và nội dung học không gửi tới dịch vụ tỷ giá. Không nhận URL từ đồng hồ. Nếu có lỗi, WristKit có thể dùng bảng đã lưu.
+
+## Học N5 mỗi ngày
+
+**Học N5** trên điện thoại dùng được khi không cấp Bluetooth hoặc không có mạng. Mỗi ngày đặt mục tiêu 10 thẻ khác nhau. Đoán trước rồi mở đáp án. Thẻ cần ôn quay lại sau 10 phút. Mỗi lần nhớ đúng hạn sẽ tăng khoảng ôn lên 1, 3, 7, 14 rồi 30 ngày. Chọn chủ đề, tìm bằng tiếng Nhật hoặc nghĩa tiếng Việt không dấu, lưu sao hay làm trắc nghiệm. Trắc nghiệm ghi kết quả khi nhấn Tiếp tục.
+
+Bộ nền tảng gồm 650 từ và cụm từ trong 22 chủ đề, 60 mẫu ngữ pháp, 60 câu ví dụ và 142 thẻ kana. Đây là học liệu tự soạn, không phải danh mục JLPT chính thức. Trên S5, mở WristKit và chạm nút **N5** thứ ba hàng dưới. Mỗi lượt tối đa 10 thẻ. Các thẻ chọn **Ôn lại** có danh sách riêng. Tiến độ Android và đồng hồ độc lập.
 
 ## Cài trên điện thoại
 
 1. Chủ repo [thiết lập khóa ký APK một lần](docs/signing.md). GitHub Actions chỉ xuất APK khi đã đối chiếu thành công chứng chỉ ký cố định.
-2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.4.4-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
+2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.5.0-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
 3. Chọn **Cập nhật** trên cùng điện thoại và hồ sơ Android để giữ AuthKey. Nếu Android đòi gỡ ứng dụng, dừng lại và [kiểm tra chữ ký](docs/signing.md#chuyển-từ-apk-cũ). Gỡ hoặc xóa dữ liệu WristBridge sẽ làm mất khóa.
 4. Bật Bluetooth và cấp quyền **Thiết bị ở gần** trên Android 12 trở lên. Chọn đúng Watch S5 đã ghép đôi, đối chiếu phần cuối địa chỉ. Giữ nguyên Mi Fitness, Notify, dữ liệu và ghép đôi hiện tại.
 
@@ -37,7 +52,10 @@ WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem �
 
 Khi chưa lưu AuthKey và chưa đối chiếu được ZIP, **Thử kết nối** gửi Hello rồi theo dõi thụ động 30 hoặc 60 giây. Đồng hồ có thể đóng phiên thụ động. Phiên có AuthKey đi thẳng từ Hello sang L1 và xác thực, không đợi bộ đếm này.
 
-## Khôi phục truyền RPK
+## Mở kết nối và khôi phục truyền RPK
+
+- Với khóa đã lưu, mỗi lần thiết lập kênh được thử tối đa 4 lần khi RFCOMM bận, bị từ chối, đóng hoặc mất đường truyền lúc bắt tay và đọc danh sách ban đầu. Đóng socket cũ, chờ 3, 4 rồi 6 giây. Sau khoảng 35 giây không lên lịch thêm lần mở. Có thể bấm dừng bất cứ lúc nào. Bluetooth tắt, mất ghép đôi, sai quyền, gói sai định dạng hay từ chối xác thực sẽ dừng. Lượt mở lại chưa truyền tệp không tiêu hao số lần khôi phục MASS.
+
 
 - WristBridge tự thử khôi phục tối đa hai lần sau 3 giây và 5 giây trong cùng một yêu cầu đã xác nhận. Có thể dừng trên màn hình hoặc thông báo. Việc chọn tệp hoặc chỉ đọc danh sách không khởi động một lượt cài.
 - Mỗi lần khôi phục, ứng dụng đóng socket cũ, dùng lại RFCOMM tương thích, xác thực lại và đọc danh sách. Nếu gói đích xuất hiện, biến mất hoặc đổi mã phiên bản so với lần đọc đầu, ứng dụng dừng để bạn kiểm tra. Tệp được đối chiếu lại SHA-256 trước khi gửi.
@@ -63,7 +81,7 @@ Nếu Android báo kênh đóng trong hai giây đầu khi mở RFCOMM trước 
 
 ## Kiến trúc và giới hạn
 
-- `:app` dùng Jetpack Compose và một dịch vụ tiền cảnh để giữ socket khi mở trình chọn tệp hoặc xoay màn hình. Chỉ dùng thiết bị đã ghép đôi. APK không yêu cầu quyền Internet, không sửa dữ liệu của ứng dụng khác.
+- `:app` dùng Jetpack Compose và một dịch vụ tiền cảnh để giữ socket khi mở trình chọn tệp hoặc xoay màn hình. Chỉ dùng thiết bị đã ghép đôi. APK dùng quyền Internet cho tỷ giá và ACCESS_NETWORK_STATE cho loại mạng. Không sửa dữ liệu của ứng dụng khác.
 - AuthKey của từng thiết bị được mã hóa AES-256-GCM bằng khóa trong Android Keystore, lưu riêng tại `noBackupFilesDir`. **Xóa** chỉ tác động đến khóa của đồng hồ đang chọn trong WristBridge. Thao tác này không thể hoàn tác. Không đưa khóa vào báo cáo hoặc GitHub.
 - `:protocol:xiaomi` xử lý SPP v2/v3, CRC-16/ARC, trao đổi nonce và HMAC, xác nhận AES-CCM và lệnh protobuf dùng AES-CTR theo giao thức Xiaomi. AuthKey không được gửi trực tiếp. Kênh RFCOMM tương thích không yêu cầu xác thực ở tầng Bluetooth và dữ liệu RPK trên kênh MASS không được mã hóa ở tầng ứng dụng.
 - Tệp được sao vào bộ nhớ đệm riêng, dọn khi nhập tệp mới. Giới hạn 32 MiB cho RPK, 96 MiB khi giải nén, 4.096 mục và 256 KiB cho `manifest.json` ở thư mục gốc. Kiểm tra đường dẫn, kích thước, CRC, `package`, `versionCode` và đối chiếu lại SHA-256 trước khi gửi. Không xác minh danh tính nhà phát hành hay sửa chữ ký RPK.
@@ -88,3 +106,10 @@ Các bài kiểm thử JVM dùng khóa giả lập và phản hồi mô phỏng,
 - [Gadgetbridge, chọn giao thức sau Hello](https://github.com/pschmitt/Gadgetbridge/blob/70b0867aba92c20757b229f30282d81382bdbe73/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/XiaomiSppSupport.java#L263-L285) chọn bộ xử lý V2 cho giá trị từ 2 trở lên. [Cấu trúc tham số phiên](https://github.com/pschmitt/Gadgetbridge/blob/70b0867aba92c20757b229f30282d81382bdbe73/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/XiaomiSppPacketV2.java#L112-L184) có phiên bản, kích thước gói, cửa sổ gửi và thời gian chờ.
 - [OronBox v1.3.0, khởi tạo phiên](https://github.com/OronCanopy/OronBox/blob/v1.3.0/lib/src/device/xiaomi/systems/xiaomi_device_component.dart#L103-L115) và [thiết lập L1](https://github.com/OronCanopy/OronBox/blob/v1.3.0/lib/src/device/xiaomi/protocol/transport/xiaomi_sar_controller.dart#L111-L154) cho thấy bước trao đổi cấu hình sau Hello. Khung L1 dùng tiêu đề 8 byte, thứ tự byte nhỏ trước và CRC-16/ARC trên phần tải. Cấu hình dùng các trường kiểu, độ dài và giá trị.
 - [OronBox, xác thực](https://github.com/OronCanopy/OronBox/blob/v1.3.0/lib/src/device/xiaomi/utils/auth_utils.dart) và [cài ứng dụng](https://github.com/OronCanopy/OronBox/blob/v1.3.0/lib/src/device/xiaomi/systems/install_system.dart) mô tả chuỗi yêu cầu và phản hồi của phiên đã ghép đôi.
+
+
+## Đóng gói cặp ứng dụng
+
+- [WristKit 0.7.0](https://github.com/xuantruongg03/WristKit/tree/9e55123766e7c0cb9b2c4ed46175e954bc2e7bd3) chứa mã nguồn Vela, tài liệu và lệnh `npm run bridge`. Thư mục `vendor/` tại đây chỉ chứa tài nguyên đã biên dịch cho `io.github.xuantruongg03.wristbridge`, chưa ký. Khi nâng phiên bản, thay ZIP, đối chiếu và cập nhật SHA-256 trong workflow cùng `scripts/wristkit.py`, cập nhật phiên bản ở màn hình chọn và sao chép học liệu từ `course/` sang `app/src/main/assets/n5/`.
+- XMS 1.4 từ [bộ demo của Xiaomi](https://cdn.cnbj3-fusion.fds.api.mi-img.com/quickapp-vela/interconnect_dev_test_demo.zip) được ghim SHA-256 trong workflow. Đây là SDK nhị phân dùng cho thử nghiệm trong repo riêng. Kiểm tra quyền phân phối trước khi phát hành ra ngoài.
+- Chỉ trên main, GitHub Actions ký hai lớp Vela của WristKit bằng Python chuẩn và OpenSSL, dùng cùng chứng chỉ đã ghim cho APK. Bước ký không thực thi JS từ gói tài nguyên. APK chứa nguyên vẹn RPK đã ký. Actions xuất cả hai tệp. Bản dựng Android cục bộ thông thường không chứa RPK này. Không lưu khóa ký trong repo WristKit.

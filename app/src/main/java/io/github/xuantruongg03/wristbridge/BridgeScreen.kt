@@ -43,6 +43,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 
 private val Day = lightColorScheme(
+    secondaryContainer = Color(0xFFD7F6ED), onSecondaryContainer = Color(0xFF005848),
     primary = Color(0xFF006B60), onPrimary = Color.White,
     primaryContainer = Color(0xFFD7F6ED), onPrimaryContainer = Color(0xFF005848),
     background = Color(0xFFF3F6F9), onBackground = Ink,
@@ -50,6 +51,7 @@ private val Day = lightColorScheme(
     outlineVariant = Color(0xFFDDE5EB)
 )
 private val Night = darkColorScheme(
+    secondaryContainer = Color(0xFF143F3C), onSecondaryContainer = Mint,
     primary = Mint, onPrimary = Color(0xFF013E37),
     primaryContainer = Color(0xFF143F3C), onPrimaryContainer = Mint,
     background = Color(0xFF08111D), onBackground = Color(0xFFE2ECFA),
@@ -60,6 +62,8 @@ private val Night = darkColorScheme(
 @Composable
 fun BridgeScreen(
     state: ProbeState,
+    client: WristKitClient,
+    chooseWristKit: () -> Boolean,
     pickZip: () -> Unit,
     dismissZip: () -> Unit,
     pickFile: () -> Unit,
@@ -81,11 +85,22 @@ fun BridgeScreen(
     }
     var stopTransfer by remember(state.busy) { mutableStateOf(false) }
     var diagnostics by rememberSaveable { mutableStateOf(false) }
+    var study by rememberSaveable { mutableStateOf(false) }
+    var toolkit by rememberSaveable { mutableStateOf(false) }
+    val xms by client.status.collectAsState()
     var confirmId by remember { mutableStateOf<String?>(null) }
     BackHandler(diagnostics) { diagnostics = false }
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Night else Day) {
         val colors = MaterialTheme.colorScheme
         Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
+            if (study) {
+                StudyScreen(onExit = { study = false }, watch = { study = false; toolkit = true })
+                return@Surface
+            }
+            if (toolkit) {
+                WristKitScreen(state, client, xms, chooseWristKit) { toolkit = false }
+                return@Surface
+            }
             Column(
                 Modifier.safeDrawingPadding().widthIn(max = 620.dp).fillMaxSize()
                     .padding(horizontal = 20.dp),
@@ -125,6 +140,16 @@ fun BridgeScreen(
                         contentPadding = PaddingValues(bottom = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        item {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                FilledTonalButton(onClick = { toolkit = true }, modifier = Modifier.weight(1f)) {
+                                    Text(if (xms.running) "WristKit · Bật" else "WristKit")
+                                }
+                                FilledTonalButton(onClick = { study = true }, modifier = Modifier.weight(1f)) {
+                                    Text("Học N5")
+                                }
+                            }
+                        }
                         item { Hero(state) }
                         if (state.busy && !state.ready) item { SessionProgress(state) }
                         if (!state.busy && (state.issue != null || state.completed)) item { Result(state) }

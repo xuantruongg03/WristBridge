@@ -177,6 +177,10 @@ internal fun ConnectionProgress(state: ProbeState) {
     val stage = state.session ?: return
     Panel {
         Text(stage.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        if (stage == SessionStage.CONNECTING && state.connectionAttempt > 0) {
+            Text(if (state.retrySeconds > 0) "Sẽ thử lần ${state.connectionAttempt}/4 sau ${state.retrySeconds} giây"
+                else "Lần ${state.connectionAttempt}/4 · Bạn có thể dừng bất cứ lúc nào.")
+        }
         when {
             stage == SessionStage.READY -> Text("Đã xác thực · ${state.apps.size} ứng dụng")
             stage == SessionStage.TRANSFER && state.transfer != null -> {

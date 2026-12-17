@@ -1,0 +1,66 @@
+#Giới thiệu và chỉ định
+N は N です|A là B|は đọc là wa, đánh dấu chủ đề. Kết câu lịch sự bằng です.|私は学生です。|わたしはがくせいです。|Tôi là sinh viên.
+N ではありません|Không phải là|Khi nói chuyện có thể dùng じゃありません.|今日は休みではありません。|きょうはやすみではありません。|Hôm nay không phải ngày nghỉ.
+N でした|Đã là|Thì quá khứ lịch sự của です với danh từ.|昨日は日曜日でした。|きのうはにちようびでした。|Hôm qua là Chủ nhật.
+N ではありませんでした|Đã không phải là|Dùng khi phủ định danh từ trong quá khứ.|あの人は先生ではありませんでした。|あのひとはせんせいではありませんでした。|Người kia hồi đó không phải là giáo viên.
+〜ですか|Câu hỏi lịch sự|Thêm か cuối câu, giữ nguyên trật tự từ.|これは何ですか。|これはなんですか。|Đây là cái gì?
+N も|Cũng|も thay は khi chủ đề thứ hai có cùng đặc điểm.|私もベトナム人です。|わたしもベトナムじんです。|Tôi cũng là người Việt Nam.
+N の N|Của, thuộc về|Danh từ đứng trước の bổ nghĩa cho danh từ sau.|これは妹の本です。|これはいもうとのほんです。|Đây là sách của em gái tôi.
+これ・それ・あれ|Cái này, đó, kia|Dùng độc lập. これ gần người nói, それ gần người nghe, あれ xa cả hai.|それは私の傘です。|それはわたしのかさです。|Đó là ô của tôi.
+この・その・あの + N|Danh từ này, đó, kia|Luôn đặt trước một danh từ.|この店は安いです。|このみせはやすいです。|Cửa hàng này bán rẻ.
+ここ・そこ・あそこ|Chỗ này, đó, kia|Hỏi địa điểm bằng どこ.|駅はあそこです。|えきはあそこです。|Nhà ga ở đằng kia.
+#Trợ từ
+N を V|Đối tượng của hành động|を đọc là o, đứng sau tân ngữ.|水を飲みます。|みずをのみます。|Tôi uống nước.
+N で V|Nơi diễn ra hành động|Đặt で sau địa điểm làm gì đó.|図書館で勉強します。|としょかんでべんきょうします。|Tôi học ở thư viện.
+Phương tiện + で|Bằng phương tiện, công cụ|Đặt で sau phương tiện đi lại hoặc dụng cụ.|バスで学校へ行きます。|バスでがっこうへいきます。|Tôi đi xe buýt đến trường.
+N へ 行きます|Đi về hướng|へ đọc là e, chỉ hướng di chuyển.|来月、日本へ行きます。|らいげつ、にほんへいきます。|Tháng sau tôi đi Nhật.
+Thời điểm + に|Vào lúc|Dùng với giờ, ngày cụ thể. Thường bỏ に sau 今日 hay 毎日.|六時に起きます。|ろくじにおきます。|Tôi dậy lúc sáu giờ.
+Người + に|Đối tượng nhận|Dùng に để chỉ người nhận thư, quà hoặc lời nói.|母に手紙を書きます。|ははにてがみをかきます。|Tôi viết thư cho mẹ.
+N と N|Và (liệt kê đủ)|Nối các danh từ trong danh sách đầy đủ.|パンと卵を買います。|パンとたまごをかいます。|Tôi mua bánh mì và trứng.
+Người + と|Cùng với ai|Đặt と sau người cùng thực hiện hành động.|友達と映画を見ます。|ともだちとえいがをみます。|Tôi xem phim cùng bạn.
+N や N など|Nào là … và những thứ khác|Chỉ kể vài ví dụ tiêu biểu.|机の上に本や紙などがあります。|つくえのうえにほんやかみなどがあります。|Trên bàn có sách, giấy và vài thứ khác.
+〜から〜まで|Từ … đến …|Dùng cho cả thời gian và địa điểm.|九時から五時まで働きます。|くじからごじまではたらきます。|Tôi làm việc từ chín giờ đến năm giờ.
+#Tồn tại và sở thích
+N があります|Có đồ vật, sự việc|Dùng あります cho vật, cây cối hoặc sự kiện.|明日、試験があります。|あした、しけんがあります。|Ngày mai có bài thi.
+N がいます|Có người, động vật|Dùng います khi nói về người và động vật.|庭に猫がいます。|にわにねこがいます。|Trong vườn có mèo.
+N は 場所 にあります|Vật nằm ở đâu|Khi vật đã biết là chủ đề, nêu nơi chốn trước に.|鍵は箱の中にあります。|かぎははこのなかにあります。|Chìa khóa ở trong hộp.
+N が好きです|Thích điều gì|Đánh dấu đối tượng yêu thích bằng が.|私は音楽が好きです。|わたしはおんがくがすきです。|Tôi thích âm nhạc.
+N が上手です|Giỏi việc gì|Dùng để nhận xét kỹ năng của người khác.|姉は料理が上手です。|あねはりょうりがじょうずです。|Chị gái tôi nấu ăn giỏi.
+N が分かります|Hiểu điều gì|Đặt が sau nội dung mình hiểu.|日本語が少し分かります。|にほんごがすこしわかります。|Tôi hiểu một chút tiếng Nhật.
+N が欲しいです|Muốn có thứ gì|Dùng với danh từ chỉ thứ người nói muốn có.|新しい靴が欲しいです。|あたらしいくつがほしいです。|Tôi muốn có đôi giày mới.
+N だけ|Chỉ, duy nhất|Giới hạn số lượng hoặc phạm vi.|一つだけください。|ひとつだけください。|Cho tôi một cái thôi.
+Từ hỏi + も + phủ định|Ngay cả … cũng không|Đi với từ nghi vấn để phủ định toàn bộ.|教室に誰もいません。|きょうしつにだれもいません。|Không có ai trong lớp.
+〜くらい|Khoảng bao nhiêu|Đứng sau lượng hoặc khoảng thời gian, cũng đọc ぐらい.|毎日一時間くらい読みます。|まいにちいちじかんくらいよみます。|Mỗi ngày tôi đọc khoảng một tiếng.
+#Tính từ và so sánh
+Aい + N|Tính từ đuôi い bổ nghĩa danh từ|Giữ nguyên い trước danh từ.|大きい犬がいます。|おおきいいぬがいます。|Có một con chó to.
+Aな + N|Tính từ đuôi な bổ nghĩa danh từ|Thêm な trước danh từ, kể cả với きれい.|ここは静かな町です。|ここはしずかなまちです。|Đây là một thị trấn yên tĩnh.
+Aくないです|Phủ định tính từ い|Đổi い cuối thành くない. Riêng いい đổi thành よくない.|今日は寒くないです。|きょうはさむくないです。|Hôm nay trời không lạnh.
+Aかったです|Tính từ い trong quá khứ|Đổi い cuối thành かった. Riêng いい thành よかった.|映画は面白かったです。|えいがはおもしろかったです。|Bộ phim rất thú vị.
+Aくなかったです|Quá khứ phủ định của tính từ い|Bỏ い cuối rồi thêm くなかったです.|試験は難しくなかったです。|しけんはむずかしくなかったです。|Bài thi đã không khó.
+Aではありません|Phủ định tính từ な|Bỏ な trước ではありません.|今日は暇ではありません。|きょうはひまではありません。|Hôm nay tôi không rảnh.
+Aくて、〜|Nối hai tính chất với tính từ い|Bỏ い cuối rồi thêm くて.|この店は安くて便利です。|このみせはやすくてべんりです。|Cửa hàng này rẻ và tiện lợi.
+Aで、〜|Nối hai tính chất với tính từ な|Dùng で sau gốc tính từ đuôi な.|この部屋は静かできれいです。|このへやはしずかできれいです。|Phòng này yên tĩnh và sạch sẽ.
+A は B より〜|A hơn B|より đứng sau đối tượng làm mốc so sánh.|電車はバスより速いです。|でんしゃはバスよりはやいです。|Tàu điện nhanh hơn xe buýt.
+N の中で一番〜|Nhất trong một nhóm|Đặt phạm vi so sánh trước の中で.|果物の中でりんごが一番好きです。|くだもののなかでりんごがいちばんすきです。|Trong các loại quả, tôi thích táo nhất.
+#Động từ lịch sự
+Vます|Hành động thường lệ hoặc tương lai|ます có thể chỉ thói quen hoặc dự định tùy ngữ cảnh.|毎朝、新聞を読みます。|まいあさ、しんぶんをよみます。|Sáng nào tôi cũng đọc báo.
+Vません|Phủ định hiện tại hoặc tương lai|Thay ます bằng ません.|お酒は飲みません。|おさけはのみません。|Tôi không uống rượu.
+Vました|Hành động đã xảy ra|Thay ます bằng ました.|昨日、海へ行きました。|きのう、うみへいきました。|Hôm qua tôi đã đi biển.
+Vませんでした|Hành động đã không xảy ra|Dạng phủ định quá khứ của ます.|今朝は何も食べませんでした。|けさはなにもたべませんでした。|Sáng nay tôi không ăn gì.
+Vませんか|Mời ai làm cùng|Thay ます bằng ませんか để mời một cách nhẹ nhàng.|一緒にお茶を飲みませんか。|いっしょにおちゃをのみませんか。|Bạn uống trà cùng tôi nhé?
+Vましょう|Cùng làm nhé|Thay ます bằng ましょう để đề nghị cùng hành động.|少し休みましょう。|すこしやすみましょう。|Chúng ta nghỉ một lát nhé.
+Vましょうか|Đề nghị giúp đỡ|Thêm か sau ましょう khi đề nghị làm giúp.|荷物を持ちましょうか。|にもつをもちましょうか。|Để tôi xách hành lý giúp nhé?
+Vたいです|Muốn làm gì|Bỏ ます rồi thêm たいです. たい chia như tính từ い.|日本へ行きたいです。|にほんへいきたいです。|Tôi muốn đi Nhật.
+Vに行きます|Đi để làm gì|Dùng phần trước ます để chỉ mục đích chuyến đi.|本を買いに行きます。|ほんをかいにいきます。|Tôi đi mua sách.
+Vながら|Vừa làm A vừa làm B|Bỏ ます rồi thêm ながら. Hành động chính đặt sau.|音楽を聞きながら歩きます。|おんがくをききながらあるきます。|Tôi vừa đi bộ vừa nghe nhạc.
+#Thể động từ và liên kết
+Vてください|Hãy làm giúp|Dùng thể て để yêu cầu một cách lịch sự.|ここに名前を書いてください。|ここになまえをかいてください。|Hãy viết tên vào đây.
+Vています|Đang làm, đang ở trạng thái|Thể て kết hợp với います cũng chỉ trạng thái kéo dài.|今、本を読んでいます。|いま、ほんをよんでいます。|Bây giờ tôi đang đọc sách.
+Vてもいいですか|Xin phép làm gì|Thêm もいいですか sau thể て.|写真を撮ってもいいですか。|しゃしんをとってもいいですか。|Tôi chụp ảnh có được không?
+Vてはいけません|Không được phép làm|Dùng để nêu quy định hoặc điều cấm.|ここで泳いではいけません。|ここでおよいではいけません。|Không được bơi ở đây.
+Vてから|Sau khi làm xong|Thể て cộng から nhấn mạnh thứ tự hai hành động.|手を洗ってから食べます。|てをあらってからたべます。|Tôi rửa tay xong rồi ăn.
+Vる前に|Trước khi làm|Dùng động từ dạng từ điển trước 前に.|寝る前に歯を磨きます。|ねるまえにはをみがきます。|Tôi đánh răng trước khi ngủ.
+Vないでください|Xin đừng làm|Dùng thể ない rồi thêm でください.|窓を開けないでください。|まどをあけないでください。|Xin đừng mở cửa sổ.
+Vることができます|Có khả năng làm|Đặt dạng từ điển trước ことができます.|私は漢字を読むことができます。|わたしはかんじをよむことができます。|Tôi có thể đọc chữ Hán.
+〜から、〜|Vì … nên …|Nêu nguyên nhân trước から và kết quả phía sau.|雨ですから、家にいます。|あめですから、いえにいます。|Vì trời mưa nên tôi ở nhà.
+〜が、〜|Tuy … nhưng …|Nối hai vế có ý trái ngược bằng が.|日本語は難しいですが、楽しいです。|にほんごはむずかしいですが、たのしいです。|Tiếng Nhật khó nhưng học rất vui.

@@ -17,7 +17,7 @@ object VersionProbe {
         3, 0, 0, 1, 0, END.toByte()
     )
 
-    class InvalidResponse : IOException()
+    class InvalidResponse(val emptyStream: Boolean = false) : IOException()
 
     /** The caller must close the transport on timeout or cancellation to interrupt read(). */
     fun exchange(input: InputStream, output: OutputStream, onSent: () -> Unit): Int {
@@ -32,7 +32,7 @@ object VersionProbe {
         while (size < MAX_READ) {
             // Leave any bytes of the next protocol frame on the same stream.
             val count = input.read(buffer, size, minOf(needed, MAX_READ - size))
-            if (count < 0) throw InvalidResponse()
+            if (count < 0) throw InvalidResponse(emptyStream = size == 0)
             if (count == 0) throw IOException()
             size += count
 

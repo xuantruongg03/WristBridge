@@ -265,7 +265,7 @@ class PairedConnectionTest {
         }
     }
 
-    @Test fun transientOpenClosesOldSocketBeforeOneRetryAndNeverRetriesAfterHello() = runBlocking {
+    @Test fun transientOpenClosesOldSocketBeforeRetryAndStopsOnProtocolFailure() = runBlocking {
         val screen = state()
         val first = Link(IOException("socket closed or timeout ${watch.id}"))
         val second = Link(null)
@@ -286,14 +286,71 @@ class PairedConnectionTest {
         assertFalse(screen.value.report().contains(watch.id))
     }
 
-    @Test fun refusalStopsImmediatelyWithoutSendingAnything() = runBlocking {
+    @Test fun refusalHasABoundedRetryBudgetWithoutSendingAnything() = runBlocking {
         val screen = state()
-        val link = Link(IOException("refused"))
-        PairedConnection(screen, { _, _ -> link }, unusedVault()).execute()
-        assertEquals(1, link.closes)
-        assertEquals(0, link.hellos)
+        val links = mutableListOf<Link>()
+        val waits = mutableListOf<Long>()
+        PairedConnection(screen, { _, _ ->
+            Link(IOException("refused")).also { links.add(it) }
+        }, unusedVault()) {
+            assertEquals(1, links.last().closes)
+            waits.add(it)
+        }.execute()
+        assertEquals(listOf(3000L, 4000L, 6000L), waits)
+        assertEquals(4, links.size)
+        assertTrue(links.all { it.hellos == 0 && it.closes == 1 })
         assertNull(screen.value.session)
         assertFalse(screen.value.installed)
         assertFalse(screen.value.ready)
+    }
+
+    @Test(timeout = 5000) fun oneConfirmationSurvivesBusyEmptyHelloAndDroppedList() = runBlocking {
+        val screen = state()
+        val file = testRpk(folder.root)
+        screen.value = screen.value.copy(rpk = file)
+        val peer = ShortSession()
+        val interrupted = object : WatchSession by ShortSession() {
+            override fun listApps(): List<WatchApp> = throw SppIoFailure(false, IOException("closed"))
+        }
+        val links = listOf(Link(IOException("busy")), Link(null), Link(null, interrupted), Link(null, peer))
+        var attempts = 0
+        PairedConnection(screen, { id, _ ->
+            assertEquals(watch.id, id)
+            val link = links[attempts++]
+            if (attempts == 2) object : SessionLink by link {
+                override fun exchange(onSent: () -> Unit): Int = VersionProbe.exchange(
+                    byteArrayOf().inputStream(), java.io.ByteArrayOutputStream(), onSent)
+            } else link
+        }, savedVault()) {
+            assertEquals(1, links[attempts - 1].closes)
+            assertEquals(attempts + 1, screen.value.connectionAttempt)
+        }.execute(InstallRequest(file, watch.id))
+        assertEquals(4, attempts)
+        assertTrue(links.all { it.closes == 1 })
+        assertTrue(screen.value.installed)
+        assertEquals(1, peer.events.count { it == SessionStage.PREPARE })
+        assertFalse(screen.value.report().contains(watch.id))
+    }
+
+    @Test fun permanentErrorsStopOnFirstAttempt() = runBlocking {
+        for (error in listOf(BluetoothOff(), NoLongerPaired(), LowEnergyOnly(), SecurityException(),
+            VersionProbe.InvalidResponse(), L1Probe.InvalidFrame())) {
+            var opens = 0
+            PairedConnection(state(), { _, _ -> opens++; throw error }, unusedVault()) {
+                fail("Unexpected retry")
+            }.execute()
+            assertEquals(1, opens)
+        }
+    }
+
+    @Test(timeout = 5000) fun stopWhileBusyPreventsFurtherAttempts() = runBlocking {
+        val screen = state()
+        val link = Link(IOException("busy"))
+        val job = launch { PairedConnection(screen, { _, _ -> link }, unusedVault()).execute() }
+        screen.first { it.retrySeconds > 0 }
+        job.cancelAndJoin()
+        assertEquals(1, link.closes)
+        assertEquals(0, screen.value.retrySeconds)
+        assertFalse(screen.value.busy)
     }
 }

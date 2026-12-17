@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<BridgeModel>()
+    private val client by viewModels<WristKitClient>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,6 +31,8 @@ class MainActivity : ComponentActivity() {
             val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), model::selectRpk)
             val zip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), model::selectZip)
             BridgeScreen(
+                client = client,
+                chooseWristKit = model::chooseWristKit,
                 pickZip = {
                     if (model.beginZip()) {
                         zip.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
@@ -47,10 +50,10 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 reload = model::reloadApps,
-                install = model::install,
+                install = { file, id, first -> client.stop(); model.install(file, id, first) },
                 state = state,
                 choose = model::choose,
-                probe = model::probe,
+                probe = { client.stop(); model.probe() },
                 configure = model::configure,
                 cancel = model::cancel,
                 deleteKey = model::deleteKey,

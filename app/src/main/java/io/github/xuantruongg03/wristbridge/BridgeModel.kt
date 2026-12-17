@@ -30,6 +30,8 @@ data class ProbeState(
     val checkingZip: Boolean = false,
     val fitness: FitnessSummary? = null,
     val session: SessionStage? = null,
+    val connectionAttempt: Int = 0,
+    val retrySeconds: Int = 0,
     val failedStage: SessionStage? = null,
     val apps: List<WatchApp> = emptyList(),
     val rpk: RpkPackage? = null,
@@ -206,6 +208,18 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
             mutable.update { it.copy(importing = false) }
             return
         }
+        importPackage(uri)
+    }
+
+    fun chooseWristKit(): Boolean {
+        if (mutable.value.selected == null || !beginRpk()) return false
+        importPackage(null)
+        return true
+    }
+
+    // A cancelled DocumentsUI request never reaches this function.
+    private fun importPackage(uri: Uri?) {
+        val old = mutable.value
         mutable.update {
             it.copy(rpk = null, fileError = null, installed = false, transfer = null,
                 failedStage = it.failedStage?.takeUnless { step -> step in PairedConnection.installing })
@@ -214,7 +228,7 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
             val result = runCatching {
                 old.rpk?.close()
                 val resolver = host.contentResolver
-                val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                val name = if (uri == null) "WristKit.rpk" else resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
                     if (it.moveToFirst()) it.getString(0) else null
                 }
                 if (name != null && !name.endsWith(".rpk", ignoreCase = true)) {
@@ -222,10 +236,17 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
                 }
                 val dir = File(host.cacheDir, "rpk").apply { mkdirs() }
                 dir.listFiles()?.filter { it.name.startsWith("rpk-") }?.forEach { it.delete() }
-                checkNotNull(resolver.openInputStream(uri)).use { RpkPackage.stage(it, dir) }
+                val stream = if (uri == null) host.assets.open("WristKit.rpk") else checkNotNull(resolver.openInputStream(uri))
+                stream.use { RpkPackage.stage(it, dir) }.also { file ->
+                    if (uri == null && file.packageName != host.packageName) {
+                        file.close()
+                        throw WatchFailure("Gói WristKit không khớp với bản Android.")
+                    }
+                }
             }
             val error = result.exceptionOrNull()?.let {
-                (it as? WatchFailure)?.reason ?: "Không đọc được tệp đã chọn. Hãy chọn lại từ bộ nhớ máy."
+                (it as? WatchFailure)?.reason ?: if (uri == null) "Thiếu WristKit trong bản này. Hãy dùng APK chính từ GitHub Actions."
+                else "Không đọc được tệp đã chọn. Hãy chọn lại từ bộ nhớ máy."
             }
             mutable.update { it.copy(importing = false, rpk = result.getOrNull(), fileError = error) }
         }
