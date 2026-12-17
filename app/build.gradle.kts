@@ -17,7 +17,7 @@ android {
         versionCode = providers.gradleProperty("ciBuildNumber").orNull?.let {
             5 + it.toInt().also { number -> require(number in 1..2_099_999_995) }
         } ?: 5
-        versionName = "0.6.1"
+        versionName = "0.7.0"
     }
 
     buildTypes {
@@ -42,6 +42,8 @@ android {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
+    implementation("com.google.zxing:core:3.5.3")
+    testImplementation("org.json:json:20240303")
     implementation(files("libs/xms-wearable-lib_1.4_release.aar"))
     implementation(project(":protocol:xiaomi"))
     implementation(platform("androidx.compose:compose-bom:2025.05.01"))

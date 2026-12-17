@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
 internal enum class Section(val label: String) {
     WATCH("Đồng hồ"), JOURNEY("Hành trình"), N5("Nhắc N5"), TOOLS("Tiện ích")
 }
-internal enum class Detail { DEVICES, KIT, LOG }
+internal enum class Detail { DEVICES, KIT, LOG, PERSONAL }
 
 @Composable
 internal fun compactWindow(height: Int): Boolean {
@@ -125,6 +125,7 @@ internal fun ToolsScreen(running: Boolean, open: (Detail) -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Tiện ích", fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 16.dp))
+        MenuRow("Bộ sưu tập", "Mã 2FA, thẻ QR và đồng hồ thú cưng", Icons.Default.Lock) { open(Detail.PERSONAL) }
         MenuRow("WristKit", if (running) "Đang mở kênh XMS" else "Tải RPK và kết nối qua XMS", Icons.Default.Share) { open(Detail.KIT) }
         MenuRow("Thiết bị và kết nối", "Đổi đồng hồ, Mi Fitness và AuthKey", Icons.Default.Settings) { open(Detail.DEVICES) }
         MenuRow("Nhật ký", "Xem và sao chép báo cáo kết nối", Icons.AutoMirrored.Filled.List) { open(Detail.LOG) }

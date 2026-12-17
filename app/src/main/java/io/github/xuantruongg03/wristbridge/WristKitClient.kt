@@ -33,7 +33,9 @@ data class WristKitStatus(
     val note: String = "Mở Mi Fitness và kết nối S5 trước khi bật XMS.",
     val devices: List<String> = emptyList(),
     val running: Boolean = false,
-    val waiting: Boolean = false
+    val waiting: Boolean = false,
+    val sharing: Boolean = false,
+    val peerName: String = ""
 )
 
 internal suspend fun <T> Task<T>.resultOrThrow(): T = suspendCancellableCoroutine { c ->
@@ -52,6 +54,11 @@ class WristKitClient(private val app: Application) : AndroidViewModel(app) {
     private val phone = Mutex()
     private val rates = Mutex()
 
+    private var shareEpoch = 0L
+    fun share(enabled: Boolean) {
+        shareEpoch++
+        mutable.value = mutable.value.copy(sharing = enabled && mutable.value.running)
+    }
     fun discover() {
         stop()
         val token = generation
@@ -72,7 +79,7 @@ class WristKitClient(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun connect(index: Int) {
-        val id = nodes.getOrNull(index)?.first ?: return
+        val (id,name) = nodes.getOrNull(index) ?: return
         stop()
         val token = generation
         mutable.value = WristKitStatus("Kiểm tra quyền DEVICE_MANAGER trong Mi Fitness…", waiting = true)
@@ -98,7 +105,7 @@ class WristKitClient(private val app: Application) : AndroidViewModel(app) {
                     listening = id
                     Wearable.getMessageApi(app).addListener(id, listener).resultOrThrow()
                 }
-                if (token == generation) mutable.value = WristKitStatus("Đang lắng nghe · Mở Pin ĐT trên S5.", running = true)
+                if (token == generation) mutable.value = WristKitStatus("Đang lắng nghe · Mở Pin ĐT hoặc ví cá nhân trên S5.", running = true, peerName = name)
             } catch (_: Exception) {
                 if (token == generation) {
                     stop()
@@ -111,7 +118,23 @@ class WristKitClient(private val app: Application) : AndroidViewModel(app) {
     private suspend fun handle(token: Long, id: String, bytes: ByteArray) {
         fun active() = token == generation && listening == id && mutable.value.running
         if (!active()) return
-        val req = WristKitMessages.request(bytes) ?: return
+        val req = WristKitMessages.request(bytes)
+        if (req == null) {
+            if (!mutable.value.sharing) return
+            val epoch = shareEpoch
+            runCatching {
+                withTimeout(7000L) {
+                    val request = JSONObject(bytes.decodeToString(throwOnInvalidSequence = true))
+                    if (request.optString("type") != "wristkit.personal.get") return@withTimeout
+                    check(Wearable.getAuthApi(app).checkPermission(id, Permission.DEVICE_MANAGER).resultOrThrow() == true)
+                    val reply = withContext(Dispatchers.IO) { PersonalStore.reply(app,request) } ?: return@withTimeout
+                    val encoded = reply.toString().toByteArray()
+                    if (active() && epoch == shareEpoch && mutable.value.sharing && encoded.size <= 1024)
+                        Wearable.getMessageApi(app).sendMessage(id,encoded).resultOrThrow()
+                }
+            }
+            return
+        }
         val mutex = if (req.fx) rates else phone
         if (!mutex.tryLock()) return
         try {
@@ -126,9 +149,9 @@ class WristKitClient(private val app: Application) : AndroidViewModel(app) {
                 if (req.fx && reply.getJSONArray("rates").length() == 0) "Chưa lấy được tỷ giá. Đồng hồ có thể dùng bảng đã lưu."
                 else "Đã gửi $title qua XMS."
             }
-            if (active() && status != null) mutable.value = WristKitStatus(status, running = true)
+            if (active() && status != null) mutable.value = mutable.value.copy(note = status)
         } catch (_: Exception) {
-            if (active()) mutable.value = WristKitStatus("Lỗi phản hồi XMS. Hãy kiểm tra Mi Fitness hoặc kết nối lại.", running = true)
+            if (active()) mutable.value = mutable.value.copy(note = "Lỗi phản hồi XMS. Hãy kiểm tra Mi Fitness hoặc kết nối lại.")
         } finally {
             mutex.unlock()
         }

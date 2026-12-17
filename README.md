@@ -1,8 +1,21 @@
 <img src="docs/wristbridge.svg" width="96" height="96" alt="Biểu tượng WristBridge" />
 
-# WristBridge 0.6.1
+# WristBridge 0.7.0
 
 WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem ứng dụng và cài RPK từ Android. Xác nhận tệp **trước khi kết nối** một lần. Nếu đường truyền bị ngắt sớm, WristBridge có thể tự mở lại kênh và tiếp tục cùng tệp trên cùng đồng hồ.
+
+## Bộ sưu tập trên điện thoại và S5
+
+1. Cài [WristKit bản chính 0.9.0](https://github.com/xuantruongg03/WristKit/releases/latest) trở lên. Ngắt RFCOMM rồi kết nối lại S5 trong Mi Fitness. Vào **Tiện ích → WristKit** và chọn đúng S5 để mở XMS.
+2. Vào **Tiện ích → Bộ sưu tập**, tạo PIN ngẫu nhiên 10 số. Kho tự khóa khi ra nền hoặc sau 3 phút. Dùng cùng PIN cho mục 2FA trên đồng hồ.
+3. **2FA** hỗ trợ tối đa 8 tài khoản TOTP. Quét QR đăng ký bằng máy ảnh hoặc chọn ảnh từ điện thoại. Hỗ trợ SHA-1/256/512, 6 hoặc 8 số, chu kỳ 15–120 giây. HOTP và QR chuyển nhiều tài khoản chưa được hỗ trợ. Kiểm tra mã trên cả hai máy với tài khoản thử trước. Giữ mã khôi phục của dịch vụ.
+4. **QR** lưu 8 thẻ, mỗi thẻ tối đa 192 byte UTF-8. Nhập chữ, URL hoặc đọc QR trong ảnh. Ảnh thường cần có liên kết riêng. Ứng dụng không tải ảnh lên mạng. QR và giao diện được lưu không khóa trên đồng hồ, chỉ dùng với nội dung công khai.
+5. Trong **Thú cưng**, chọn màu, mèo, thỏ hoặc ẩn, bật giây tùy ý. Đồng hồ này chạy trong WristKit.
+6. Bật **Cho S5 đồng bộ qua XMS** sau khi kiểm tra tên đồng hồ và giữ trang này mở. Trên S5, mở biểu tượng ví xanh cạnh N5 hoặc chạm XMS, đợi OK. Nếu thấy Offline, bản cũ vẫn còn. Mở lại ví sau mỗi lần sửa hay xóa. S5 tự tính mã khi ngoại tuyến theo giờ hệ thống và khóa sau 45 giây hoặc khi ẩn trang.
+
+**Sao lưu trước khi cài lại.** Vào **Sao lưu → Tạo tệp**, chọn nơi lưu ngoài dữ liệu ứng dụng, mở lại kho và đặt mật khẩu riêng từ 12 ký tự. Tệp .wbk chứa bộ sưu tập, không chứa AuthKey Bluetooth hay hành trình. Tạo lại sau mỗi lần thay đổi. Sau khi cài lại APK, tạo kho, chọn **Sao lưu → Khôi phục** và xác nhận thay thế trước khi đồng bộ. Nếu gỡ RPK, đồng bộ lại từ điện thoại. Đồng hồ không xuất khóa về Android. Không thể khôi phục khi mất cả bản gốc lẫn tệp hoặc mật khẩu.
+
+**Bảo mật.** Android dùng AES-256-GCM với Android Keystore và lớp PIN cho dữ liệu gốc. Sao lưu dùng PBKDF2-HMAC-SHA256 với 600.000 vòng và AES-GCM. S5 nhận dữ liệu TOTP mã hóa trước khi truyền qua XMS, không nhận PIN. Bản trên đồng hồ dùng 4.096 vòng để phù hợp phần cứng. Nếu tệp trên S5 bị sao chép, PIN vẫn có thể bị dò ngoại tuyến. Tránh PIN dễ đoán, không dùng chung mã mở máy. Tính năng thử nghiệm chưa được kiểm toán bảo mật.
 
 ## Điều hướng
 
@@ -55,7 +68,7 @@ Mở **Hành trình** và chạm ghim xanh để định vị một lần. Chọ
 ## Cài trên điện thoại
 
 1. Chủ repo [thiết lập khóa ký APK một lần](docs/signing.md). GitHub Actions chỉ xuất APK khi đã đối chiếu thành công chứng chỉ ký cố định.
-2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.6.1-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
+2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.7.0-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
 3. Chọn **Cập nhật** trên cùng điện thoại và hồ sơ Android để giữ AuthKey. Nếu Android đòi gỡ ứng dụng, dừng lại và [kiểm tra chữ ký](docs/signing.md#chuyển-từ-apk-cũ). Gỡ hoặc xóa dữ liệu WristBridge sẽ làm mất khóa.
 4. Bật Bluetooth và cấp quyền **Thiết bị ở gần** trên Android 12 trở lên. Chọn đúng Watch S5 đã ghép đôi, đối chiếu phần cuối địa chỉ. Giữ nguyên Mi Fitness, Notify, dữ liệu và ghép đôi hiện tại.
 

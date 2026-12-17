@@ -97,6 +97,7 @@ fun BridgeScreen(
                         val route = detail?.name ?: section.name
                         pages.SaveableStateProvider(route) {
                             when (detail) {
+                                Detail.PERSONAL -> PersonalScreen(client, xms, ::back) { detail = Detail.KIT }
                                 Detail.KIT -> WristKitScreen(state, client, xms, { go(Section.WATCH); pickFile() }, ::back)
                                 Detail.LOG -> Column(Modifier.padding(horizontal = 18.dp)) {
                                     PageHeader("Chẩn đoán", ::back)
