@@ -1,6 +1,6 @@
 <img src="docs/wristbridge.svg" width="96" height="96" alt="Biểu tượng WristBridge" />
 
-# WristBridge 0.5.3
+# WristBridge 0.5.4
 
 WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem ứng dụng và cài RPK từ Android. Xác nhận tệp **trước khi kết nối** một lần. Nếu đường truyền bị ngắt sớm, WristBridge có thể tự mở lại kênh và tiếp tục cùng tệp trên cùng đồng hồ.
 
@@ -12,21 +12,35 @@ WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem �
 
 1. Cài đè APK chính. Tải tệp `.rpk` từ [WristKit Releases](https://github.com/xuantruongg03/WristKit/releases/latest) bằng tài khoản có quyền truy cập repo riêng. Chọn S5 → **Chọn RPK** → chọn tệp vừa tải → **Gửi và cài RPK**. Kiểm tra tên gói, phiên bản và mã SHA-256 trước khi xác nhận. Có thể dùng mục **WristKit** để mở trang phát hành và chọn tệp trên điện thoại.
 2. Gói đã ghép có cùng tên gói Android và cùng chứng thư. Bản WristKit cũ dùng `vn.wristkit.tools` có thể vẫn còn trên đồng hồ. Dùng bản có **N5**. Giữ bản cũ nếu cần dữ liệu cũ. Không gỡ WristBridge hoặc hủy ghép đôi.
-3. Sau khi cài, **Ngắt kết nối** RFCOMM, mở lại Mi Fitness và chờ S5 kết nối. Trên điện thoại, mở **WristKit → Tìm đồng hồ qua XMS**, chọn S5 và cho phép quản lý thiết bị khi Xiaomi hỏi. Khi đã lắng nghe, mở **Pin ĐT** hoặc **Tỷ giá** trên WristKit. Giữ WristBridge mở khi kiểm tra. Android có thể dừng tiến trình nền.
+3. Sau khi cài, **Ngắt kết nối** RFCOMM, mở lại Mi Fitness và chờ S5 kết nối. Trên điện thoại, mở **WristKit → Tìm đồng hồ qua XMS**, chọn S5 và cho phép quản lý thiết bị khi Xiaomi hỏi. Khi đã lắng nghe, mở **Pin ĐT** trên WristKit. Giữ màn hình WristBridge mở khi kiểm tra tính năng trả lời pin. Lịch nhắc N5 có dịch vụ riêng.
 4. Nút **Tắt XMS** dừng trả lời. Kết nối RFCOMM mới cũng tắt lắng nghe XMS. Mi Fitness phải hỗ trợ XMS và nhận diện ứng dụng. Nếu không tìm được thiết bị, kiểm tra trạng thái Mi Fitness và tên gói WristKit. Tránh xóa dữ liệu.
 
-Khi bật XMS, ứng dụng kiểm tra quyền DEVICE_MANAGER, ứng dụng đã cài và người gửi. Phản hồi gồm mức pin, sạc, nhiệt độ pin nếu có, loại mạng, dung lượng trống và tiết kiệm pin. Khi đồng hồ yêu cầu tỷ giá, Android gọi HTTPS cố định đến Frankfurter với VND và 8 mã ngoại tệ. Các trường pin, tên thiết bị, ZIP, AuthKey và nội dung học không gửi tới dịch vụ tỷ giá. Không nhận URL từ đồng hồ. Nếu có lỗi, WristKit có thể dùng bảng đã lưu.
+Khi bật XMS, ứng dụng kiểm tra quyền DEVICE_MANAGER, ứng dụng đã cài và người gửi. Phản hồi gồm mức pin, sạc, nhiệt độ pin nếu có, loại mạng, dung lượng trống và tiết kiệm pin. WristKit từ 0.8.2 đã bỏ tỷ giá. Chỉ khi bản WristKit cũ yêu cầu tỷ giá qua cầu nối thủ công, Android mới gọi HTTPS cố định đến Frankfurter với VND và 8 mã ngoại tệ. Các trường pin, tên thiết bị, ZIP, AuthKey và nội dung học không gửi tới dịch vụ tỷ giá. Không nhận URL từ đồng hồ. Nếu có lỗi, WristKit có thể dùng bảng đã lưu.
 
-## Học N5 mỗi ngày
+## Nhắc N5 trên đồng hồ
 
-**Học N5** trên điện thoại dùng được khi không cấp Bluetooth hoặc không có mạng. Mỗi ngày đặt mục tiêu 10 thẻ khác nhau. Đoán trước rồi mở đáp án. Thẻ cần ôn quay lại sau 10 phút. Mỗi lần nhớ đúng hạn sẽ tăng khoảng ôn lên 1, 3, 7, 14 rồi 30 ngày. Chọn chủ đề, tìm bằng tiếng Nhật hoặc nghĩa tiếng Việt không dấu, lưu sao hay làm trắc nghiệm. Trắc nghiệm ghi kết quả khi nhấn Tiếp tục.
+**Học trên S5.** Trong WristKit, chạm hình núi **N5** ở hàng dưới, bên phải nút cài đặt. Từ 0.8.2 dùng biểu tượng mắt để lật thẻ, mũi tên vòng để ôn lại, dấu tích nếu đã nhớ. Vào lại bộ thẻ sẽ đổi câu kể cả khi chưa chấm. Bộ thẻ ngoại tuyến có 650 từ, 60 mẫu ngữ pháp, 60 câu và 142 thẻ kana. Bản 0.7.0 đã ký vẫn dùng được với lịch nhắc, nhưng chưa có giao diện thẻ mới. Xem [mô phỏng màn N5](https://github.com/xuantruongg03/WristKit/blob/main/docs/screens/n5.png).
 
-Bộ nền tảng gồm 650 từ và cụm từ trong 22 chủ đề, 60 mẫu ngữ pháp, 60 câu ví dụ và 142 thẻ kana. Đây là học liệu tự soạn, không phải danh mục JLPT chính thức. Trên S5, mở WristKit và chạm nút **N5** thứ ba hàng dưới. Mỗi lượt tối đa 10 thẻ. Các thẻ chọn **Ôn lại** có danh sách riêng. Tiến độ Android và đồng hồ độc lập.
+**Đặt lịch trên Android.** Lịch mặc định tắt. Dữ liệu học cũ của điện thoại được giữ nguyên. Lịch xoay vòng độc lập với tiến độ trên S5.
+
+1. Ngắt phiên gửi RPK. Nếu đã tạm thu hồi quyền **Thiết bị ở gần** của Mi Fitness, cấp lại rồi mở Mi Fitness cho S5 kết nối.
+2. Chọn **Nhắc N5 → XMS trực tiếp → Tìm đồng hồ**, chọn S5. Dùng **Gửi thử** trước. Nếu cần, bấm **Mở N5 trên S5** để yêu cầu mở trang Study trên bản WristKit ghép đúng chữ ký. Lệnh mở trang chỉ chạy khi bạn chủ động bấm.
+3. Chọn bộ thẻ và chu kỳ 30, 60, 90 hoặc 120 phút, cùng giờ bắt đầu và kết thúc theo điện thoại. Hỗ trợ lịch qua đêm. Nhấn **Bật lịch**. Cho phép thông báo, Thiết bị ở gần và các quyền XMS thông báo, quản lý thiết bị khi được hỏi. Lịch chỉ gửi cho đồng hồ đã chọn. Gửi thử không làm nhảy thẻ.
+4. Bật lịch XMS cũng bật dịch vụ tiền cảnh loại connectedDevice theo dõi trạng thái kết nối S5. Có thể vuốt khỏi đa nhiệm và xem trạng thái trên thông báo thường trực. Dùng **Tắt lịch nhắc** trong thông báo hoặc trong ứng dụng để dừng cả dịch vụ và lịch. Trong phiên Bluetooth trực tiếp, ứng dụng tạm ngưng theo dõi XMS và bỏ qua lượt gửi. Phiên truyền tệp vẫn dừng khi bỏ tác vụ để tránh tự gửi lại.
+5. Nếu Mi Fitness Global không hỗ trợ XMS hoặc S5 không nhận, chọn **Qua Android**, bật chuyển tiếp thông báo của WristBridge trong Mi Fitness, **Gửi thử** rồi **Lưu lịch**. Cách này chỉ dùng lịch hệ thống, không mở kênh XMS. Thông báo sẽ hiện cả trên điện thoại. Hai cách không tự gửi song song.
+
+**Giới hạn Android và S5.** Android lưu lịch bằng JobScheduler qua khởi động lại. Dịch vụ XMS có thể được hệ thống khôi phục khi tiến trình bị thu hồi, hoặc khi mở lại WristBridge. Nếu thiết bị giới hạn chạy nền, cho phép tự khởi chạy và chọn pin không hạn chế cho WristBridge nếu có. Buộc dừng, tắt quyền hoặc quản lý pin của nhà sản xuất có thể chặn lịch. Sau khi buộc dừng, hãy mở lại ứng dụng. Android có thể trì hoãn khi ngủ sâu. Trạng thái XMS đã nhận không bảo đảm S5 hiển thị hoặc sáng màn hình. Kiểm tra Không làm phiền và tùy chọn sáng màn hình khi có thông báo. Không tự bật màn hình hoặc mở trang học trong nền.
+
+**Kiểm tra trên điện thoại thật.** Chọn lịch 30 phút trong khung giờ hiện tại, thử gửi, bật lịch rồi vuốt ứng dụng khỏi đa nhiệm. Kiểm tra thông báo thường trực và lượt nhắc kế tiếp. Mở lại Nhắc N5 để xem kết quả lượt gửi gần nhất. XMS cần Mi Fitness hoạt động và ứng dụng có thể không được hỗ trợ trên một số firmware.
+
+## Nghiên cứu hành trình
+
+[Khả năng định vị của S5, lưu ngoại tuyến, nguồn điện thoại và thời gian dừng](docs/hanh-trinh.md) · [Tải bản đồ mô phỏng rồi mở trong trình duyệt](docs/hanh-trinh.html). Phiên bản này chưa thu thập vị trí.
 
 ## Cài trên điện thoại
 
 1. Chủ repo [thiết lập khóa ký APK một lần](docs/signing.md). GitHub Actions chỉ xuất APK khi đã đối chiếu thành công chứng chỉ ký cố định.
-2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.5.3-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
+2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.5.4-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
 3. Chọn **Cập nhật** trên cùng điện thoại và hồ sơ Android để giữ AuthKey. Nếu Android đòi gỡ ứng dụng, dừng lại và [kiểm tra chữ ký](docs/signing.md#chuyển-từ-apk-cũ). Gỡ hoặc xóa dữ liệu WristBridge sẽ làm mất khóa.
 4. Bật Bluetooth và cấp quyền **Thiết bị ở gần** trên Android 12 trở lên. Chọn đúng Watch S5 đã ghép đôi, đối chiếu phần cuối địa chỉ. Giữ nguyên Mi Fitness, Notify, dữ liệu và ghép đôi hiện tại.
 
@@ -132,6 +146,6 @@ Các bài kiểm thử JVM dùng khóa giả lập và phản hồi mô phỏng,
 
 ## Phát hành độc lập
 
-- Repo này chỉ build, ký và phát hành APK Android. CI kiểm tra danh sách tệp trong APK và dừng nếu có gói đồng hồ. Có thể cập nhật từng ứng dụng riêng. Các bài học N5 cho điện thoại vẫn hoạt động ngoại tuyến.
+- Repo này chỉ build, ký và phát hành APK Android. CI kiểm tra danh sách tệp trong APK và dừng nếu có gói đồng hồ. Có thể cập nhật từng ứng dụng riêng. Điện thoại chỉ đặt lịch N5, việc học diễn ra trên đồng hồ.
 - Mã Vela, quy trình build RPK và các bản tải xuống nằm ở [WristKit](https://github.com/xuantruongg03/WristKit). XMS cần tên gói và chứng chỉ ký trùng nhau. Bản RPK hỗ trợ XMS dùng `io.github.xuantruongg03.wristbridge`. Không cần cài lại nếu đã dùng đúng WristKit 0.7.0 từ Build 22.
 - XMS 1.4 từ [bộ demo của Xiaomi](https://cdn.cnbj3-fusion.fds.api.mi-img.com/quickapp-vela/interconnect_dev_test_demo.zip) được ghim SHA-256 trong workflow. Đây là SDK nhị phân dùng cho thử nghiệm trong repo riêng. Kiểm tra quyền phân phối trước khi phát hành ra ngoài.

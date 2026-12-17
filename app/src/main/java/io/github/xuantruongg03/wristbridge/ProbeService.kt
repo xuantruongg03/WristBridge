@@ -25,6 +25,7 @@ private const val NOTIFICATION = 31
 // A foreground service owns the socket. Activity recreation cannot duplicate a session.
 // The in-process state contains no key material and nothing is restored on process death.
 class BridgeApp : Application() {
+    internal val reminders by lazy { N5Reminders(this) }
     internal val vault by lazy { AuthKeyVault(noBackupFilesDir, AndroidWrappingKeys()) }
     internal val importScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     internal val screen = MutableStateFlow(ProbeState())

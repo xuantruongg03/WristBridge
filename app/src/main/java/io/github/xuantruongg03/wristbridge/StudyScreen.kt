@@ -1,310 +1,287 @@
 package io.github.xuantruongg03.wristbridge
 
-import android.content.Context
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.*
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.core.content.edit
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.time.LocalDate
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import java.util.Locale
 
-private val Curve = RoundedCornerShape(22.dp)
-
-@Composable
-internal fun StudyScreen(onExit: () -> Unit, watch: () -> Unit) {
-    val context = LocalContext.current.applicationContext
-    val prefs = remember { context.getSharedPreferences("n5-review-v1", Context.MODE_PRIVATE) }
-    val progress = remember { mutableStateMapOf<String, Review>() }
-    val course by produceState<StudyDeck?>(null) {
-        val (book, saved) = withContext(Dispatchers.IO) {
-            val data = StudyDeck.read { context.assets.open("n5/$it.txt").bufferedReader().use { r -> r.readLines() } }
-            data to prefs.all.filterKeys { it in data.index }.mapValues { Review.decode(it.value.toString()) }
-        }
-        progress.putAll(saved)
-        value = book
-    }
-    var ids by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
-    var quiz by rememberSaveable { mutableStateOf(false) }
-    var round by rememberSaveable { mutableIntStateOf(0) }
-    fun start(cards: List<Card>, test: Boolean) {
-        ids = ArrayList(cards.map { it.id })
-        quiz = test
-        round++
-    }
-    fun save(card: Card, review: Review) {
-        progress[card.id] = review
-        prefs.edit { putString(card.id, review.encode()) }
-    }
-    fun star(card: Card) {
-        val r = progress[card.id] ?: Review()
-        save(card, r.copy(star = !r.star))
-    }
-    var type by rememberSaveable { mutableStateOf(Deck.WORD) }
-    var topic by rememberSaveable { mutableStateOf("") }
-    var query by rememberSaveable { mutableStateOf("") }
-    var stars by rememberSaveable { mutableStateOf(false) }
-    var topics by rememberSaveable { mutableStateOf(false) }
-    val list = rememberLazyListState()
-    val back: () -> Unit = { if (ids.isNotEmpty()) ids = emptyList() else onExit() }
-    BackHandler(onBack = back)
-    val book = course
-    if (book == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        return
-    }
-    Column(Modifier.safeDrawingPadding().widthIn(max = 620.dp).fillMaxSize().padding(horizontal = 16.dp)) {
-        if (ids.isNotEmpty()) {
-            key(round) {
-                Practice(book, ids.mapNotNull { book.index[it] }, quiz, progress, ::save, ::star, back, ::start)
-            }
-            return@Column
-        }
-        PageHeader("Tiếng Nhật N5", onExit) {
-            TextButton(onClick = watch) { Text("Học trên S5") }
-        }
-        var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-        LaunchedEffect(Unit) {
-            while (true) {
-                now = System.currentTimeMillis()
-                delay(30_000)
-            }
-        }
-        val today = LocalDate.now().toEpochDay()
-        val reviewed = progress.values.count { it.day == today }
-        val due = progress.values.count { it.due in 1..now }
-        val planned = remember(progress.toMap(), now) { book.daily(progress, now) }
-        val categories = remember(type) { book.cards.filter { it.deck == type }.map { it.topic }.distinct() }
-        val search = searchable(query)
-        val visible = remember(type, topic, stars, search, progress.toMap()) {
-            book.cards.filter {
-                (if (search.isNotEmpty()) it.search.contains(search) else it.deck == type && (topic.isEmpty() || it.topic == topic)) &&
-                    (!stars || progress[it.id]?.star == true)
-            }
-        }
-        LaunchedEffect(type, topic, query, stars) { list.scrollToItem(0) }
-        LazyColumn(Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(bottom = 24.dp)) {
-            if (query.isBlank()) item {
-                Today(reviewed, due, progress.values.count { it.due > 0 }, book.cards.size, planned.size) {
-                    start(planned, false)
-                }
-            }
-            item {
-                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
-                    placeholder = { Text("Tìm tiếng Nhật hoặc tiếng Việt", fontSize = 14.sp) }, singleLine = true,
-                    leadingIcon = { Icon(Icons.Default.Search, null) }, trailingIcon = {
-                        if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Default.Close, "Xóa tìm kiếm") }
-                    })
-            }
-            if (query.isBlank()) item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Deck.entries.forEach { entry ->
-                        val selected = type == entry
-                        val colors = MaterialTheme.colorScheme
-                        Surface(onClick = { type = entry; topic = "" }, modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (selected) colors.primaryContainer else colors.surface,
-                            contentColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant) {
-                            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                                Text(entry.title, fontSize = 13.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    lineHeight = 17.sp, textAlign = TextAlign.Center)
-                            }
-                        }
-                    }
-                }
-            }
-            item {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        if (query.isNotBlank()) Text("Mọi bộ thẻ", fontWeight = FontWeight.Bold)
-                        else {
-                            TextButton({ topics = true }) {
-                                Text(topic.ifBlank { "Tất cả chủ đề" })
-                                Icon(Icons.Default.ArrowDropDown, null)
-                            }
-                            DropdownMenu(topics, { topics = false }, modifier = Modifier.heightIn(max = 340.dp)) {
-                                for (name in listOf("") + categories) DropdownMenuItem(
-                                    text = { Text(name.ifBlank { "Tất cả chủ đề" }) },
-                                    onClick = { topic = name; topics = false })
-                            }
-                        }
-                    }
-                    FilterChip(stars, { stars = !stars }, { Text("Đã lưu") },
-                        leadingIcon = { Icon(Icons.Default.Star, null, Modifier.size(17.dp)) })
-                }
-            }
-            if (visible.isNotEmpty()) item {
-                val batch = visible.sortedBy {
-                    val next = progress[it.id]?.due ?: 0
-                    if (next in 1..now) next else if (next == 0L) Long.MAX_VALUE / 2 else Long.MAX_VALUE
-                }.take(10)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton({ start(batch, false) }, Modifier.weight(1f)) { Text("Học ${batch.size} thẻ") }
-                    OutlinedButton({ start(visible.shuffled().take(10), true) }, Modifier.weight(1f)) { Text("Trắc nghiệm") }
-                }
-            }
-            item {
-                Text(when {
-                    visible.isNotEmpty() -> "${visible.size} thẻ · Chạm vào thẻ để học"
-                    stars -> "Chưa có thẻ đã lưu trong bộ lọc này. Chạm vào ngôi sao để lưu."
-                    else -> "Không có kết quả. Thử cách đọc bằng kana hoặc nghĩa tiếng Việt."
-                }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            items(visible, key = { it.id }) { card ->
-                Surface({ start(listOf(card), false) }, shape = RoundedCornerShape(18.dp)) {
-                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(card.topic, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-                            Text(card.front, fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
-                            if (card.reading.isNotEmpty()) Text(card.reading, style = MaterialTheme.typography.bodyMedium)
-                            Text(card.answer, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Star(progress[card.id]?.star == true) { star(card) }
-                    }
-                }
-            }
-        }
-    }
-}
+private val scheduleSaver = listSaver<N5Schedule, Any>(
+    save = { listOf(it.minutes, it.startHour, it.endHour, it.deck.name, it.delivery.name, it.target) },
+    restore = { N5Schedule(it[0] as Int, it[1] as Int, it[2] as Int, Deck.valueOf(it[3] as String),
+        N5Delivery.valueOf(it[4] as String), it[5] as String) }
+)
 
 @Composable
-private fun Star(on: Boolean, action: () -> Unit) {
-    IconToggleButton(on, { action() }) {
-        Icon(Icons.Default.Star, if (on) "Bỏ lưu thẻ" else "Lưu thẻ",
-            tint = if (on) Color(0xFFE89A18) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .55f))
-    }
-}
-
-@Composable
-private fun Today(count: Int, due: Int, seen: Int, total: Int, size: Int, begin: () -> Unit) {
-    Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Ink, Color(0xFF124A52))), Curve)) {
-        Canvas(Modifier.align(Alignment.BottomEnd).size(130.dp, 120.dp)) {
-            val w = this.size.width
-            val h = this.size.height
-            drawCircle(Color(0xFFFF926F), w * .17f, Offset(w * .65f, h * .34f))
-            fun hill(color: Color, vararg points: Float) = drawPath(Path().apply {
-                moveTo(points[0] * w, points[1] * h)
-                for (i in 2 until points.size step 2) lineTo(points[i] * w, points[i + 1] * h)
-                close()
-            }, color)
-            hill(Color(0xFF358887), 0f,.91f, .36f,.41f, .49f,.41f, .99f,.87f, .36f,.84f)
-            hill(Color(0xFFD6FBF1), .23f,.59f, .36f,.41f, .49f,.41f, .67f,.58f, .5f,.54f, .43f,.61f, .34f,.54f)
-            hill(Color(0xFF58C6B0), 0f,.92f, .6f,.68f, .98f,.8f, .8f,.98f)
-        }
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("HÔM NAY  ·  $count / 10 THẺ", color = Mint, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, fontSize = 12.sp)
-            Text(if (count >= 10) "Đã đạt mục tiêu" else "Học một chút mỗi ngày", color = Color.White,
-                fontWeight = FontWeight.Bold, fontSize = 20.sp)
-            Text("$due thẻ đến hạn\nĐã học $seen / $total", color = Color(0xFFDAE9EE), lineHeight = 21.sp, fontSize = 14.sp)
-            if (size > 0) Button(begin, colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Ink)) {
-                Text(if (count >= 10) "Học tiếp" else "Bắt đầu · $size thẻ")
-            } else Text("Đã ôn hết thẻ đến hạn", color = Mint)
-        }
-    }
-}
-
-@Composable
-private fun Practice(
-    book: StudyDeck, cards: List<Card>, test: Boolean, progress: Map<String, Review>,
-    save: (Card, Review) -> Unit, star: (Card) -> Unit, back: () -> Unit, start: (List<Card>, Boolean) -> Unit
-) {
-    var position by rememberSaveable { mutableIntStateOf(0) }
-    var repeat by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
-    var answer by rememberSaveable { mutableStateOf<String?>(null) }
-    val card = cards.getOrNull(position)
-    PageHeader(if (test) "Trắc nghiệm" else "Luyện thẻ", back) {
-        if (card != null) Star(progress[card.id]?.star == true) { star(card) }
-    }
-    if (card == null) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("Hoàn thành lượt học", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-            Text("${if (test) "Đúng" else "Đã nhớ"} ${cards.size - repeat.size}/${cards.size} thẻ · Cần ôn ${repeat.size}")
-            Text("Thẻ cần ôn sẽ trở lại sau 10 phút. Khi bạn nhớ đúng hạn, lần ôn kế tiếp cách 1, 3, 7, 14 rồi 30 ngày.")
-            if (repeat.isNotEmpty()) Button({ start(repeat.mapNotNull { book.index[it] }, test) }) { Text("Ôn lại thẻ khó") }
-            OutlinedButton(back) { Text("Về thư viện") }
-        }
-        return
-    }
-    val index = position
-    fun grade(correct: Boolean) {
-        if (position != index) return
-        val review = (progress[card.id] ?: Review()).grade(correct, System.currentTimeMillis())
-        save(card, review)
-        if (!correct) repeat = ArrayList(repeat + card.id)
-        answer = null
-        position++
-    }
+internal fun ReminderScreen(state: ProbeState, onExit: () -> Unit, watch: () -> Unit) {
+    val app = LocalContext.current.applicationContext as BridgeApp
+    val controller = app.reminders
+    val saved by controller.state.collectAsState()
+    val link by controller.link.collectAsState()
+    var plan by rememberSaveable(stateSaver = scheduleSaver) { mutableStateOf(saved.plan) }
+    var watches by remember { mutableStateOf(emptyList<N5Watch>()) }
+    var note by rememberSaveable { mutableStateOf("") }
+    var working by remember { mutableStateOf(false) }
+    var pendingTest by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val scope = rememberCoroutineScope()
+    val idle = !working && !state.busy && pendingTest == null
+    val direct = plan.delivery == N5Delivery.XMS
+    val denied = state.devices?.miFitness == MiFitnessAccess.DENIED
     val colors = MaterialTheme.colorScheme
-    Text("${card.deck.title}  ·  ${index + 1} / ${cards.size}", color = colors.primary)
-    LinearProgressIndicator({ (index + 1f) / cards.size }, Modifier.fillMaxWidth().padding(vertical = 14.dp))
-    key(position) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Surface(shape = Curve, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(card.topic, color = colors.primary)
-                    BoxWithConstraints(contentAlignment = Alignment.Center) {
-                        val available = with(LocalDensity.current) { maxWidth.toSp().value }
-                        val font = ((available - 4) / card.front.length).coerceIn(23f, 46f)
-                        Text(card.front, fontSize = font.sp, lineHeight = (font + 10).sp,
-                            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    fun perform(action: suspend () -> String) {
+        if (working) return
+        working = true
+        note = ""
+        scope.launch {
+            try {
+                note = action()
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                note = reminderError(e)
+            } finally {
+                working = false
+            }
+        }
+    }
+    fun applyPlan(test: Boolean) {
+        val snapshot = plan
+        perform {
+            if (test) controller.send(snapshot, test = true)
+            else {
+                controller.enable(snapshot)
+                "Đã lưu lịch. Android có thể điều chỉnh giờ gửi để tiết kiệm pin."
+            }
+        }
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        val action = pendingTest
+        pendingTest = null
+        if (grants.isNotEmpty() && grants.values.all { it } && action != null) applyPlan(action)
+        else note = if (direct) "Cần quyền thông báo và Thiết bị ở gần cho kết nối nền." else "Chưa cho phép thông báo Android."
+    }
+    fun submit(test: Boolean) {
+        val needed = buildList {
+            if (Build.VERSION.SDK_INT >= 33 && (!direct || !test)) add(Manifest.permission.POST_NOTIFICATIONS)
+            if (Build.VERSION.SDK_INT >= 31 && direct && !test) add(Manifest.permission.BLUETOOTH_CONNECT)
+        }.filter { app.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (needed.isNotEmpty()) {
+            pendingTest = test
+            permission.launch(needed.toTypedArray())
+        } else applyPlan(test)
+    }
+    BackHandler(onBack = onExit)
+    Column(Modifier.safeDrawingPadding().widthIn(max = 620.dp).padding(horizontal = 18.dp)) {
+        PageHeader("Nhắc N5", onExit) {
+            Text(if (saved.enabled) "Đang bật" else "Đang tắt", fontWeight = FontWeight.Bold, color = colors.primary)
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            StudyShortcut(watch)
+            if (saved.enabled) {
+                PanelN5 {
+                    val s = saved.plan
+                    Text("${s.deck.title} · ${s.minutes} phút/lần", fontWeight = FontWeight.Bold)
+                    Text("${hour(s.startHour)} – ${hour(s.endHour)} · " +
+                        if (s.delivery == N5Delivery.XMS) "XMS" else "Android")
+                    if (saved.last.isNotBlank()) Text(saved.last, style = MaterialTheme.typography.bodySmall)
+                    if (saved.watchPlan != null) {
+                        Text(if (link.isEmpty()) "Kênh nền chưa chạy. Lịch hệ thống vẫn được lưu." else "Chạy nền · $link",
+                            style = MaterialTheme.typography.bodyMedium)
+                        if (link.isEmpty()) OutlinedButton(onClick = { controller.resumeLink() },
+                            enabled = idle) { Text("Mở lại kênh nền") }
                     }
-                    if (answer != null) {
-                        if (card.reading.isNotEmpty()) Text(card.reading, fontSize = 20.sp)
-                        HorizontalDivider()
-                        if (test) Text(if (answer == card.answer) "Chính xác" else "Chưa đúng · Bạn chọn $answer",
-                            color = if (answer == card.answer) colors.primary else colors.error)
-                        Text(card.answer, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = colors.primary)
-                        if (card.note.isNotEmpty()) Text(card.note, color = colors.onSurfaceVariant)
-                        if (card.example.isNotEmpty()) {
-                            HorizontalDivider()
-                            Text(card.example, fontSize = 22.sp)
-                            Text(card.kana)
-                            Text(card.translation)
+                    OutlinedButton(onClick = { controller.disable(); note = "Đã tắt lịch nhắc." },
+                        enabled = !working && pendingTest == null) { Text("Tắt lịch nhắc") }
+                }
+            }
+            PanelN5 {
+                Text("Cách gửi đến đồng hồ", fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    for (mode in N5Delivery.entries) {
+                        FilterChip(selected = plan.delivery == mode, enabled = !working && pendingTest == null,
+                            onClick = { plan = plan.copy(delivery = mode); note = "" },
+                            label = { Text(if (mode == N5Delivery.XMS) "XMS trực tiếp" else "Qua Android") })
+                    }
+                }
+                if (direct) {
+                    Text("Mở Mi Fitness, kết nối S5 và cho phép gửi thông báo khi được hỏi.",
+                        style = MaterialTheme.typography.bodyMedium)
+                    Text("Bật lịch sẽ tự giữ kênh XMS khi bạn thoát hoặc vuốt ứng dụng. Cho phép quản lý thiết bị để theo dõi kết nối. Có thể tắt từ thông báo thường trực.",
+                        style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(onClick = {
+                        perform {
+                            watches = controller.discover()
+                            if (watches.isEmpty()) "Mi Fitness chưa trả về đồng hồ nào."
+                            else "Hãy chọn đúng đồng hồ trong danh sách."
+                        }
+                    }, enabled = idle && !denied) { Text("Tìm đồng hồ") }
+                    for (device in watches) {
+                        FilterChip(selected = device.token == plan.target, enabled = idle, onClick = {
+                            plan = plan.copy(target = device.token)
+                            note = ""
+                        }, label = { Text(device.label) })
+                    }
+                    if (plan.target.isNotBlank()) {
+                        if (watches.isEmpty()) Text("Dùng đồng hồ đã chọn trước đó.", style = MaterialTheme.typography.bodySmall)
+                        Button(onClick = {
+                            perform {
+                                controller.launchStudy(plan.target)
+                                "Đã gửi yêu cầu mở N5. Kiểm tra trên S5."
+                            }
+                        }, enabled = idle && !denied) { Text("Mở N5 trên S5") }
+                    }
+                } else {
+                    Text("Trong Mi Fitness, bật thông báo ứng dụng cho WristBridge. Điện thoại sẽ hiện thông báo để Mi Fitness chuyển đến đồng hồ.",
+                        style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            if (state.busy) Text("Ngắt kết nối RFCOMM trước khi thử. Lịch tự bỏ qua lúc truyền RPK.", color = colors.primary)
+            if (denied && !state.busy) {
+                Text("Cấp lại quyền Thiết bị ở gần cho Mi Fitness ở màn hình chính, rồi mở Mi Fitness để kết nối S5.", color = colors.error)
+            }
+            PanelN5 {
+                Text("Lịch hằng ngày", fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Selection("Nội dung", plan.deck, Deck.entries, { it.title }, Modifier.weight(1f)) {
+                        plan = plan.copy(deck = it); note = ""
+                    }
+                    Selection("Lặp lại", plan.minutes, N5Schedule.intervals, { "$it phút" }, Modifier.weight(1f)) {
+                        plan = plan.copy(minutes = it); note = ""
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Selection("Từ", plan.startHour, (0..23).toList(), ::hour, Modifier.weight(1f)) {
+                        plan = plan.copy(startHour = it); note = ""
+                    }
+                    Selection("Đến", plan.endHour, (0..23).toList(), ::hour, Modifier.weight(1f)) {
+                        plan = plan.copy(endHour = it); note = ""
+                    }
+                }
+                if (plan.startHour == plan.endHour) Text("Chọn hai giờ khác nhau.", color = colors.error)
+                else if (plan.startHour > plan.endHour) Text("Lịch qua đêm.", style = MaterialTheme.typography.bodySmall)
+                Text("Giờ gửi có thể lệch do chế độ tiết kiệm pin. Bật sáng màn hình khi có thông báo trên S5 nếu đồng hồ hỗ trợ.",
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+        }
+        if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
+        val tip = when {
+            note.isNotBlank() -> note
+            direct && plan.target.isBlank() -> "Tìm và chọn S5 để gửi qua XMS."
+            saved.enabled && saved.plan != plan -> "Thay đổi chưa được lưu."
+            else -> ""
+        }
+        if (tip.isNotBlank()) Text(tip, Modifier.fillMaxWidth().padding(vertical = 7.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = colors.primary)
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val ready = idle && plan.valid && (!direct || !denied)
+            OutlinedButton(onClick = { submit(true) }, enabled = ready, modifier = Modifier.weight(1f)) { Text("Gửi thử") }
+            Button(onClick = { submit(false) }, enabled = ready && (!saved.enabled || plan != saved.plan),
+                modifier = Modifier.weight(1f)) { Text(if (saved.enabled) "Lưu lịch" else "Bật lịch") }
+        }
+    }
+}
+
+private fun hour(h: Int) = String.format(Locale.ROOT, "%02d:00", h)
+
+@Composable
+private fun PanelN5(content: @Composable ColumnScope.() -> Unit) {
+    Surface(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+    }
+}
+
+@Composable
+private fun <T> Selection(title: String, value: T, items: List<T>, label: (T) -> String, modifier: Modifier, pick: (T) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Column(modifier) {
+        Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box {
+            OutlinedButton({ expanded = true }, Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp)) {
+                Text(label(value) + "  ▾")
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                items.forEach { item -> DropdownMenuItem(text = { Text(label(item)) },
+                    onClick = { expanded = false; pick(item) }) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudyShortcut(watch: () -> Unit) {
+    Surface(shape = RoundedCornerShape(22.dp), color = Ink, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Học trên WristKit", color = Mint, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically) {
+                repeat(3) { slot ->
+                    val mark = slot == 2
+                    Box(Modifier.size(if (mark) 60.dp else 42.dp)
+                        .background(if (mark) Color(0xFF073C43) else Color(0xFF263F54), CircleShape)
+                        .then(if (mark) Modifier.border(2.dp, Mint, CircleShape) else Modifier),
+                        contentAlignment = Alignment.Center) {
+                        when (slot) {
+                            0 -> Icon(Icons.Default.Phone, null, tint = Color.White)
+                            1 -> Icon(Icons.Default.Settings, null, tint = Color.White)
+                            2 -> {
+                                Canvas(Modifier.size(48.dp)) {
+                                    val unit = size.width / 192
+                                    drawCircle(Color(0xFFFF896E), 33 * unit, Offset(119 * unit, 57 * unit))
+                                    drawPath(Path().apply {
+                                        moveTo(12 * unit, 125 * unit); lineTo(77 * unit, 50 * unit)
+                                        lineTo(98 * unit, 50 * unit); lineTo(173 * unit, 125 * unit)
+                                        close()
+                                    }, Mint)
+                                    drawPath(Path().apply {
+                                        moveTo(48 * unit, 85 * unit); lineTo(77 * unit, 50 * unit)
+                                        lineTo(98 * unit, 50 * unit); lineTo(130 * unit, 85 * unit)
+                                        lineTo(102 * unit, 80 * unit); lineTo(86 * unit, 96 * unit)
+                                        lineTo(74 * unit, 77 * unit); close()
+                                    }, Color.White)
+                                }
+                                Text("N5", Modifier.offset(y = 11.dp).background(Color(0xFF073C43), CircleShape)
+                                    .padding(horizontal = 3.dp), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
             }
-            when {
-                answer == null && test -> remember(card) { book.choices(card) }.forEach { value ->
-                    OutlinedButton({ if (answer == null && position == index) answer = value },
-                        Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(value) }
-                }
-                answer == null -> {
-                    Text("Tự đoán nghĩa hoặc cách đọc trước khi xem.", color = colors.onSurfaceVariant)
-                    Button({ answer = "" }, Modifier.fillMaxWidth().heightIn(min = 54.dp)) { Text("Xem đáp án") }
-                }
-                test -> Button({ grade(answer == card.answer) }, Modifier.fillMaxWidth()) { Text("Tiếp tục") }
-                else -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton({ grade(false) }, Modifier.weight(1f)) { Text("Ôn lại") }
-                    Button({ grade(true) }, Modifier.weight(1f)) { Text("Nhớ rồi") }
-                }
+            Text("Trên S5, mở WristKit rồi chạm nút hình núi thứ ba ở hàng dưới, bên phải cài đặt.",
+                color = Color.White, style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = watch, contentPadding = PaddingValues(0.dp)) {
+                Text("Xem cách cài WristKit", color = Mint)
             }
         }
     }

@@ -80,6 +80,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         model.visibility(true)
         model.refresh()
+        (application as BridgeApp).reminders.resumeLink()
     }
 
     override fun onStop() {

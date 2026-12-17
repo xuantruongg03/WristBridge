@@ -65,7 +65,7 @@ internal fun WristKitScreen(
             Surface(shape = RoundedCornerShape(22.dp)) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Cầu nối qua Mi Fitness", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Sau khi cài, ngắt RFCOMM rồi mở lại Mi Fitness. Bật XMS để WristKit yêu cầu pin, nhiệt độ, dung lượng trống, loại mạng và chế độ tiết kiệm pin. Khi cần tỷ giá, app chỉ tải bảng VND từ Frankfurter.", style = MaterialTheme.typography.bodyMedium)
+                    Text("Sau khi cài, ngắt RFCOMM rồi mở lại Mi Fitness. Bật XMS để WristKit yêu cầu pin, nhiệt độ, dung lượng trống, loại mạng và chế độ tiết kiệm pin.", style = MaterialTheme.typography.bodyMedium)
                     Text(if (state.busy) "Quay lại và ngắt kết nối RFCOMM trước." else status.note,
                         color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
                     if (status.waiting) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -77,7 +77,7 @@ internal fun WristKitScreen(
                     } else {
                         Button(client::discover, enabled = !state.busy) { Text("Tìm đồng hồ qua XMS") }
                     }
-                    Text("Giữ WristBridge mở khi dùng XMS. Kết nối RFCOMM sẽ tắt XMS. Học N5 không cần bật cầu nối.", style = MaterialTheme.typography.bodySmall)
+                    Text("Giữ màn này mở để trả lời Pin ĐT. Kết nối RFCOMM sẽ tắt trả lời Pin ĐT và tạm ngưng nhắc XMS. Học N5 không cần bật cầu nối.", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

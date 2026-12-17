@@ -36,7 +36,7 @@ data class WristKitStatus(
     val waiting: Boolean = false
 )
 
-private suspend fun <T> Task<T>.resultOrThrow(): T = suspendCancellableCoroutine { c ->
+internal suspend fun <T> Task<T>.resultOrThrow(): T = suspendCancellableCoroutine { c ->
     addOnSuccessListener { if (c.isActive) c.resume(it) }
     addOnFailureListener { if (c.isActive) c.resumeWithException(it) }
 }
@@ -98,7 +98,7 @@ class WristKitClient(private val app: Application) : AndroidViewModel(app) {
                     listening = id
                     Wearable.getMessageApi(app).addListener(id, listener).resultOrThrow()
                 }
-                if (token == generation) mutable.value = WristKitStatus("Đang lắng nghe · Mở Pin ĐT hoặc Tỷ giá trên S5.", running = true)
+                if (token == generation) mutable.value = WristKitStatus("Đang lắng nghe · Mở Pin ĐT trên S5.", running = true)
             } catch (_: Exception) {
                 if (token == generation) {
                     stop()

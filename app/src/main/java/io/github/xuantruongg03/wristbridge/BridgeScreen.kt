@@ -84,7 +84,7 @@ fun BridgeScreen(
     }
     var stopTransfer by remember(state.busy) { mutableStateOf(false) }
     var diagnostics by rememberSaveable { mutableStateOf(false) }
-    var study by rememberSaveable { mutableStateOf(false) }
+    var reminders by rememberSaveable { mutableStateOf(false) }
     var toolkit by rememberSaveable { mutableStateOf(false) }
     val xms by client.status.collectAsState()
     var confirmId by remember { mutableStateOf<String?>(null) }
@@ -92,8 +92,8 @@ fun BridgeScreen(
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Night else Day) {
         val colors = MaterialTheme.colorScheme
         Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-            if (study) {
-                StudyScreen(onExit = { study = false }, watch = { study = false; toolkit = true })
+            if (reminders) {
+                ReminderScreen(state, onExit = { reminders = false }, watch = { reminders = false; toolkit = true })
                 return@Surface
             }
             if (toolkit) {
@@ -144,8 +144,8 @@ fun BridgeScreen(
                                 FilledTonalButton(onClick = { toolkit = true }, modifier = Modifier.weight(1f)) {
                                     Text(if (xms.running) "WristKit · Bật" else "WristKit")
                                 }
-                                FilledTonalButton(onClick = { study = true }, modifier = Modifier.weight(1f)) {
-                                    Text("Học N5")
+                                FilledTonalButton(onClick = { reminders = true }, modifier = Modifier.weight(1f)) {
+                                    Text("Nhắc N5")
                                 }
                             }
                         }
