@@ -63,7 +63,6 @@ private val Night = darkColorScheme(
 fun BridgeScreen(
     state: ProbeState,
     client: WristKitClient,
-    chooseWristKit: () -> Boolean,
     pickZip: () -> Unit,
     dismissZip: () -> Unit,
     pickFile: () -> Unit,
@@ -98,7 +97,7 @@ fun BridgeScreen(
                 return@Surface
             }
             if (toolkit) {
-                WristKitScreen(state, client, xms, chooseWristKit) { toolkit = false }
+                WristKitScreen(state, client, xms, pickFile) { toolkit = false }
                 return@Surface
             }
             Column(

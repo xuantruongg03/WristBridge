@@ -1,6 +1,10 @@
 package io.github.xuantruongg03.wristbridge
 
+import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,8 +30,9 @@ internal fun PageHeader(title: String, back: () -> Unit, trailing: @Composable (
 @Composable
 internal fun WristKitScreen(
     state: ProbeState, client: WristKitClient, status: WristKitStatus,
-    choose: () -> Boolean, back: () -> Unit
+    pickFile: () -> Unit, back: () -> Unit
 ) {
+    val context = LocalContext.current
     BackHandler(onBack = back)
     Column(Modifier.safeDrawingPadding().padding(horizontal = 18.dp)) {
         PageHeader("WristKit", back)
@@ -35,17 +40,22 @@ internal fun WristKitScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Surface(shape = RoundedCornerShape(22.dp), color = Ink) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("WristKit 0.7.0  ·  Watch S5", color = Mint, fontWeight = FontWeight.Bold)
-                    Text("Học N5, lịch âm, máy tính, pin điện thoại và tỷ giá. Bản ghép có thể xuất hiện bên cạnh WristKit cũ, với dữ liệu riêng.", color = androidx.compose.ui.graphics.Color.White)
+                    Text("WristKit  ·  Watch S5", color = Mint, fontWeight = FontWeight.Bold)
+                    Text("Tải tệp .rpk từ bản phát hành của WristKit trên GitHub. Chọn tệp đã tải rồi xác nhận Gửi và cài RPK ở màn hình chính.", color = androidx.compose.ui.graphics.Color.White)
                     val canPick = state.selected != null && !state.importing && !state.keyBusy && !state.checkingZip &&
                         (!state.busy || state.ready)
-                    Text(when {
-                        state.selected == null -> "Trở về và chọn đồng hồ đã ghép đôi trước."
-                        !canPick -> "Chờ thao tác đang chạy kết thúc."
-                        else -> "Chọn gói đi kèm APK rồi bấm Gửi và cài RPK ở màn hình chính. Gói này sẽ thay tệp đang chọn."
-                    }, color = androidx.compose.ui.graphics.Color.White)
-                    if (canPick) Button({ if (choose()) back() }, colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Ink)) {
-                        Text("Chọn WristKit 0.7.0")
+                    TextButton(onClick = {
+                        val url = "https://github.com/xuantruongg03/WristKit/releases/latest"
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
+                            .onFailure { Toast.makeText(context, "Không mở được GitHub. Hãy xem Releases của WristKit trong trình duyệt.", Toast.LENGTH_LONG).show() }
+                    }) { Text("Mở bản phát hành trên GitHub", color = Mint) }
+                    if (canPick) {
+                        Button(onClick = { back(); pickFile() }, colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Ink)) {
+                            Text("Chọn tệp RPK đã tải")
+                        }
+                    } else {
+                        Text(if (state.selected == null) "Trở về và chọn đồng hồ đã ghép đôi trước."
+                            else "Chờ thao tác đang chạy kết thúc.", color = androidx.compose.ui.graphics.Color.White)
                     }
                 }
             }

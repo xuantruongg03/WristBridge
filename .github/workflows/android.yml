@@ -33,20 +33,9 @@ jobs:
           if [[ ! -d "$ANDROID_HOME/platforms/android-36" || ! -d "$ANDROID_HOME/build-tools/35.0.0" ]]; then
             "$sdkmanager" "platforms;android-36" "build-tools;35.0.0"
           fi
-      - name: Validate pinned SDK and WristKit resources
+      - name: Validate pinned XMS SDK
         run: |
           echo '9c40fd1c5409bb948523d503af71e2978ae522c35636afe7d64f474c0f6bc195  app/libs/xms-wearable-lib_1.4_release.aar' | sha256sum -c -
-          echo 'b0b89e36c914d09c49adba28beb836f542aaa15e42e0509b59cb420ffe6135a6  vendor/wristkit-0.7.0.zip' | sha256sum -c -
-      - name: Sign WristKit for WristBridge and include in main builds
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-        env:
-          WRISTBRIDGE_SIGNING: ${{ secrets.WRISTBRIDGE_SIGNING }}
-          WRISTBRIDGE_CERT_SHA256: ${{ vars.WRISTBRIDGE_CERT_SHA256 }}
-        run: |
-          if [[ -z "$WRISTBRIDGE_SIGNING" && -z "$WRISTBRIDGE_CERT_SHA256" ]]; then exit 0; fi
-          python3 -I scripts/wristkit.py WristKit-0.7.0.rpk
-          unset WRISTBRIDGE_SIGNING
-          install -Dm600 WristKit-0.7.0.rpk app/src/poc/assets/WristKit.rpk
       - name: Test and build unsigned PoC
         run: ./gradlew --stacktrace -PciBuildNumber="$GITHUB_RUN_NUMBER" :protocol:xiaomi:test :app:testDebugUnitTest :app:assemblePoc
       - name: Verify package, build number and signing safeguards
@@ -65,6 +54,11 @@ jobs:
           grep -q "android.permission.ACCESS_NETWORK_STATE" badging.txt
           if grep -Eq "application-debuggable|android.permission.(ACCESS_FINE_LOCATION|READ_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE)" badging.txt; then
             echo "::error::Unexpected debugging, location or file permission"
+            exit 1
+          fi
+          unzip -Z1 "$apk" > apk-files.txt
+          if grep -Ei '[.]rpk$|(^|/)wristkit-[^/]*[.]zip$' apk-files.txt; then
+            echo "::error::Watch packages must be released separately by WristKit"
             exit 1
           fi
           bash scripts/test-signing.sh "$apk"
@@ -86,7 +80,6 @@ jobs:
             echo 'Đã kiểm thử. Chưa phát hành APK. [Thiết lập khóa ký một lần](https://github.com/xuantruongg03/WristBridge/blob/main/docs/signing.md).' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          unzip -p "$INPUT" assets/WristKit.rpk | cmp - WristKit-0.7.0.rpk
           bash scripts/sign-apk.sh "$INPUT" "$APK"
           unset WRISTBRIDGE_SIGNING
           {
@@ -105,20 +98,9 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 30
-      - name: Upload paired WristKit
-        id: watch
-        if: steps.sign.outputs.verified == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          path: WristKit-0.7.0.rpk
-          archive: false
-          if-no-files-found: error
-          retention-days: 30
       - name: Link to APK
         if: steps.sign.outputs.verified == 'true'
         env:
           APK: ${{ steps.check.outputs.filename }}
           URL: ${{ steps.apk.outputs.artifact-url }}
-          WATCH: ${{ steps.watch.outputs.artifact-url }}
-        run: |
-          echo "[Tải $APK]($URL) · [WristKit 0.7.0 (đã có trong APK)]($WATCH)" >> "$GITHUB_STEP_SUMMARY"
+        run: echo "[Tải $APK]($URL)" >> "$GITHUB_STEP_SUMMARY"

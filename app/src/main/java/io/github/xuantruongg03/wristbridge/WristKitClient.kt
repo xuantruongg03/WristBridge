@@ -86,7 +86,7 @@ class WristKitClient(private val app: Application) : AndroidViewModel(app) {
                         auth.requestPermission(id, Permission.DEVICE_MANAGER).resultOrThrow()
                         check(auth.checkPermission(id, Permission.DEVICE_MANAGER).resultOrThrow() == true)
                     }
-                    issue = "Chưa nhận diện bản WristKit ghép với APK. Hãy cài bản đi kèm rồi kết nối lại Mi Fitness."
+                    issue = "Chưa nhận diện WristKit. Kiểm tra đúng bản RPK hỗ trợ XMS rồi kết nối lại Mi Fitness."
                     check(Wearable.getNodeApi(app).isWearAppInstalled(id).resultOrThrow() == true)
                     issue = "Không đăng ký được kênh nhận tin XMS."
                     val listener = OnMessageReceivedListener { sender, bytes ->

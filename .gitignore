@@ -20,5 +20,4 @@ captures/
 *.idsig
 .env
 .env.*
-/app/src/poc/assets/WristKit.rpk
-/WristKit-*.rpk
+*.rpk

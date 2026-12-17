@@ -32,7 +32,6 @@ class MainActivity : ComponentActivity() {
             val zip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), model::selectZip)
             BridgeScreen(
                 client = client,
-                chooseWristKit = model::chooseWristKit,
                 pickZip = {
                     if (model.beginZip()) {
                         zip.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
