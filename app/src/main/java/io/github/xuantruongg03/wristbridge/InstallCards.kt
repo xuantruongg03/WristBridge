@@ -158,7 +158,9 @@ internal fun ConfirmInstall(file: RpkPackage, device: PairedDevice, update: Bool
                 Text("Thiết bị · ${device.name} (…${device.id.takeLast(5)})")
                 if (file.isFace) {
                     Text("Bản thử cho Watch S5 46 mm Global, 480 × 480. Xác nhận đúng mẫu trước khi cài. Đồng hồ có thể chuyển sang Mochi sau khi nhận tệp.")
-                    if (file.versionName == "1.3") {
+                    if (file.versionName == "1.4") {
+                        Text("Mochi 1.4 có dáng ngồi và nhảy mới. Bạn có thể giữ bản cũ nếu còn chỗ. Mỗi mặt có tiến độ nuôi gấu riêng.")
+                    } else if (file.versionName == "1.3") {
                         Text("Mochi 1.3 có cử chỉ chạm và vuốt, lịch âm, phần trăm pin và AOD dạng kim. Tiến độ nuôi gấu tách riêng với bản cũ.")
                     } else if (file.versionName == "1.2") {
                         Text("Mochi tự thở, chớp mắt và nhìn quanh khi màn hình sáng. Bản 1.2 lưu tiến độ riêng với bản cũ.")

@@ -343,19 +343,27 @@ class WatchSessionTest {
         }
     }
 
-    @Test(timeout = 12000) fun gesturesCanCoexistWithLivelyAndNeverOverwrite() {
+    private fun checkSeparateFace(dial: Mochi, previousId: String, newId: String) {
         fun watch() = SimulatedWatch().apply {
-            previousFace = "562081727"
-            expectedFace = "562081728"
+            previousFace = previousId
+            expectedFace = newId
             resultCode = 2
         }
-        faceTransfer(watch(), Mochi.GESTURES)
+        faceTransfer(watch(), dial)
         val duplicate = watch().apply { faceAlreadyInstalled = true }
-        assertThrows(WatchFailure::class.java) { faceTransfer(duplicate, Mochi.GESTURES) }
+        assertThrows(WatchFailure::class.java) { faceTransfer(duplicate, dial) }
         assertEquals(0, duplicate.payload.size())
         assertThrows(WatchFailure::class.java) {
-            faceTransfer(watch().apply { faceWrongId = true }, Mochi.GESTURES)
+            faceTransfer(watch().apply { faceWrongId = true }, dial)
         }
+    }
+
+    @Test(timeout = 12000) fun gesturesCanCoexistWithLivelyAndNeverOverwrite() {
+        checkSeparateFace(Mochi.GESTURES, "562081727", "562081728")
+    }
+
+    @Test(timeout = 12000) fun newCubCanCoexistWithGesturesAndNeverOverwrite() {
+        checkSeparateFace(Mochi.CUB_COAT, "562081728", "562081729")
     }
 
     @Test fun pinsEachMochiRevisionAndRejectsNearMatches() {
@@ -369,7 +377,10 @@ class WatchSessionTest {
         val gestures = "3d8782dfef69a6857ba8e933ac85033516b5e840e2459050bb4e9b292de1ff1a"
         assertEquals("1.3", Mochi.verified(gestures).revision)
         assertEquals("562081728", Mochi.verified(gestures).id)
-        for (hash in listOf(old, cub, lively, gestures)) {
+        val coat = "2182c9af7a9ed173442f705edf60e3149d6bfa71512f0cbd47f8eddeb6744a35"
+        assertEquals("1.4", Mochi.verified(coat).revision)
+        assertEquals("562081729", Mochi.verified(coat).id)
+        for (hash in listOf(old, cub, lively, gestures, coat)) {
             assertEquals(64, hash.length)
             val different = (if (hash[0] == '0') "1" else "0") + hash.drop(1)
             assertThrows(WatchFailure::class.java) { Mochi.verified(different) }
