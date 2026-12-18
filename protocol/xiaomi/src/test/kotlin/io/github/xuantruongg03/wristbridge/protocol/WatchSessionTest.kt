@@ -377,7 +377,7 @@ class WatchSessionTest {
         val gestures = "3d8782dfef69a6857ba8e933ac85033516b5e840e2459050bb4e9b292de1ff1a"
         assertEquals("1.3", Mochi.verified(gestures).revision)
         assertEquals("562081728", Mochi.verified(gestures).id)
-        val coat = "2182c9af7a9ed173442f705edf60e3149d6bfa71512f0cbd47f8eddeb6744a35"
+        val coat = "b42ed1f9a6b546d54e8d185caf1c80b42baf716d6ec260eae9ef25be7f2159e7"
         assertEquals("1.4", Mochi.verified(coat).revision)
         assertEquals("562081729", Mochi.verified(coat).id)
         for (hash in listOf(old, cub, lively, gestures, coat)) {

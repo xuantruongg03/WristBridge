@@ -6,7 +6,7 @@ internal enum class Mochi(val id: String, val revision: String, private val hash
     CUB("562081726", "1.1", "20ce4c75907a829460e7d9940d0b04576c96df0714e297ab654bda7dd2023ca3"),
     LIVELY("562081727", "1.2", "767b49473930561d078285bc325b4590979712868135cd908bb9349991db1b27"),
     GESTURES("562081728", "1.3", "3d8782dfef69a6857ba8e933ac85033516b5e840e2459050bb4e9b292de1ff1a"),
-    CUB_COAT("562081729", "1.4", "2182c9af7a9ed173442f705edf60e3149d6bfa71512f0cbd47f8eddeb6744a35");
+    CUB_COAT("562081729", "1.4", "b42ed1f9a6b546d54e8d185caf1c80b42baf716d6ec260eae9ef25be7f2159e7");
 
     companion object {
         fun verified(sha256: String): Mochi = entries.singleOrNull { it.hash == sha256 }
