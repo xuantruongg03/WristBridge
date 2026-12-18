@@ -343,6 +343,21 @@ class WatchSessionTest {
         }
     }
 
+    @Test(timeout = 12000) fun gesturesCanCoexistWithLivelyAndNeverOverwrite() {
+        fun watch() = SimulatedWatch().apply {
+            previousFace = "562081727"
+            expectedFace = "562081728"
+            resultCode = 2
+        }
+        faceTransfer(watch(), Mochi.GESTURES)
+        val duplicate = watch().apply { faceAlreadyInstalled = true }
+        assertThrows(WatchFailure::class.java) { faceTransfer(duplicate, Mochi.GESTURES) }
+        assertEquals(0, duplicate.payload.size())
+        assertThrows(WatchFailure::class.java) {
+            faceTransfer(watch().apply { faceWrongId = true }, Mochi.GESTURES)
+        }
+    }
+
     @Test fun pinsEachMochiRevisionAndRejectsNearMatches() {
         val old = "4294e6fc1d5676e7624583729c0a9e80a0892fff70238f6b0853128336bfa830"
         val cub = "20ce4c75907a829460e7d9940d0b04576c96df0714e297ab654bda7dd2023ca3"
@@ -351,7 +366,10 @@ class WatchSessionTest {
         val lively = "767b49473930561d078285bc325b4590979712868135cd908bb9349991db1b27"
         assertEquals("1.2", Mochi.verified(lively).revision)
         assertEquals("562081727", Mochi.verified(lively).id)
-        for (hash in listOf(old, cub, lively)) {
+        val gestures = "3d8782dfef69a6857ba8e933ac85033516b5e840e2459050bb4e9b292de1ff1a"
+        assertEquals("1.3", Mochi.verified(gestures).revision)
+        assertEquals("562081728", Mochi.verified(gestures).id)
+        for (hash in listOf(old, cub, lively, gestures)) {
             assertEquals(64, hash.length)
             val different = (if (hash[0] == '0') "1" else "0") + hash.drop(1)
             assertThrows(WatchFailure::class.java) { Mochi.verified(different) }

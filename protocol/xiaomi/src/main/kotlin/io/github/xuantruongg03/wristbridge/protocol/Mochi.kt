@@ -4,7 +4,8 @@ package io.github.xuantruongg03.wristbridge.protocol
 internal enum class Mochi(val id: String, val revision: String, private val hash: String) {
     ORIGINAL("562081726", "1.0", "4294e6fc1d5676e7624583729c0a9e80a0892fff70238f6b0853128336bfa830"),
     CUB("562081726", "1.1", "20ce4c75907a829460e7d9940d0b04576c96df0714e297ab654bda7dd2023ca3"),
-    LIVELY("562081727", "1.2", "767b49473930561d078285bc325b4590979712868135cd908bb9349991db1b27");
+    LIVELY("562081727", "1.2", "767b49473930561d078285bc325b4590979712868135cd908bb9349991db1b27"),
+    GESTURES("562081728", "1.3", "3d8782dfef69a6857ba8e933ac85033516b5e840e2459050bb4e9b292de1ff1a");
 
     companion object {
         fun verified(sha256: String): Mochi = entries.singleOrNull { it.hash == sha256 }
