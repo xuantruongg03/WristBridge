@@ -70,7 +70,17 @@ class RpkPackage internal constructor(
                 }
                 if (face) {
                     val digest = hex(sha.digest())
-                    val dial = Mochi.verified(digest)
+                    verify(size > 0, "Tệp mặt đồng hồ trống. Hãy tải lại.")
+                    val header = ByteArray(minOf(64, size))
+                    java.io.DataInputStream(target.inputStream()).use { it.readFully(header) }
+                    if (header.size >= 2 && header[0] == 0x50.toByte() && header[1] == 0x4b.toByte()) {
+                        throw WatchFailure("Tệp đang ở dạng ZIP. Giải nén rồi chọn tệp .face bên trong.")
+                    }
+                    val text = String(header, Charsets.US_ASCII).trimStart()
+                    if (text.startsWith("<!doctype", true) || text.startsWith("<html", true)) {
+                        throw WatchFailure("Đây là trang web. Đăng nhập GitHub và tải tệp .face trong mục Artifacts.")
+                    }
+                    val dial = Mochi.verified(digest, size)
                     return RpkPackage(target,dial.id,"Mochi · S5 46 mm",65536L,dial.revision,size,
                         digest,md5.digest(),dial = dial)
                 }

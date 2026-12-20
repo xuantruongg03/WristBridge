@@ -222,8 +222,11 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
                     if (it.moveToFirst()) it.getString(0) else null
                 }
                 val face = name?.endsWith(".face", ignoreCase = true) == true
+                if (name?.endsWith(".zip", ignoreCase = true) == true) {
+                    throw WatchFailure("Giải nén ZIP trước rồi chọn tệp .face hoặc .rpk bên trong.")
+                }
                 if (name != null && !face && !name.endsWith(".rpk", ignoreCase = true)) {
-                    throw WatchFailure("Chọn ứng dụng .rpk hoặc mặt Mochi-S5.face.")
+                    throw WatchFailure("Chọn ứng dụng .rpk hoặc mặt đồng hồ .face.")
                 }
                 val dir = File(host.cacheDir, "rpk").apply { mkdirs() }
                 dir.listFiles()?.filter { it.name.startsWith("rpk-") }?.forEach { it.delete() }

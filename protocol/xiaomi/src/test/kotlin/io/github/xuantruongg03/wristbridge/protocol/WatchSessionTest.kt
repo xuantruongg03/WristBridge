@@ -366,6 +366,23 @@ class WatchSessionTest {
         checkSeparateFace(Mochi.CUB_COAT, "562081728", "562081729")
     }
 
+    @Test(timeout = 12000) fun tapDialCanCoexistWithCoatAndNeverOverwrite() {
+        checkSeparateFace(Mochi.TAPS, "562081729", "562081730")
+    }
+
+    @Test fun invalidFaceExplainsWhatWasReadBeforeOpeningASession() {
+        for ((data, label) in listOf(
+            byteArrayOf() to "trống", zip() to "ZIP", "<!DOCTYPE html>".toByteArray() to "trang web",
+            ByteArray(719) to "719 byte · SHA-256"
+        )) {
+            val failure = assertThrows(WatchFailure::class.java) {
+                RpkPackage.stageMochi(data.inputStream(), dir.root)
+            }
+            assertTrue(failure.reason, failure.reason.contains(label))
+            assertEquals(0, dir.root.listFiles()!!.size)
+        }
+    }
+
     @Test fun pinsEachMochiRevisionAndRejectsNearMatches() {
         val old = "4294e6fc1d5676e7624583729c0a9e80a0892fff70238f6b0853128336bfa830"
         val cub = "20ce4c75907a829460e7d9940d0b04576c96df0714e297ab654bda7dd2023ca3"
@@ -380,7 +397,13 @@ class WatchSessionTest {
         val coat = "b42ed1f9a6b546d54e8d185caf1c80b42baf716d6ec260eae9ef25be7f2159e7"
         assertEquals("1.4", Mochi.verified(coat).revision)
         assertEquals("562081729", Mochi.verified(coat).id)
-        for (hash in listOf(old, cub, lively, gestures, coat)) {
+        val firstCoat = "2182c9af7a9ed173442f705edf60e3149d6bfa71512f0cbd47f8eddeb6744a35"
+        val taps = "4eb6323441fd950b5067a9e8eb5701a4b06ba15169263772d69d52f61899954a"
+        assertEquals("562081729", Mochi.verified(firstCoat).id)
+        assertEquals("1.4", Mochi.verified(firstCoat).revision)
+        assertEquals("562081730", Mochi.verified(taps).id)
+        assertEquals("1.5", Mochi.verified(taps).revision)
+        for (hash in listOf(old, cub, lively, gestures, coat, firstCoat, taps)) {
             assertEquals(64, hash.length)
             val different = (if (hash[0] == '0') "1" else "0") + hash.drop(1)
             assertThrows(WatchFailure::class.java) { Mochi.verified(different) }

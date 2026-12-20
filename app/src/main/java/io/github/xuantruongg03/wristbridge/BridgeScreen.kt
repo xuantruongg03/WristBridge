@@ -208,6 +208,8 @@ private fun WatchScreen(
             if (state.installed) {
                 item { InfoCard("Cài đặt thành công", if (state.rpk?.isFace == true)
                     when (val revision = state.rpk?.versionName) {
+                        "1.5" -> "Nhấn giữ mặt chính và chọn Mochi 1.5. Chạm má trái để vẫy, má phải để nhảy, dưới cằm để chạy, giữa mặt để vuốt ve. " +
+                            "Chạm hai lần để cho ăn, ba lần để chơi bóng. Bật AOD theo mặt chính để xem đồng hồ kim trắng."
                         "1.3", "1.4" -> "Nhấn giữ mặt chính và chọn Mochi $revision. Chạm gấu 1 lần để vuốt ve, 2 lần để cho ăn, 3 lần để chơi bóng. " +
                             "Vuốt ngang để vẫy tay, lên để nhảy hoặc xuống để chạy ra xa. Bật AOD theo mặt chính để xem đồng hồ kim."
                         "1.2" -> "Nhấn giữ mặt chính, chọn Mochi 1.2 rồi tắt và bật màn hình để gấu thức dậy."

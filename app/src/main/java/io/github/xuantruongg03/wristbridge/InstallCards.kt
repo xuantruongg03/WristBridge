@@ -72,6 +72,10 @@ private fun FileDetails(file: RpkPackage) {
     val size = if (file.size >= 1048576) String.format(Locale.ROOT, "%.2f MiB", file.size / 1048576.0)
         else "${(file.size + 1023) / 1024} KiB"
     Text(file.name, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    if (file.isFace) {
+        Text("Đã xác minh · ${file.size} byte · SHA-256 ${file.sha256.take(12)}…",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     Text(file.packageName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
     Text(if (file.isFace) "Mochi ${file.versionName}  ·  $size" else "v${file.versionName} (${file.versionCode})  ·  $size",
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -100,8 +104,21 @@ internal fun RpkCard(state: ProbeState, pick: () -> Unit) {
             }
             state.fileError != null -> Text(state.fileError, color = MaterialTheme.colorScheme.error)
             state.rpk != null -> FileDetails(state.rpk)
-            else -> Text("Chọn ứng dụng .rpk hoặc mặt gấu trúc Mochi-S5.face cho S5 46 mm.",
+            else -> Text("Chọn ứng dụng .rpk hoặc tệp Mochi-S5-1.5.face cho S5 46 mm.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (!state.importing && state.rpk == null) {
+            val context = LocalContext.current
+            TextButton(onClick = {
+                val uri = "https://github.com/xuantruongg03/WristKit/actions/runs/50572898778/artifacts/17343909539".toUri()
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(context, "Mở GitHub trong trình duyệt để tải Mochi 1.5.", Toast.LENGTH_LONG).show()
+                } catch (_: SecurityException) {
+                    Toast.makeText(context, "Android không cho mở liên kết GitHub.", Toast.LENGTH_LONG).show()
+                }
+            }) { Text("Tải Mochi 1.5 từ GitHub") }
         }
     }
 }
@@ -158,10 +175,12 @@ internal fun ConfirmInstall(file: RpkPackage, device: PairedDevice, update: Bool
                 Text("Thiết bị · ${device.name} (…${device.id.takeLast(5)})")
                 if (file.isFace) {
                     Text("Bản thử cho Watch S5 46 mm Global, 480 × 480. Xác nhận đúng mẫu trước khi cài. Đồng hồ có thể chuyển sang Mochi sau khi nhận tệp.")
-                    if (file.versionName == "1.4") {
+                    if (file.versionName == "1.5") {
+                        Text("Mochi 1.5 dùng thao tác chạm. Vuốt dành cho hệ thống. Tiến độ nuôi gấu tách riêng với bản cũ.")
+                    } else if (file.versionName == "1.4") {
                         Text("Mochi 1.4 có dáng ngồi và nhảy mới. Bạn có thể giữ bản cũ nếu còn chỗ. Mỗi mặt có tiến độ nuôi gấu riêng.")
                     } else if (file.versionName == "1.3") {
-                        Text("Mochi 1.3 có cử chỉ chạm và vuốt, lịch âm, phần trăm pin và AOD dạng kim. Tiến độ nuôi gấu tách riêng với bản cũ.")
+                        Text("Mochi 1.3 có lịch âm, phần trăm pin và AOD dạng kim. Tiến độ nuôi gấu tách riêng với bản cũ.")
                     } else if (file.versionName == "1.2") {
                         Text("Mochi tự thở, chớp mắt và nhìn quanh khi màn hình sáng. Bản 1.2 lưu tiến độ riêng với bản cũ.")
                     }
