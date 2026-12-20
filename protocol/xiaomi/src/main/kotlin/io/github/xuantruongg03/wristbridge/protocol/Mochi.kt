@@ -8,7 +8,8 @@ internal enum class Mochi(val id: String, val revision: String, private val hash
     GESTURES("562081728", "1.3", "3d8782dfef69a6857ba8e933ac85033516b5e840e2459050bb4e9b292de1ff1a"),
     CUB_COAT_FIRST("562081729", "1.4", "2182c9af7a9ed173442f705edf60e3149d6bfa71512f0cbd47f8eddeb6744a35"),
     CUB_COAT("562081729", "1.4", "b42ed1f9a6b546d54e8d185caf1c80b42baf716d6ec260eae9ef25be7f2159e7"),
-    TAPS("562081730", "1.5", "4eb6323441fd950b5067a9e8eb5701a4b06ba15169263772d69d52f61899954a");
+    TAPS("562081730", "1.5", "4eb6323441fd950b5067a9e8eb5701a4b06ba15169263772d69d52f61899954a"),
+    GROVE("562081731", "1.6", "1ebe873ed97643fb83cdfd6ba1f59246cfcca0d167673e4c5c75965acc74ffa4");
 
     companion object {
         fun verified(sha256: String, size: Int? = null): Mochi {
@@ -16,7 +17,7 @@ internal enum class Mochi(val id: String, val revision: String, private val hash
             val bytes = size?.let { "$it byte · " }.orEmpty()
             throw WatchFailure("Tệp chưa khớp bản Mochi đã kiểm tra trên điện thoại. " +
                 "${bytes}SHA-256 ${sha256.take(12)}… · Chưa gửi sang S5. " +
-                "Tải lại Mochi-S5-1.5.face đi kèm bản WristBridge này.")
+                "Tải lại Mochi-S5-1.6.face đi kèm bản WristBridge này.")
         }
     }
 
