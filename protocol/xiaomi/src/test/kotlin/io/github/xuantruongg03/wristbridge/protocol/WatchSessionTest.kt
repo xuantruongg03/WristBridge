@@ -386,6 +386,10 @@ class WatchSessionTest {
         checkSeparateFace(Mochi.CHASE, "562081733", "562081734")
     }
 
+    @Test(timeout = 12000) fun boundDialCanCoexistWithChaseAndNeverOverwrite() {
+        checkSeparateFace(Mochi.BOUND, "562081734", "562081735")
+    }
+
     @Test fun invalidFaceExplainsWhatWasReadBeforeOpeningASession() {
         for ((data, label) in listOf(
             byteArrayOf() to "trống", zip() to "ZIP", "<!DOCTYPE html>".toByteArray() to "trang web",
@@ -431,7 +435,10 @@ class WatchSessionTest {
         val chase = "2757ead43f6d989a84028f17c3b788397e934547f612716649b82ed8760e94de"
         assertEquals("562081734", Mochi.verified(chase).id)
         assertEquals("1.9", Mochi.verified(chase).revision)
-        for (hash in listOf(old, cub, lively, gestures, coat, firstCoat, taps, grove, canopy, portrait, chase)) {
+        val bound = "04bc2b9453bb3b14f3301153ad97f8b49e849dbfe57d02e3f45edf0041396896"
+        assertEquals("562081735", Mochi.verified(bound).id)
+        assertEquals("1.10", Mochi.verified(bound).revision)
+        for (hash in listOf(old, cub, lively, gestures, coat, firstCoat, taps, grove, canopy, portrait, chase, bound)) {
             assertEquals(64, hash.length)
             val different = (if (hash[0] == '0') "1" else "0") + hash.drop(1)
             assertThrows(WatchFailure::class.java) { Mochi.verified(different) }
