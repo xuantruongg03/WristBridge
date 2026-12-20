@@ -378,6 +378,10 @@ class WatchSessionTest {
         checkSeparateFace(Mochi.CANOPY, "562081731", "562081732")
     }
 
+    @Test(timeout = 12000) fun portraitDialCanCoexistWithCanopyAndNeverOverwrite() {
+        checkSeparateFace(Mochi.PORTRAIT, "562081732", "562081733")
+    }
+
     @Test fun invalidFaceExplainsWhatWasReadBeforeOpeningASession() {
         for ((data, label) in listOf(
             byteArrayOf() to "trống", zip() to "ZIP", "<!DOCTYPE html>".toByteArray() to "trang web",
@@ -417,7 +421,10 @@ class WatchSessionTest {
         val canopy = "efccb40dbb70b131f6b78b436658a6760cb93e952d85119af6a5a29f4496ed9c"
         assertEquals("562081732", Mochi.verified(canopy).id)
         assertEquals("1.7", Mochi.verified(canopy).revision)
-        for (hash in listOf(old, cub, lively, gestures, coat, firstCoat, taps, grove, canopy)) {
+        val portrait = "c5f72bc47d44f5c172812b56bc493c0a158726fe85125159abb78e36b844b5d2"
+        assertEquals("562081733", Mochi.verified(portrait).id)
+        assertEquals("1.8", Mochi.verified(portrait).revision)
+        for (hash in listOf(old, cub, lively, gestures, coat, firstCoat, taps, grove, canopy, portrait)) {
             assertEquals(64, hash.length)
             val different = (if (hash[0] == '0') "1" else "0") + hash.drop(1)
             assertThrows(WatchFailure::class.java) { Mochi.verified(different) }

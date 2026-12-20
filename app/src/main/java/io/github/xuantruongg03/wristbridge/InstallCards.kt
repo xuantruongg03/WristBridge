@@ -104,21 +104,21 @@ internal fun RpkCard(state: ProbeState, pick: () -> Unit) {
             }
             state.fileError != null -> Text(state.fileError, color = MaterialTheme.colorScheme.error)
             state.rpk != null -> FileDetails(state.rpk)
-            else -> Text("Chọn ứng dụng .rpk hoặc tệp Mochi-S5-1.7.face cho S5 46 mm.",
+            else -> Text("Chọn ứng dụng .rpk hoặc tệp Mochi-S5-1.8.face cho S5 46 mm.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (!state.importing && state.rpk == null) {
             val context = LocalContext.current
             TextButton(onClick = {
-                val uri = "https://github.com/xuantruongg03/WristKit/actions/runs/50583023806/artifacts/17348352632".toUri()
+                val uri = "https://github.com/xuantruongg03/WristKit/actions/runs/50586435152/artifacts/17349534730".toUri()
                 try {
                     context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                 } catch (_: ActivityNotFoundException) {
-                    Toast.makeText(context, "Mở GitHub trong trình duyệt để tải Mochi 1.7.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "Mở GitHub trong trình duyệt để tải Mochi 1.8.", Toast.LENGTH_LONG).show()
                 } catch (_: SecurityException) {
                     Toast.makeText(context, "Android không cho mở liên kết GitHub.", Toast.LENGTH_LONG).show()
                 }
-            }) { Text("Tải Mochi 1.7 từ GitHub") }
+            }) { Text("Tải Mochi 1.8 từ GitHub") }
         }
     }
 }
@@ -175,7 +175,9 @@ internal fun ConfirmInstall(file: RpkPackage, device: PairedDevice, update: Bool
                 Text("Thiết bị · ${device.name} (…${device.id.takeLast(5)})")
                 if (file.isFace) {
                     Text("Bản thử cho Watch S5 46 mm Global, 480 × 480. Xác nhận đúng mẫu trước khi cài. Đồng hồ có thể chuyển sang Mochi sau khi nhận tệp.")
-                    if (file.versionName == "1.7") {
+                    if (file.versionName == "1.8") {
+                        Text("Mochi 1.8 hiển thị cận mặt gấu trên nền đen. Chỉ khi chạm má phải để gấu chạy, rừng trúc mới phủ kín mặt đồng hồ. Tiến độ nuôi gấu được lưu riêng cho bản này.")
+                    } else if (file.versionName == "1.7") {
                         Text("Mochi 1.7 có rừng trúc phủ kín mặt đồng hồ. Chạm má trái để gấu vẫy tay tại chỗ. Tiến độ nuôi gấu được lưu riêng cho bản này.")
                     } else if (file.versionName == "1.6") {
                         Text("Mochi 1.6 có cảnh rừng tre và biểu cảm theo trạng thái đồng hồ. Tiến độ nuôi gấu lưu riêng với bản cũ.")
