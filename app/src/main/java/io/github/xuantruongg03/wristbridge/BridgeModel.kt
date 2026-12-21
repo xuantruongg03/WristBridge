@@ -164,32 +164,38 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun deleteKey(id: String) {
+    fun deleteKey(id: String) = updateKey(id, null)
+
+    /** Consumes the temporary buffer, even if the user switched devices or a session started. */
+    fun saveKey(id: String, key: ByteArray) = updateKey(id, key)
+
+    private fun updateKey(id: String, key: ByteArray?) {
         val old = mutable.value
-        if (old.locked || old.selected?.id != id || old.keyStatus == KeyStatus.CHECKING) return
+        if (!old.canEditKey(id) || !mutable.compareAndSet(old, old.copy(keyBusy = true, keyError = null))) {
+            key?.fill(0)
+            return
+        }
         refreshJob?.cancel()
         keyJob?.cancel()
-        mutable.value = old.copy(keyBusy = true, keyError = null)
-        keyJob = viewModelScope.launch {
-            val (status, problem) = withContext(Dispatchers.IO) {
-                val failed = try {
-                    vault.delete(id)
-                    false
-                } catch (_: Exception) {
-                    true
-                }
-                vault.status(id) to "Chưa xóa được AuthKey trên máy. Hãy thử lại.".takeIf { failed }
+        // Finish an accepted write even if Android destroys the Activity mid-commit.
+        val job = host.importScope.launch {
+            val problem = try {
+                if (key == null) vault.delete(id) else vault.save(id, key)
+                null
+            } catch (_: Exception) {
+                if (key == null) "Chưa xóa được AuthKey trên máy. Hãy thử lại."
+                else "Chưa lưu được AuthKey. Mở khóa điện thoại và thử lại."
             }
-            mutable.update {
-                val next = if (it.keyStatus != status) it.withFitness(it.fitness) else it
-                next.copy(keyBusy = false, keyStatus = status, keyError = problem)
-            }
-        }.also { job ->
-            job.invokeOnCompletion { cause ->
-                if (cause != null) mutable.update {
-                    if (it.selection == id && it.keyBusy) it.copy(keyBusy = false, keyStatus = KeyStatus.UNREADABLE)
-                    else it
-                }
+            val status = vault.status(id)
+            val error = problem ?: if (key != null && status != KeyStatus.READY)
+                "Chưa đọc lại được AuthKey. Hãy kiểm tra khóa trên máy." else null
+            mutable.update { it.afterKeyChange(id, status, error) }
+        }
+        job.invokeOnCompletion { cause ->
+            key?.fill(0)
+            if (cause != null) mutable.update {
+                if (it.selection == id && it.keyBusy) it.afterKeyChange(id, KeyStatus.UNREADABLE, "Chưa cập nhật được khóa.")
+                else it
             }
         }
     }

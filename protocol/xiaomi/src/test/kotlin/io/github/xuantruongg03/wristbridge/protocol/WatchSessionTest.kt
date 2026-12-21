@@ -394,6 +394,10 @@ class WatchSessionTest {
         checkSeparateFace(Mochi.DAILY, "562081735", "562081736")
     }
 
+    @Test(timeout = 12000) fun smoothDialCanCoexistWithDailyAndNeverOverwrite() {
+        checkSeparateFace(Mochi.SMOOTH, "562081736", "562081737")
+    }
+
     @Test fun invalidFaceExplainsWhatWasReadBeforeOpeningASession() {
         for ((data, label) in listOf(
             byteArrayOf() to "trống", zip() to "ZIP", "<!DOCTYPE html>".toByteArray() to "trang web",
@@ -445,7 +449,10 @@ class WatchSessionTest {
         val daily = "0a8afc9c431e9d544abc8b45423de803a90601acc3b7db1f8de714c824bce76e"
         assertEquals("562081736", Mochi.verified(daily).id)
         assertEquals("2.0", Mochi.verified(daily).revision)
-        for (hash in listOf(old, cub, lively, gestures, coat, firstCoat, taps, grove, canopy, portrait, chase, bound, daily)) {
+        val smooth = "be4d7b760b8ce226ddd518842ba6f51e05003bef77a40ebffd119afefaaf6ec9"
+        assertEquals("562081737", Mochi.verified(smooth).id)
+        assertEquals("2.1", Mochi.verified(smooth).revision)
+        for (hash in listOf(old, cub, lively, gestures, coat, firstCoat, taps, grove, canopy, portrait, chase, bound, daily, smooth)) {
             assertEquals(64, hash.length)
             val different = (if (hash[0] == '0') "1" else "0") + hash.drop(1)
             assertThrows(WatchFailure::class.java) { Mochi.verified(different) }

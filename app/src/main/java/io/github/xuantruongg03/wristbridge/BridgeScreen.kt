@@ -71,6 +71,7 @@ fun BridgeScreen(
     choose: (PairedDevice) -> Unit,
     probe: () -> Unit,
     configure: (ProbeOptions) -> Unit,
+    saveKey: (String, ByteArray) -> Unit,
     deleteKey: (String) -> Unit,
     cancel: () -> Unit,
     refresh: () -> Unit,
@@ -86,10 +87,15 @@ fun BridgeScreen(
     }
     var detail by rememberSaveable(journeyRequest) { mutableStateOf<Detail?>(null) }
     val pages = rememberSaveableStateHolder()
+    var editing by remember(state.selection, state.keyStatus) { mutableStateOf(false) }
     fun go(target: Section) { section = target; detail = null }
     fun back() { if (detail != null) detail = null else go(Section.WATCH) }
     BackHandler(detail != null || section != Section.WATCH) { back() }
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Night else Day) {
+        val current = state.selected
+        if (editing && current != null && state.canEditKey(current.id)) {
+            AuthKeyEditor(current, state.keyStatus != KeyStatus.EMPTY, { editing = false }, saveKey)
+        }
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
             Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
@@ -106,11 +112,11 @@ fun BridgeScreen(
                                 Detail.DEVICES -> Column(Modifier.padding(horizontal = 18.dp)) {
                                     PageHeader("Thiết bị và kết nối", ::back)
                                     DeviceSettings(state, choose, refresh, configure, pickZip, dismissZip, deleteKey,
-                                        client::stop) { go(Section.WATCH) }
+                                        client::stop, { editing = true }) { go(Section.WATCH) }
                                 }
                                 null -> when (section) {
                                     Section.WATCH -> WatchScreen(state, pickFile, install, reload, choose, probe, cancel,
-                                        refresh, permission, openSettings, dismissZip) { detail = it }
+                                        refresh, permission, openSettings, dismissZip, { editing = true }) { detail = it }
                                     Section.JOURNEY -> JourneyScreen(journeyRequest)
                                     Section.N5 -> ReminderScreen(state, ::back) { detail = Detail.KIT }
                                     Section.TOOLS -> ToolsScreen(xms.running) { detail = it }
@@ -129,7 +135,7 @@ fun BridgeScreen(
 private fun DeviceSettings(
     state: ProbeState, choose: (PairedDevice) -> Unit, refresh: () -> Unit, configure: (ProbeOptions) -> Unit,
     pickZip: () -> Unit, dismissZip: () -> Unit, deleteKey: (String) -> Unit, stopXms: () -> Unit,
-    watch: () -> Unit
+    editKey: () -> Unit, watch: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val device = state.selected
@@ -157,7 +163,7 @@ private fun DeviceSettings(
                 DeviceRow(entry, entry.id == state.selection, !state.locked) { choose(entry) }
             }
             if (device != null) {
-                item { AuthKeyCard(device, state, deleteKey) }
+                item { AuthKeyCard(device, state, editKey, deleteKey) }
                 if (!state.busy) {
                     state.devices.miFitness?.let { info ->
                         item { FitnessBluetoothCard(info, state.locked, stopXms) }
@@ -176,7 +182,7 @@ private fun DeviceSettings(
 private fun WatchScreen(
     state: ProbeState, pickFile: () -> Unit, install: (RpkPackage, String, Boolean) -> Unit, reload: () -> Unit,
     choose: (PairedDevice) -> Unit, probe: () -> Unit, cancel: () -> Unit, refresh: () -> Unit,
-    permission: () -> Unit, openSettings: () -> Unit, dismissZip: () -> Unit, open: (Detail) -> Unit
+    permission: () -> Unit, openSettings: () -> Unit, dismissZip: () -> Unit, editKey: () -> Unit, open: (Detail) -> Unit
 ) {
     val send = state.rpkAction
     var confirmFile by remember(send, state.rpk, state.selection) { mutableStateOf(false) }
@@ -208,7 +214,7 @@ private fun WatchScreen(
             if (state.installed) {
                 item { InfoCard("Cài đặt thành công", if (state.rpk?.isFace == true)
                     when (val revision = state.rpk?.versionName) {
-                        "2.0" -> "Nhấn giữ mặt chính và chọn Mochi 2.0. Chạm trán để xoa đầu, má trái để chào, má phải để cười, dưới cằm để nhảy. " +
+                        "2.0", "2.1" -> "Nhấn giữ mặt chính và chọn Mochi $revision. Chạm trán để xoa đầu, má trái để chào, má phải để cười, dưới cằm để nhảy. " +
                             "Chạm hai lần để cho ăn, ba lần để chơi bóng. Chạm lịch để xem can chi năm. Bật AOD theo mặt chính để dùng kim trắng."
                         "1.6", "1.7", "1.8", "1.9", "1.10" -> "Nhấn giữ mặt chính và chọn Mochi $revision. Chạm má phải để đuổi đom đóm, dưới cằm để nhảy, má trái để vẫy tay và giữa mặt để vuốt ve. " +
                             "Chạm hai lần để cho ăn, ba lần để chơi bóng. Bật AOD theo mặt chính để xem đồng hồ kim trắng."
@@ -221,12 +227,21 @@ private fun WatchScreen(
                     }
                 else "Đã xác nhận ${state.rpk?.name.orEmpty()} trên đồng hồ.") }
             }
+            if (device != null && !state.busy) {
+                if (state.keyStatus == KeyStatus.EMPTY || state.keyStatus == KeyStatus.UNREADABLE ||
+                    state.failedStage == SessionStage.AUTH) item {
+                    FilledTonalButton(onClick = editKey, enabled = state.canEditKey(device.id), modifier = Modifier.fillMaxWidth()) {
+                        Text(if (state.keyStatus == KeyStatus.EMPTY) "Nhập AuthKey" else "Thay AuthKey")
+                    }
+                }
+                state.keyError?.let { error -> item { Text(error, color = colors.error) } }
+            }
             if (device != null && (state.ready || !state.busy)) {
                 item { RpkCard(state, pickFile) }
             }
             if (device != null && !state.busy) item {
                 val summary = when (state.keyStatus) {
-                    KeyStatus.READY -> "Đã lưu khóa"
+                    KeyStatus.READY -> "Đã lưu · Quản lý AuthKey"
                     KeyStatus.UNREADABLE -> "Lỗi đọc khóa"
                     KeyStatus.CHECKING -> "Đang kiểm tra"
                     KeyStatus.EMPTY -> "Chưa có khóa"

@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
                 probe = { client.stop(); model.probe() },
                 configure = model::configure,
                 cancel = model::cancel,
+                saveKey = model::saveKey,
                 deleteKey = model::deleteKey,
                 refresh = model::refresh,
                 permission = {
