@@ -41,6 +41,11 @@ internal val ProbeState.rpkAction: RpkAction?
         fileError != null -> RpkAction.INVALID
         rpk == null -> null
         installed -> RpkAction.INSTALLED
+        else -> installAction(rpk.isFace)
+    }
+
+internal fun ProbeState.installAction(face: Boolean): RpkAction =
+    when {
         verificationRound > 0 -> RpkAction.VERIFYING
         session == SessionStage.RESULT -> RpkAction.RESULT
         session in PairedConnection.installing -> RpkAction.SENDING
@@ -48,7 +53,7 @@ internal val ProbeState.rpkAction: RpkAction?
         devices?.access == Access.DISABLED -> RpkAction.BLUETOOTH_OFF
         devices?.access != Access.READY -> RpkAction.UNAVAILABLE
         selected == null -> RpkAction.SELECT
-        rpk.isFace && selected?.suggested != true -> RpkAction.FACE_DEVICE
+        face && selected?.suggested != true -> RpkAction.FACE_DEVICE
         checkingZip -> RpkAction.CHECKING_ZIP
         keyBusy || keyStatus == KeyStatus.CHECKING -> RpkAction.CHECKING_KEY
         busy && session == null -> RpkAction.PROBING

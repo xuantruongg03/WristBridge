@@ -65,6 +65,7 @@ internal fun AuthKeyCard(
             FilledTonalButton(onClick = edit, enabled = enabled, modifier = Modifier.padding(top = 8.dp)) {
                 Text(if (existing) "Thay AuthKey" else "Nhập AuthKey")
             }
+            XiaomiKeyHelp(device)
             if (state.busy) Text("Hãy kết thúc phiên kết nối trước khi sửa khóa.", style = MaterialTheme.typography.bodySmall)
             state.keyError?.let { Text(it, color = colors.error, style = MaterialTheme.typography.bodyMedium) }
         }
@@ -107,6 +108,7 @@ internal fun AuthKeyEditor(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("${device.name} · …${device.id.takeLast(5)}", fontWeight = FontWeight.SemiBold)
+                XiaomiKeyHelp(device)
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it },
@@ -139,5 +141,36 @@ internal fun AuthKeyEditor(
             }) { Text(if (replacing) "Thay khóa" else "Lưu khóa") }
         },
         dismissButton = { TextButton(onClick = ::close) { Text("Hủy") } }
+    )
+}
+
+@Composable
+internal fun XiaomiKeyHelp(device: PairedDevice) {
+    var show by remember(device.id) { mutableStateOf(false) }
+    TextButton(onClick = { show = true }, contentPadding = PaddingValues(horizontal = 4.dp)) {
+        Text("Cách lấy AuthKey từ log Xiaomi")
+    }
+    if (!show) return
+    AlertDialog(
+        properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
+        onDismissRequest = { show = false },
+        title = { Text("AuthKey từ Mi Fitness") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("${device.name} · …${device.id.takeLast(5)}", fontWeight = FontWeight.Bold)
+                Text("1. Xuất nhật ký", fontWeight = FontWeight.SemiBold)
+                Text("Đồng bộ đồng hồ của bạn trong Mi Fitness. Vào Hồ sơ → Giới thiệu ứng dụng rồi chạm logo ít nhất 5 lần. Tùy phiên bản, tệp ZIP có thể nằm trong Download/wearablelog hoặc wearablelog.")
+                Text("2. Đối chiếu đồng hồ", fontWeight = FontWeight.SemiBold)
+                Text("Giải nén ZIP mới nhất trên máy. Mở XiaomiFit.main.log bằng trình đọc văn bản. Tìm miwear.watch.p62g cho S5 46 mm Global. Kiểm tra tên và đuôi địa chỉ …${device.id.takeLast(5)} trong cùng bản ghi device.")
+                Text("3. Kiểm tra khóa", fontWeight = FontWeight.SemiBold)
+                Text("Trong phần detail của đúng thiết bị, xem authKey. Nếu là null, một số bản Mi Fitness dùng token hoặc encryptKey. Với S5, chỉ dùng khi hai giá trị này trùng nhau và có đủ 32 ký tự hex. Bỏ dấu ngoặc kép.")
+                Text("Nếu thiếu bản ghi, xem XiaomiFit.device.log hoặc bản .bak.1. Nếu khóa bị che, các giá trị khác nhau hoặc có nhiều thiết bị cùng đuôi, hãy giữ khóa đã lưu và đồng bộ lại. Không dùng beaconKey hay irqKey.")
+                Text("4. Nhập trong WristBridge", fontWeight = FontWeight.SemiBold)
+                Text("Chọn Nhập AuthKey hoặc Thay AuthKey, dán riêng khóa và lưu. Chọn Kết nối và đọc ứng dụng để kiểm tra xác thực. Chọn ZIP chỉ đối chiếu thiết bị.")
+                Text("Giữ kín khóa và ZIP. Tránh trang đọc log trực tuyến. Xóa nội dung đã sao chép và bản log khi dùng xong. Không cần xóa dữ liệu Mi Fitness hoặc hủy ghép đôi.",
+                    color = MaterialTheme.colorScheme.primary)
+            }
+        },
+        confirmButton = { TextButton(onClick = { show = false }) { Text("Đã hiểu") } }
     )
 }

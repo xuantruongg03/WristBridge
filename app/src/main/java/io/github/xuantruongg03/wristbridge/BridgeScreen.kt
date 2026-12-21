@@ -60,12 +60,13 @@ private val Night = darkColorScheme(
 )
 
 @Composable
-fun BridgeScreen(
+internal fun BridgeScreen(
     state: ProbeState,
     client: WristKitClient,
     pickZip: () -> Unit,
     dismissZip: () -> Unit,
     pickFile: () -> Unit,
+    acceptFace: (BundledFace, RpkPackage, String, Boolean) -> Boolean,
     install: (RpkPackage, String, Boolean) -> Unit,
     reload: () -> Unit,
     choose: (PairedDevice) -> Unit,
@@ -116,7 +117,15 @@ fun BridgeScreen(
                                 }
                                 null -> when (section) {
                                     Section.WATCH -> WatchScreen(state, pickFile, install, reload, choose, probe, cancel,
-                                        refresh, permission, openSettings, dismissZip, { editing = true }) { detail = it }
+                                        refresh, permission, openSettings, dismissZip, { editing = true },
+                                        { go(Section.FACES) }) { detail = it }
+                                    Section.FACES -> FaceGallery(state, { go(Section.WATCH) }) { face, file, id, first ->
+                                        if (acceptFace(face, file, id, first)) {
+                                            install(file, id, first)
+                                            go(Section.WATCH)
+                                            true
+                                        } else false
+                                    }
                                     Section.JOURNEY -> JourneyScreen(journeyRequest)
                                     Section.N5 -> ReminderScreen(state, ::back) { detail = Detail.KIT }
                                     Section.TOOLS -> ToolsScreen(xms.running) { detail = it }
@@ -182,7 +191,8 @@ private fun DeviceSettings(
 private fun WatchScreen(
     state: ProbeState, pickFile: () -> Unit, install: (RpkPackage, String, Boolean) -> Unit, reload: () -> Unit,
     choose: (PairedDevice) -> Unit, probe: () -> Unit, cancel: () -> Unit, refresh: () -> Unit,
-    permission: () -> Unit, openSettings: () -> Unit, dismissZip: () -> Unit, editKey: () -> Unit, open: (Detail) -> Unit
+    permission: () -> Unit, openSettings: () -> Unit, dismissZip: () -> Unit, editKey: () -> Unit,
+    openFaces: () -> Unit, open: (Detail) -> Unit
 ) {
     val send = state.rpkAction
     var confirmFile by remember(send, state.rpk, state.selection) { mutableStateOf(false) }
@@ -237,7 +247,7 @@ private fun WatchScreen(
                 state.keyError?.let { error -> item { Text(error, color = colors.error) } }
             }
             if (device != null && (state.ready || !state.busy)) {
-                item { RpkCard(state, pickFile) }
+                item { RpkCard(state, pickFile, openFaces) }
             }
             if (device != null && !state.busy) item {
                 val summary = when (state.keyStatus) {

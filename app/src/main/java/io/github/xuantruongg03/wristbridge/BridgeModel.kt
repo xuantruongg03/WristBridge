@@ -247,6 +247,14 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    internal fun acceptFace(face: BundledFace, file: RpkPackage, deviceId: String, connectFirst: Boolean): Boolean {
+        val old = mutable.value
+        val next = old.acceptFace(face, file, deviceId, connectFirst) ?: return false
+        if (!mutable.compareAndSet(old, next)) return false
+        old.rpk?.let { previous -> host.importScope.launch { previous.close() } }
+        return true
+    }
+
     fun reloadApps() {
         mutable.update { if (it.ready && !it.importing) it.copy(session = SessionStage.LISTING) else it }
     }

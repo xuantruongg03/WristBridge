@@ -35,7 +35,7 @@ internal fun FitnessCard(state: ProbeState, pick: () -> Unit, dismiss: () -> Uni
                     Text("Đang đối chiếu thiết bị trên điện thoại…", style = MaterialTheme.typography.bodyMedium)
                 }
                 info == null -> Text(
-                    "Đối chiếu model và firmware từ ZIP trên máy. Không nhập AuthKey từ log.",
+                    "ZIP chỉ đối chiếu mẫu máy và firmware. Xem cách nhập khóa trong mục AuthKey.",
                     style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant
                 )
                 else -> {

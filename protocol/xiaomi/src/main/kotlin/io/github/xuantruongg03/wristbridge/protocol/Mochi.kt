@@ -23,7 +23,7 @@ internal enum class Mochi(val id: String, val revision: String, private val hash
             val bytes = size?.let { "$it byte · " }.orEmpty()
             throw WatchFailure("Tệp chưa khớp bản Mochi đã kiểm tra trên điện thoại. " +
                 "${bytes}SHA-256 ${sha256.take(12)}… · Chưa gửi sang S5. " +
-                "Tải lại Mochi-S5-2.1.face đi kèm bản WristBridge này.")
+                "Mở tab Mặt số để cài trực tiếp bản có sẵn.")
         }
     }
 

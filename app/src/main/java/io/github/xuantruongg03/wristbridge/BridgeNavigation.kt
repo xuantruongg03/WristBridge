@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 internal enum class Section(val label: String) {
-    WATCH("Đồng hồ"), JOURNEY("Hành trình"), N5("Nhắc N5"), TOOLS("Tiện ích")
+    WATCH("Đồng hồ"), FACES("Mặt số"), JOURNEY("Hành trình"), N5("Nhắc N5"), TOOLS("Tiện ích")
 }
 internal enum class Detail { DEVICES, KIT, LOG, PERSONAL }
 
@@ -60,6 +60,7 @@ internal fun BridgeNavigation(active: Section, busy: Boolean, recording: Boolean
                             }
                         }
                         Text(tab.label, fontSize = 12.sp, lineHeight = 18.sp, color = tint,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                             fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium)
                     }
                 }
@@ -80,6 +81,14 @@ private fun TabGlyph(tab: Section, tint: Color) {
                     contour { moveTo(8f,5.7f); lineTo(9f,1.5f); lineTo(15f,1.5f); lineTo(16f,5.7f) }
                     contour { moveTo(8f,18.3f); lineTo(9f,22.5f); lineTo(15f,22.5f); lineTo(16f,18.3f) }
                     contour { moveTo(12f,8f); lineTo(12f,12f); lineTo(15f,13.5f) }
+                }
+                Section.FACES -> {
+                    drawCircle(tint, 9.4f, Offset(12f,12f), style = line)
+                    drawCircle(tint, 1.6f, Offset(12f,12f))
+                    contour {
+                        moveTo(7f,8f); lineTo(12f,12f); lineTo(16.5f,7.5f)
+                        moveTo(12f,17f); lineTo(12f,19f)
+                    }
                 }
                 Section.JOURNEY -> {
                     contour {

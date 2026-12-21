@@ -4,8 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -82,7 +82,7 @@ private fun FileDetails(file: RpkPackage) {
 }
 
 @Composable
-internal fun RpkCard(state: ProbeState, pick: () -> Unit) {
+internal fun RpkCard(state: ProbeState, pick: () -> Unit, openFaces: () -> Unit) {
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(when (state.rpk?.isFace) {
@@ -104,21 +104,11 @@ internal fun RpkCard(state: ProbeState, pick: () -> Unit) {
             }
             state.fileError != null -> Text(state.fileError, color = MaterialTheme.colorScheme.error)
             state.rpk != null -> FileDetails(state.rpk)
-            else -> Text("Chọn ứng dụng .rpk hoặc tệp Mochi-S5-2.1.face cho S5 46 mm.",
+            else -> Text("Chọn ứng dụng .rpk hoặc mặt đồng hồ .face từ điện thoại.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (!state.importing && state.rpk == null) {
-            val context = LocalContext.current
-            TextButton(onClick = {
-                val uri = "https://github.com/xuantruongg03/WristKit/actions/runs/50718663720/artifacts/17403347678".toUri()
-                try {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-                } catch (_: ActivityNotFoundException) {
-                    Toast.makeText(context, "Mở GitHub trong trình duyệt để tải Mochi 2.1.", Toast.LENGTH_LONG).show()
-                } catch (_: SecurityException) {
-                    Toast.makeText(context, "Android không cho mở liên kết GitHub.", Toast.LENGTH_LONG).show()
-                }
-            }) { Text("Tải Mochi 2.1 từ GitHub") }
+            TextButton(onClick = openFaces) { Text("Xem mặt đồng hồ có sẵn") }
         }
     }
 }

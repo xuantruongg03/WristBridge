@@ -51,6 +51,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 },
+                acceptFace = model::acceptFace,
                 reload = model::reloadApps,
                 install = { file, id, first -> client.stop(); model.install(file, id, first) },
                 state = state,

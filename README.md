@@ -1,12 +1,21 @@
 <img src="docs/wristbridge.svg" width="96" height="96" alt="Biểu tượng WristBridge" />
 
-# WristBridge 0.8.1
+# WristBridge 0.9.0
 
 WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem ứng dụng và cài RPK từ Android. Xác nhận tệp **trước khi kết nối** một lần. Nếu đường truyền bị ngắt sớm, WristBridge có thể tự mở lại kênh và tiếp tục cùng tệp trên cùng đồng hồ.
 
 ## Mặt đồng hồ hệ thống Mochi · bản thử S5 46 mm
 
-Chọn Xiaomi Watch S5 46 mm Bluetooth Global đã ghép đôi. Trong tab Đồng hồ, bấm **Tải Mochi 2.1 từ GitHub** hoặc tải [Mochi-S5-2.1.face](https://github.com/xuantruongg03/WristKit/actions/runs/50718663720/artifacts/17403347678). Đăng nhập GitHub bằng tài khoản có quyền vào WristKit. Nếu tệp tải về là ZIP, giải nén rồi chọn tệp .face bên trong. Chọn **Chọn tệp → Mochi-S5-2.1.face → Cài mặt đồng hồ Mochi**, đối chiếu thiết bị rồi xác nhận.
+Chọn Xiaomi Watch S5 46 mm Bluetooth Global đã ghép đôi ở tab **Đồng hồ**. Mở **Mặt số** để xem và cài các mặt trong APK ngay cả khi điện thoại không có Internet. Dùng **Xem AOD** để xem trước chế độ màn hình luôn bật.
+
+| Mặt số | Bản | Mã mặt | Tương tác |
+| --- | --- | --- | --- |
+| 12 con giáp | Mochi 2.1 | 562081737 | Thú đổi mỗi ngày. Chạm trán để xoa đầu. |
+| Gấu trúc | Mochi 1.10 | 562081735 | Chạm má trái để vẫy tay, má phải để đuổi đom đóm. |
+
+Bấm **Cài lên đồng hồ**, đối chiếu thiết bị và phiên bản rồi chọn **Kết nối và gửi** hoặc **Cài đặt** nếu đã kết nối. Theo dõi tiến độ ở tab **Đồng hồ**. Nếu bạn hủy trước khi gửi, tệp đã chọn ở tab đầu được giữ nguyên.
+
+Tab **Đồng hồ → Chọn tệp** vẫn nhận tệp .rpk hoặc .face từ điện thoại. Với ZIP tải từ GitHub Actions, giải nén trước khi chọn. Xác minh SHA-256 và yêu cầu xác nhận áp dụng cho cả hai cách cài.
 
 - [Xem đủ 12 con giáp](https://github.com/xuantruongg03/WristKit/actions/runs/50718663720/artifacts/17404000762) · [Video các chuyển động và AOD](https://github.com/xuantruongg03/WristKit/actions/runs/50718663720/artifacts/17403437354) · [Thử chạm trong trình duyệt](https://github.com/xuantruongg03/WristKit/actions/runs/50718663720/artifacts/17403407371) · [Tài liệu](https://github.com/xuantruongg03/WristKit/tree/main/watchfaces/MochiDaily).
 - Nhấn giữ mặt chính, chọn Mochi 2.1 và bật AOD theo mặt chính để dùng đồng hồ kim trắng. Không cần cập nhật RPK WristKit hay bật XMS.
@@ -36,13 +45,16 @@ Chọn Xiaomi Watch S5 46 mm Bluetooth Global đã ghép đôi. Trong tab Đồn
 
 ## Điều hướng
 
-![Bốn tab của WristBridge, ảnh chụp trong môi trường thử nghiệm với lộ trình giả lập ở Hoàn Kiếm](docs/wristbridge-060.jpg)
+<img src="docs/wristbridge-090-faces.png" width="304" alt="Tab Mặt số trong WristBridge 0.9.0, thử trên Android mô phỏng với hai mặt Mochi" />
 
-*Ảnh từ Android mô phỏng với thiết bị và hành trình mẫu. Nền bản đồ [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).*
+![Các tab ở WristBridge 0.6.0, ảnh chụp trong môi trường thử nghiệm với lộ trình giả lập ở Hoàn Kiếm](docs/wristbridge-060.jpg)
+
+*Ảnh bản 0.6.0 trước khi thêm tab Mặt số, từ Android mô phỏng với thiết bị và hành trình mẫu. Nền bản đồ [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).*
 
 | Mục | Thao tác |
 | --- | --- |
 | **Đồng hồ** | Kết nối S5, xem ứng dụng, gửi RPK và cài mặt Mochi. Chạm **Thiết bị và kết nối** để đổi đồng hồ. |
+| **Mặt số** | Xem trước mặt chính, AOD và cài hai bản Mochi có sẵn. |
 | **Hành trình** | Bản đồ OpenStreetMap, GPS điện thoại, thống kê và các lần dừng theo ngày. Dùng được khi Bluetooth tắt. |
 | **Nhắc N5** | Đặt lịch và thử thông báo. Học trên WristKit. |
 | **Tiện ích** | Mở WristKit và XMS, cài đặt kết nối, ZIP Mi Fitness, AuthKey và nhật ký chẩn đoán. |
@@ -52,6 +64,19 @@ Chọn Xiaomi Watch S5 46 mm Bluetooth Global đã ghép đôi. Trong tab Đồn
 Cài đè bản cùng chữ ký để giữ khóa đã lưu. Nếu chưa có khóa, bật Bluetooth, cấp quyền **Thiết bị ở gần** và chọn đồng hồ đã ghép đôi. Trong **Đồng hồ → Nhập AuthKey**, kiểm tra tên và đuôi địa chỉ, nhập hoặc dán khóa của bạn rồi bấm **Lưu khóa**. Ứng dụng nhận đúng 32 ký tự hex (0–9, A–F), có thể thêm tiền tố `0x` hoặc phân cách các cặp bằng khoảng trắng, dấu gạch ngang hay hai chấm.
 
 Để thay, kết thúc phiên đang mở rồi vào **Tiện ích → Thiết bị và kết nối → Thay AuthKey**. Xác nhận đúng thiết bị trước khi thay. Không cần xóa khóa cũ. Hộp thoại che ký tự, chặn chụp màn hình và xóa bản nháp khi ứng dụng vào nền. ZIP Mi Fitness chỉ dùng để đối chiếu thiết bị.
+
+### Cách lấy AuthKey từ log Xiaomi của chính bạn
+
+Bạn có thể đọc hướng dẫn ngay trong **Đồng hồ → Nhập AuthKey → Cách lấy AuthKey từ log Xiaomi** hoặc trong **Thiết bị và kết nối → AuthKey**.
+
+1. Đồng bộ S5 trong Mi Fitness. Vào **Hồ sơ → Giới thiệu ứng dụng**, chạm logo ít nhất 5 lần. Tùy bản Mi Fitness, tìm ZIP mới nhất trong thư mục **Download/wearablelog** hoặc **wearablelog**. Một số phiên bản có thể không xuất log hoặc ẩn khóa.
+2. Giải nén trên máy của bạn. Mở `XiaomiFit.main.log` bằng trình đọc văn bản ngoại tuyến. Tìm `miwear.watch.p62g` cho S5 46 mm Global. Đối chiếu tên và đuôi địa chỉ Bluetooth trong cùng bản ghi `device`. Nếu thiếu bản ghi, kiểm tra `XiaomiFit.device.log` hoặc bản `.bak.1`.
+3. Kiểm tra `detail.authKey`. Nếu giá trị là `null`, tên trường tùy bản Mi Fitness. Với dạng log S5 có cả `token` và `encryptKey` trong cùng `detail`, chỉ dùng khi cả hai trùng nhau và đủ 32 ký tự hex. Không dùng `beaconKey` hay `irqKey`. Nếu khóa bị che, các giá trị khác nhau hoặc có nhiều thiết bị cùng đuôi, giữ khóa hiện tại và đồng bộ lại.
+4. Chỉ dán giá trị khóa vào ô nhập bảo mật, bỏ dấu ngoặc kép. Lưu và bấm **Kết nối và đọc ứng dụng** để xác thực. Độ dài hợp lệ chưa đảm bảo đúng khóa. ZIP trong phần thiết bị chỉ đối chiếu thông tin, không tự điền ô khóa.
+5. Xóa nội dung đã sao chép và bản log sau khi dùng. Không chia sẻ khóa, ảnh có khóa hoặc ZIP. Không cần xóa dữ liệu Mi Fitness hoặc hủy ghép đôi.
+
+Tham khảo [cách xuất ZIP của Notify](https://forum.mibandnotify.com/discussion/20139/how-to-get-your-xiaomi-auth-key-code) và [khác biệt theo phiên bản Mi Fitness trong tài liệu Gadgetbridge](https://gadgetbridge.org/basics/pairing/huami-xiaomi-server/#mi-fitness-mi-health-xiaomi-wear).
+
 
 **Đã lưu** xác nhận có thể giải mã khóa trên máy. Bấm **Kết nối và đọc ứng dụng** để kiểm tra đồng hồ chấp nhận khóa. Thay khóa không tự kết nối hoặc gửi lại tệp. Giữ nguyên ghép đôi và dữ liệu Mi Fitness.
 
@@ -92,7 +117,7 @@ Mở **Hành trình** và chạm ghim xanh để định vị một lần. Chọ
 ## Cài trên điện thoại
 
 1. Chủ repo [thiết lập khóa ký APK một lần](docs/signing.md). GitHub Actions chỉ xuất APK khi đã đối chiếu thành công chứng chỉ ký cố định.
-2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.8.1-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
+2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.9.0-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
 3. Chọn **Cập nhật** trên cùng điện thoại và hồ sơ Android để giữ AuthKey. Nếu Android đòi gỡ ứng dụng, dừng lại và [kiểm tra chữ ký](docs/signing.md#chuyển-từ-apk-cũ). Gỡ hoặc xóa dữ liệu WristBridge sẽ làm mất khóa.
 4. Bật Bluetooth và cấp quyền **Thiết bị ở gần** trên Android 12 trở lên. Chọn đúng Watch S5 đã ghép đôi, đối chiếu phần cuối địa chỉ. Giữ nguyên Mi Fitness, Notify, dữ liệu và ghép đôi hiện tại.
 
