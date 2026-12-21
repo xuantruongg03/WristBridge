@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
@@ -64,22 +63,30 @@ private fun MapButton(label: String, onClick: () -> Unit, content: @Composable (
 @Composable
 internal fun JourneyMap(
     day: Journey, current: Fix?, focus: Position?, selected: Stay?, onStay: (Stay) -> Unit,
-    onFit: () -> Unit, onLocate: () -> Unit, expanded: Boolean, expand: () -> Unit, modifier: Modifier
+    onFit: () -> Unit, onLocate: () -> Unit, expanded: Boolean, expand: () -> Unit, bounds: DpSize
 ) {
     val context = LocalContext.current
     val uri = LocalUriHandler.current
     val tilePx = with(LocalDensity.current) { 172.dp.toPx().toDouble() }
-    var size by remember { mutableStateOf(IntSize.Zero) }
+    val size = with(LocalDensity.current) { IntSize(bounds.width.roundToPx(), bounds.height.roundToPx()) }
     val tracks = remember(day) { day.tracks.map { t -> t.points.map { it.project() } } }
     val fit = remember(tracks, size, tilePx) {
         Camera.fit(tracks.flatten(), (size.width / tilePx * 0.64).coerceAtLeast(0.1),
             (size.height / tilePx * 0.60).coerceAtLeast(0.1))
     }
     var manual by remember(focus) { mutableStateOf<Camera?>(null) }
-    val camera = manual ?: focus?.let { Camera(it.project(), 16.0) } ?: fit
+    var country by remember() { mutableStateOf(false) }
+    LaunchedEffect(focus) { if (focus != null) country = false }
+    val regional = manual == null && (country || focus == null && tracks.isEmpty())
+    val nation = remember(size, tilePx) {
+        Camera.fit(countryFrame, (size.width / tilePx * .88).coerceAtLeast(.1),
+            (size.height / tilePx * .85).coerceAtLeast(.1))
+    }
+    val coasts = if (regional) (context.applicationContext as BridgeApp).coasts else emptyList()
+    val camera = if (regional) nation else manual ?: focus?.let { Camera(it.project(), 16.0) } ?: fit
     val view = remember(camera, size, tilePx) { Viewport(camera, size, tilePx) }
     val latest by rememberUpdatedState(view)
-    val tiles = remember(view) { view.visible() }
+    val tiles = remember(view, regional) { if (regional) emptyList() else view.visible() }
     val images = remember { mutableStateMapOf<Tile, ImageBitmap?>() }
     var retry by remember { mutableIntStateOf(0) }
     val wanted = tiles.map { it.first }.toSet()
@@ -97,8 +104,8 @@ internal fun JourneyMap(
         isFakeBoldText = true; color = android.graphics.Color.WHITE } }
     fun zoom(step: Double) { manual = camera.copy(zoom = (camera.zoom + step).coerceIn(2.0, 18.0)) }
 
-    Box(modifier.clip(RoundedCornerShape(22.dp)).background(Color(0xFFE4EDEB)).onSizeChanged { size = it }) {
-        Canvas(Modifier.fillMaxSize().semantics { contentDescription = "Bản đồ hành trình, ${stops.size} điểm dừng" }
+    Box(Modifier.size(bounds).clip(RoundedCornerShape(22.dp)).background(Color(0xFFE4EDEB))) {
+        Canvas(Modifier.fillMaxSize().semantics { contentDescription = if (regional) "Việt Nam, Hoàng Sa và Trường Sa" else "Bản đồ hành trình, ${stops.size} điểm dừng" }
             .pointerInput(tilePx) {
                 detectTransformGestures { centroid, pan, scale, _ ->
                     val old = latest
@@ -118,6 +125,7 @@ internal fun JourneyMap(
             for ((id, rect) in tiles) images[id]?.let {
                 drawImage(it, dstOffset = rect.topLeft, dstSize = rect.size, filterQuality = FilterQuality.Low)
             }
+            drawVietnam(coasts, regional, camera.zoom, view::offset)
             val blue = Color(0xFF1665D8)
             val teal = Color(0xFF007A70)
             fun dot(pos: Offset, color: Color) {
@@ -156,8 +164,14 @@ internal fun JourneyMap(
             MapButton(if (expanded) "Thu gọn" else "Mở rộng bản đồ", expand) {
                 Text(if (expanded) "↙" else "↗", fontSize = 22.sp)
             }
-            if (manual != null || focus != null) {
-                Surface(onClick = { manual = null; onFit() }, color = Color.White, contentColor = Ink, shape = CircleShape) {
+            if (!regional) {
+                Surface(onClick = { onFit(); manual = null; country = true }, color = Color.White,
+                    contentColor = Ink, shape = CircleShape) {
+                    Text("Việt Nam", Modifier.padding(horizontal = 10.dp, vertical = 10.dp), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            if ((manual != null || focus != null || country) && tracks.isNotEmpty()) {
+                Surface(onClick = { manual = null; country = false; onFit() }, color = Color.White, contentColor = Ink, shape = CircleShape) {
                     Text("Toàn tuyến", Modifier.padding(horizontal = 12.dp, vertical = 10.dp), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
@@ -167,7 +181,7 @@ internal fun JourneyMap(
                 MapButton("Phóng to", { zoom(1.0) }) { Icon(Icons.Default.Add, null) }
                 MapButton("Thu nhỏ", { zoom(-1.0) }) { Text("−", fontSize = 24.sp) }
             }
-            MapButton("Vị trí hiện tại", { manual = null; onLocate() }) { Icon(Icons.Default.LocationOn, null, tint = Color(0xFF1665D8)) }
+            MapButton("Vị trí hiện tại", { manual = null; country = false; onLocate() }) { Icon(Icons.Default.LocationOn, null, tint = Color(0xFF1665D8)) }
         }
         Column(Modifier.align(Alignment.BottomStart), horizontalAlignment = Alignment.Start) {
             val failed = wanted.any { it in images && images[it] == null }
@@ -175,8 +189,8 @@ internal fun JourneyMap(
                 .clickable { images.keys.toList().filter { images[it] == null }.forEach { images.remove(it) }; retry++ }
                 .padding(horizontal = 10.dp, vertical = 6.dp), color = Color.White, fontSize = 12.sp)
             else if (wanted.any { it !in images }) LinearProgressIndicator(Modifier.width(110.dp).height(3.dp))
-            Text("© OpenStreetMap contributors", Modifier.background(Color.White.copy(alpha = 0.92f))
-                .clickable { runCatching { uri.openUri("https://www.openstreetmap.org/copyright") } }
+            Text(if (regional) "Tổng quan · Natural Earth" else "© OpenStreetMap contributors", Modifier.background(Color.White.copy(alpha = 0.92f))
+                .clickable { runCatching { uri.openUri(if (regional) "https://www.naturalearthdata.com/" else "https://www.openstreetmap.org/copyright") } }
                 .padding(horizontal = 12.dp, vertical = 3.dp), fontSize = 10.sp, lineHeight = 13.sp, color = Ink)
         }
     }

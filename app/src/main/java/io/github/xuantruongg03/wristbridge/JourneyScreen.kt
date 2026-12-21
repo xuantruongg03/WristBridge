@@ -14,6 +14,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -82,7 +84,7 @@ private fun LocateOnce(done: (Fix?, String?) -> Unit) {
 }
 
 @Composable
-internal fun JourneyScreen(openRequest: Int) {
+internal fun JourneyScreen(openRequest: Int, client: WristKitClient, xms: WristKitStatus, linkBusy: Boolean) {
     val context = LocalContext.current
     val repo = (context.applicationContext as BridgeApp).journeys
     val recording by repo.recording.collectAsStateWithLifecycle()
@@ -98,35 +100,38 @@ internal fun JourneyScreen(openRequest: Int) {
         while (isActive) { delay(15_000); now = System.currentTimeMillis() }
     }
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    var source by rememberSaveable(openRequest) { mutableStateOf(FixSource.PHONE) }
+    val watch = source == FixSource.WATCH
+    var sync by remember { mutableStateOf(false) }
     var chosen by rememberSaveable(openRequest) { mutableStateOf<Long?>(null) }
     val day = chosen?.let { LocalDate.ofEpochDay(it) } ?: today
-    var history by remember(day, zone) { mutableStateOf<Journey?>(null) }
-    var failed by remember(day, zone) { mutableStateOf(false) }
-    var confirmDelete by remember(day) { mutableStateOf(false) }
+    var history by remember(day, zone, source) { mutableStateOf<Journey?>(null) }
+    var failed by remember(day, zone, source) { mutableStateOf(false) }
+    var confirmDelete by remember(day, source) { mutableStateOf(false) }
     var confirmStart by remember { mutableStateOf(false) }
     var pendingStart by rememberSaveable { mutableStateOf(false) }
     var locating by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
     var setting by remember { mutableStateOf<String?>(null) }
-    var current by remember(day) { mutableStateOf<Fix?>(null) }
-    var selectedFrom by remember(day) { mutableStateOf<Long?>(null) }
-    var centerHere by remember(day) { mutableStateOf(false) }
+    var current by remember(day, source) { mutableStateOf<Fix?>(null) }
+    var selectedFrom by remember(day, source) { mutableStateOf<Long?>(null) }
+    var centerHere by remember(day, source) { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     val list = rememberLazyListState()
     val colors = MaterialTheme.colorScheme
 
-    LaunchedEffect(day, zone, revision) {
+    LaunchedEffect(day, zone, revision, source) {
         try {
-            history = repo.load(day, zone)
+            history = repo.load(day, zone, source)
             failed = false
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) { failed = true }
     }
-    LaunchedEffect(day) { list.scrollToItem(0) }
+    LaunchedEffect(day, source) { list.scrollToItem(0) }
     val track = history ?: Journey()
     val selected = track.stays.find { it.from == selectedFrom }
-    val fresh = if (day == today) listOfNotNull(recording.last, current)
+    val fresh = if (day == today) listOfNotNull(recording.last.takeUnless { watch }, current)
         .filter { now - it.at in -60_000..90_000 }.maxByOrNull { it.at } else null
 
     fun selectDate(date: LocalDate) {
@@ -195,12 +200,22 @@ internal fun JourneyScreen(openRequest: Int) {
         if (!expanded && !compactWindow(490)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 58.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Hành trình", Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 23.sp)
-                Surface(shape = CircleShape, color = if (recording.active) colors.primaryContainer else colors.surface) {
+                Surface(shape = CircleShape, color = if (recording.active && !watch) colors.primaryContainer else colors.surface) {
                     Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(7.dp).background(if (recording.active) colors.primary else colors.outline, CircleShape))
-                        Text(FixSource.PHONE.label, Modifier.padding(start = 6.dp), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Box(Modifier.size(7.dp).background(if (if (watch) xms.running else recording.active) colors.primary else colors.outline, CircleShape))
+                        Text(if (watch) if (xms.running) "XMS đã bật" else "XMS" else if (recording.active) "Đang ghi" else "GPS", Modifier.padding(start = 6.dp), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
+            }
+        }
+        if (!expanded) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (option in listOf(FixSource.WATCH, FixSource.PHONE)) {
+                FilterChip(selected = source == option, onClick = {
+                    source = option
+                    locating = false
+                    notice = null
+                    setting = null
+                }, label = { Text(option.label + if (option == FixSource.PHONE && recording.active) " •" else "") })
             }
         }
         DayPicker(day, today, ::selectDate)
@@ -209,7 +224,7 @@ internal fun JourneyScreen(openRequest: Int) {
             val mapHeight = if (expanded || sideBySide) maxHeight else (maxHeight * 0.57f).coerceAtMost(490.dp)
             val mapWidth = if (sideBySide) maxWidth * 0.51f else maxWidth
             Box(Modifier.fillMaxSize()) {
-                key(day) {
+                key(day, source) {
                     JourneyMap(track, fresh, selected?.center ?: if (centerHere) fresh?.point else null, selected,
                         onStay = { stay ->
                             selectedFrom = stay.from
@@ -219,7 +234,7 @@ internal fun JourneyScreen(openRequest: Int) {
                         onFit = { selectedFrom = null; centerHere = false },
                         onLocate = { if (!locating) ask(false) },
                         expanded = expanded, expand = { expanded = !expanded },
-                        modifier = Modifier.width(mapWidth).height(mapHeight))
+                        bounds = androidx.compose.ui.unit.DpSize(mapWidth, mapHeight))
                 }
                 if (!expanded) {
                     val details = if (sideBySide) Modifier.padding(start = mapWidth + 12.dp)
@@ -232,7 +247,7 @@ internal fun JourneyScreen(openRequest: Int) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Điểm dừng", Modifier.weight(1f), fontWeight = FontWeight.Bold)
                                 if (track.last != null || failed) {
-                                    IconButton({ confirmDelete = true }, enabled = !(day == today && recording.active)) {
+                                    IconButton({ confirmDelete = true }, enabled = watch || !(day == today && recording.active)) {
                                         Icon(Icons.Default.Delete, "Xóa ngày đã chọn", tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
                                     }
                                 }
@@ -258,6 +273,7 @@ internal fun JourneyScreen(openRequest: Int) {
                             Text(when {
                                 failed -> "Không đọc được lịch sử đã lưu trên máy."
                                 history == null -> "Đang đọc hành trình…"
+                                track.last == null && watch -> "Mở GPS trong WristKit 0.10.0 để ghi khi không mang điện thoại. Dừng ghi rồi đồng bộ qua XMS."
                                 track.last == null -> if (day == today && !recording.active)
                                     "Bắt đầu ghi để lưu lộ trình. Chạm biểu tượng ghim để xem vị trí một lần."
                                     else "Chưa có điểm GPS trong ngày này."
@@ -282,7 +298,8 @@ internal fun JourneyScreen(openRequest: Int) {
         val status = when {
             locating -> "Đang tìm vị trí…"
             notice != null -> notice
-            fresh != null && centerHere -> "${time(fresh.at, zone)} · Chính xác ±${fresh.accuracy.toInt()} m"
+            fresh != null && centerHere -> "Điện thoại · ${time(fresh.at, zone)} · Chính xác ±${fresh.accuracy.toInt()} m"
+            watch -> track.last?.let { "S5 · ${track.samples} điểm · Lần cuối ${time(it.at, zone)} · ±${it.accuracy.toInt()} m" }
             recording.message != null -> recording.message
             recording.active -> recording.last?.let { "Đã ghi lúc ${time(it.at, zone)} · Sai số ±${it.accuracy.toInt()} m" }
             else -> null
@@ -300,7 +317,10 @@ internal fun JourneyScreen(openRequest: Int) {
                 }) { Text("Cài đặt") }
             }
         }
-        if (!expanded || recording.active) {
+        if (watch && !expanded) {
+            Button(onClick = { sync = true }, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 50.dp),
+                shape = RoundedCornerShape(16.dp)) { Text("Đồng bộ từ S5") }
+        } else if (!watch && (!expanded || recording.active)) {
             Button(onClick = {
                 if (recording.active) repo.stop()
                 else if (day != today) selectDate(today)
@@ -314,6 +334,23 @@ internal fun JourneyScreen(openRequest: Int) {
             }
         }
     }
+    if (sync) AlertDialog(
+        onDismissRequest = { sync = false }, title = { Text("Đồng bộ từ S5") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("1. Dừng ghi trên S5. Ngắt kết nối trực tiếp trong WristBridge rồi kết nối lại Mi Fitness.")
+                Text("2. Chọn S5 qua XMS bên dưới. Trên đồng hồ, mở WristKit → GPS → XMS → Xác nhận.")
+                Text("3. Đợi số lô chờ trên S5 về 0 rồi chọn ngày cần xem. Chỉ các lô đã lưu trên máy mới được xóa tự động khỏi S5.")
+                Text(if (linkBusy) "Kênh trực tiếp đang bận." else xms.note, color = colors.primary)
+                if (xms.waiting) LinearProgressIndicator(Modifier.fillMaxWidth())
+                xms.devices.forEachIndexed { i, name ->
+                    Button({ client.connect(i) }, enabled = !linkBusy) { Text(name) }
+                }
+                if (xms.running || xms.waiting || xms.devices.isNotEmpty()) {
+                    OutlinedButton(client::stop) { Text(if (xms.running) "Tắt XMS" else "Hủy tìm") }
+                } else Button(client::discover, enabled = !linkBusy) { Text("Tìm đồng hồ qua XMS") }
+            }
+        }, confirmButton = { TextButton({ sync = false }) { Text("Xem bản đồ") } })
     if (confirmStart) AlertDialog(onDismissRequest = { confirmStart = false },
         title = { Text("Ghi hành trình bằng điện thoại?") },
         text = { Text("GPS sẽ hoạt động cả khi tắt màn hình và có thể tốn pin. Dừng bất cứ lúc nào từ thông báo hoặc tại đây.\n\nTọa độ được mã hóa trên máy. Khi xem bản đồ, OpenStreetMap nhận IP và khu vực bản đồ cần tải.") },
@@ -321,13 +358,13 @@ internal fun JourneyScreen(openRequest: Int) {
         dismissButton = { TextButton({ confirmStart = false }) { Text("Hủy") } })
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false },
         title = { Text("Xóa hành trình ${day.format(dateFormat)}?") },
-        text = { Text("Tất cả điểm GPS và thời gian dừng trong ngày này sẽ bị xóa khỏi máy. Không thể hoàn tác.") },
+        text = { Text("Chỉ xóa điểm và thời gian dừng từ nguồn ${source.label} trong ngày này trên điện thoại. Không thể hoàn tác.") },
         confirmButton = {
             TextButton({
                 confirmDelete = false
                 scope.launch {
                     try {
-                        repo.delete(day, zone)
+                        repo.delete(day, zone, source)
                         current = null
                         selectedFrom = null
                         centerHere = false

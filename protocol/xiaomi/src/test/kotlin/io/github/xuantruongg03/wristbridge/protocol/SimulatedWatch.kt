@@ -17,6 +17,7 @@ class SimulatedWatch : OutputStream() {
     private lateinit var readKey: ByteArray
     private lateinit var writeKey: ByteArray
     var allow = true
+    internal val notices = mutableListOf<Fields>()
     var badProof = false
     var massIdMismatch = false
     var face = false
@@ -141,6 +142,7 @@ class SimulatedWatch : OutputStream() {
         commands.add(type to id)
         frame(1, f.seq)
         when (type to id) {
+            7 to 0 -> notices.add(p.nested(9).nested(1))
             1 to 26 -> {
                 val phone = p.nested(3).nested(30).bytes(1)
                 val seed = hmac(phone + random, ByteArray(16) { it.toByte() })

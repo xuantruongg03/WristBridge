@@ -204,7 +204,7 @@ internal class PairedConnection(
         }
     }
 
-    suspend fun execute(install: InstallRequest? = null) {
+    suspend fun execute(install: InstallRequest? = null, alerts: DirectAlerts? = null) {
         confirmed = install
         var message: String? = null
         try {
@@ -217,7 +217,7 @@ internal class PairedConnection(
                     currentCoroutineContext().ensureActive()
                     establish(id).use { link ->
                         try {
-                            runSession(link, id)
+                            runSession(link, id, alerts)
                         } catch (e: IOException) {
                             currentCoroutineContext().ensureActive()
                             if (!e.connectionLost()) throw e
@@ -455,7 +455,7 @@ internal class PairedConnection(
         error("No connection attempts left")
     }
 
-    private suspend fun runSession(link: ActiveLink, id: String) {
+    private suspend fun runSession(link: ActiveLink, id: String, alerts: DirectAlerts?) {
         val channel = link.channel
         val session = link.session
         var initial: List<WatchApp>? = link.apps
@@ -485,12 +485,21 @@ internal class PairedConnection(
                     log(if (request == null) SessionStage.READY.title else "Gửi ngay RPK đã xác nhận")
                 }
                 SessionStage.READY -> {
-                    if (now() - lastUse >= 600000) {
+                    if (alerts?.enabled(id) != true && now() - lastUse >= 600000) {
                         log("Tự đóng sau 10 phút không thao tác")
                         return
                     }
                     try {
-                        withTimeout(5000) { channel.blocking { session.idle() } }
+                        val notice = alerts?.poll(id)
+                        if (notice == null) {
+                            withTimeout(5000) { channel.blocking { session.idle() } }
+                        } else {
+                            val ack = withTimeout(12500) {
+                                channel.blocking { alerts.current(id, notice) && session.postNotice(notice) }
+                            }
+                            alerts.delivered(id, notice, ack)
+                            lastUse = now()
+                        }
                     } catch (e: IOException) {
                         log("Thời gian chờ sau khi đọc ứng dụng · ${now() - lastUse} ms")
                         throw e

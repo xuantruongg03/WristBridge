@@ -1,29 +1,29 @@
 <img src="docs/wristbridge.svg" width="96" height="96" alt="Biểu tượng WristBridge" />
 
-# WristBridge 0.9.0
+# WristBridge 0.10.0
 
 WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem ứng dụng và cài RPK từ Android. Xác nhận tệp **trước khi kết nối** một lần. Nếu đường truyền bị ngắt sớm, WristBridge có thể tự mở lại kênh và tiếp tục cùng tệp trên cùng đồng hồ.
 
 ## Mặt đồng hồ hệ thống Mochi · bản thử S5 46 mm
 
-Chọn Xiaomi Watch S5 46 mm Bluetooth Global đã ghép đôi ở tab **Đồng hồ**. Mở **Mặt số** để xem và cài các mặt trong APK ngay cả khi điện thoại không có Internet. Dùng **Xem AOD** để xem trước chế độ màn hình luôn bật.
+Chọn Xiaomi Watch S5 46 mm Bluetooth Global đã ghép đôi ở tab **Đồng hồ**. Mở **Mặt số** để xem và cài các mặt trong APK ngay cả khi điện thoại không có Internet. Chạm ảnh hoặc tên để mở album và đọc hướng dẫn từng ảnh. Dùng **Xem AOD** để xem trước chế độ màn hình luôn bật. Bản 2.2 chỉ giữ 12 vạch giờ, thêm thứ và ngày/tháng ở trên, phần trăm pin ở dưới.
 
 | Mặt số | Bản | Mã mặt | Tương tác |
 | --- | --- | --- | --- |
-| 12 con giáp | Mochi 2.1 | 562081737 | Thú đổi mỗi ngày. Chạm trán để xoa đầu. |
+| 12 con giáp | Mochi 2.2 | 562081738 | Thú đổi mỗi ngày. Chạm trán để xoa đầu. |
 | Gấu trúc | Mochi 1.10 | 562081735 | Chạm má trái để vẫy tay, má phải để đuổi đom đóm. |
 
 Bấm **Cài lên đồng hồ**, đối chiếu thiết bị và phiên bản rồi chọn **Kết nối và gửi** hoặc **Cài đặt** nếu đã kết nối. Theo dõi tiến độ ở tab **Đồng hồ**. Nếu bạn hủy trước khi gửi, tệp đã chọn ở tab đầu được giữ nguyên.
 
 Tab **Đồng hồ → Chọn tệp** vẫn nhận tệp .rpk hoặc .face từ điện thoại. Với ZIP tải từ GitHub Actions, giải nén trước khi chọn. Xác minh SHA-256 và yêu cầu xác nhận áp dụng cho cả hai cách cài.
 
-- [Xem đủ 12 con giáp](https://github.com/xuantruongg03/WristKit/actions/runs/50718663720/artifacts/17404000762) · [Video các chuyển động và AOD](https://github.com/xuantruongg03/WristKit/actions/runs/50718663720/artifacts/17403437354) · [Thử chạm trong trình duyệt](https://github.com/xuantruongg03/WristKit/actions/runs/50718663720/artifacts/17403407371) · [Tài liệu](https://github.com/xuantruongg03/WristKit/tree/main/watchfaces/MochiDaily).
-- Nhấn giữ mặt chính, chọn Mochi 2.1 và bật AOD theo mặt chính để dùng đồng hồ kim trắng. Không cần cập nhật RPK WristKit hay bật XMS.
-- Bản 2.1 có chuyển động tối đa 60 FPS khi chạm. Mặt số tự giảm nhịp khi pin yếu, ban đêm hoặc khi thú nghỉ. Tốc độ tùy firmware.
+- [Xem đủ 12 con giáp](https://github.com/xuantruongg03/WristKit/actions/runs/50726980275/artifacts/17406857146) · [Video các chuyển động và AOD](https://github.com/xuantruongg03/WristKit/actions/runs/50726980275/artifacts/17406832990) · [Thử chạm trong trình duyệt](https://github.com/xuantruongg03/WristKit/actions/runs/50726980275/artifacts/17406404634) · [Tài liệu](https://github.com/xuantruongg03/WristKit/tree/main/watchfaces/MochiDaily).
+- Nhấn giữ mặt chính, chọn Mochi 2.2 và bật AOD theo mặt chính để dùng đồng hồ kim trắng. Không cần cập nhật RPK WristKit hay bật XMS.
+- Bản 2.2 có chuyển động tối đa 60 FPS khi chạm. Mặt số tự giảm nhịp khi pin yếu, ban đêm hoặc khi thú nghỉ. Tốc độ tùy firmware.
 - Địa chi của ngày quyết định chân dung, đổi lúc nửa đêm. Pin nằm dưới giờ. Bên dưới lịch dương có ngày âm Việt Nam và can chi ngày. Chạm lịch để xem can chi năm âm.
 - Chạm trán để xoa đầu, má trái để chào, má phải để cười và dưới cằm để nhảy. Chạm hai lần để cho ăn, ba lần để chơi bóng. Để dành thao tác vuốt cho hệ thống.
-- Thú chớp mắt, ngó quanh, ngủ từ 22 giờ đến trước 6 giờ, gật gù khi pin còn tối đa 15% và phản ứng khi đạt 6.000 bước. Bluetooth, sạc, bước chân và Không làm phiền phụ thuộc firmware. Tin mới chỉ mô phỏng trong HTML. WristBridge không xin thêm quyền đọc thông báo.
-- Tệp 2.1 mang mã 562081737, SHA-256 `be4d7b760b8ce226ddd518842ba6f51e05003bef77a40ebffd119afefaaf6ec9`. Có thể giữ cả 2.0 nếu còn chỗ. 12 con giáp dùng chung tiến độ riêng của 2.1. WristBridge kiểm tra toàn bộ tệp trước khi kết nối. Bản dựng khác có thể cùng tên nhưng khác mã băm.
+- Thú chớp mắt, ngó quanh, ngủ từ 22 giờ đến trước 6 giờ, gật gù khi pin còn tối đa 15% và phản ứng khi đạt 6.000 bước. Bluetooth, sạc, bước chân và Không làm phiền phụ thuộc firmware. Biểu cảm khi có tin chưa đọc chỉ mô phỏng trong HTML. Chức năng gửi thông báo trực tiếp hoạt động riêng với mặt số.
+- Tệp 2.2 mang mã 562081738, SHA-256 `8662695f7062ef6450ab5573654f13bfc99b0a019131a591925d980c6350ba6e`. Có thể giữ cả 2.1 nếu còn chỗ. 12 con giáp dùng chung tiến độ riêng của 2.2. WristBridge kiểm tra toàn bộ tệp trước khi kết nối. Bản dựng khác có thể cùng tên nhưng khác mã băm.
 - Hai tệp 1.4 có cùng tên và mã 562081729. Build 34 nhận bản 4.100.244 byte, Build 35 nhận bản 4.100.220 byte. Từ 0.7.6 ứng dụng nhận cả hai bản đã kiểm tra và các bản 1.0–1.3. Danh sách mã băm nằm trong [Mochi.kt](protocol/xiaomi/src/main/kotlin/io/github/xuantruongg03/wristbridge/protocol/Mochi.kt).
 - Mỗi mặt có tiến độ riêng. Có thể giữ mặt cũ nếu còn chỗ. Nếu S5 đã có đúng mã mặt đang gửi, ứng dụng dừng để tránh ghi đè. Giới hạn tệp là 4 MiB.
 - Cần SPP 3 đã xác thực. Tên Bluetooth chỉ giúp nhận diện. Đồng hồ phải trả được danh sách mặt hợp lệ, chưa có đúng mã mặt cần cài và đồng ý cho cài trước khi truyền MASS loại 16. Nếu có mã từ chối, ứng dụng dừng tại đó. Không tự xóa mặt hoặc can thiệp kiểm tra của firmware.
@@ -55,7 +55,7 @@ Tab **Đồng hồ → Chọn tệp** vẫn nhận tệp .rpk hoặc .face từ 
 | --- | --- |
 | **Đồng hồ** | Kết nối S5, xem ứng dụng, gửi RPK và cài mặt Mochi. Chạm **Thiết bị và kết nối** để đổi đồng hồ. |
 | **Mặt số** | Xem trước mặt chính, AOD và cài hai bản Mochi có sẵn. |
-| **Hành trình** | Bản đồ OpenStreetMap, GPS điện thoại, thống kê và các lần dừng theo ngày. Dùng được khi Bluetooth tắt. |
+| **Hành trình** | Chọn S5 hoặc GPS điện thoại, xem bản đồ Việt Nam, đường phố và các lần dừng theo ngày. Dùng được khi Bluetooth tắt. |
 | **Nhắc N5** | Đặt lịch và thử thông báo. Học trên WristKit. |
 | **Tiện ích** | Mở WristKit và XMS, cài đặt kết nối, ZIP Mi Fitness, AuthKey và nhật ký chẩn đoán. |
 
@@ -108,11 +108,21 @@ Khi bật XMS, ứng dụng kiểm tra quyền DEVICE_MANAGER, ứng dụng đã
 
 **Kiểm tra trên điện thoại thật.** Chọn lịch 30 phút trong khung giờ hiện tại, thử gửi, bật lịch rồi vuốt ứng dụng khỏi đa nhiệm. Kiểm tra thông báo thường trực và lượt nhắc kế tiếp. Mở lại Nhắc N5 để xem kết quả lượt gửi gần nhất. XMS cần Mi Fitness hoạt động và ứng dụng có thể không được hỗ trợ trên một số firmware.
 
+## Chuyển thông báo trực tiếp từ Android
+
+1. Chọn đúng S5 đã ghép đôi và lưu AuthKey. Vào **Tiện ích → Thông báo trên S5**. Cấp quyền truy cập thông báo cho WristBridge trong Android nếu đồng ý. Đây là quyền rộng. Mặc định tắt chuyển tiếp và chưa chọn ứng dụng nào.
+2. Chọn các ứng dụng có biểu tượng trong trình khởi chạy và mức nội dung hiển thị. Mặc định chỉ có tên ứng dụng. Tránh chọn ngân hàng, quản lý mật khẩu và ứng dụng xác thực. Bộ lọc bỏ qua nhiều dạng mã nhạy cảm nhưng có thể bỏ sót. Bỏ qua hồ sơ công việc, tin ẩn, thông báo liên tục, thông báo nhóm tổng hợp và cập nhật trùng cùng mã.
+3. Bấm **Kết nối trực tiếp** nếu chưa kết nối. Bước này dừng XMS. Khi kênh bận, tạm ngắt Mi Fitness và Notify. Không cần xóa dữ liệu, hủy ghép đôi hay cài WristKit. Sau xác thực, chọn **Bật cho phiên này → Gửi thử**. Kiểm tra cả màn hình và danh sách thông báo trên S5. Phản hồi Bluetooth chỉ xác nhận đã nhận khung dữ liệu. Firmware, quyền hiển thị hoặc chế độ Không làm phiền có thể ảnh hưởng kết quả.
+4. Khi bật, dịch vụ tiền cảnh giữ kênh qua Bluetooth. Không chuyển trong lúc cài tệp. Chỉ đọc bài đăng mới nằm trong lựa chọn, giữ tối đa 8 tin chờ trong RAM trong 20 giây, không lưu hoặc ghi nội dung vào nhật ký. Tin đã đến đồng hồ có thể còn trên đó. Mất phiên thì phải bật lại. Không tự bật khi khởi động máy.
+5. Chọn **Tắt chuyển thông báo** hoặc **Ngắt kết nối**. Có thể thu hồi quyền qua **Đã cấp quyền · Quản lý**. Chưa hỗ trợ trả lời, đồng bộ xóa hoặc bật sáng màn hình bắt buộc.
+
 ## Ghi hành trình
 
-Mở **Hành trình** và chạm ghim xanh để định vị một lần. Chọn **Bắt đầu ghi** nếu muốn lưu lộ trình, cấp vị trí chính xác khi dùng ứng dụng và bật thông báo. Dừng trong ứng dụng hoặc trên thông báo. Xem lại từng ngày và chạm điểm dừng để xem giờ đến, giờ rời đi và thời lượng ước tính. Dữ liệu hiện do điện thoại ghi. Chưa đồng bộ GNSS từ S5.
+Mở **Hành trình** và chạm ghim xanh để định vị một lần. Chọn **Bắt đầu ghi** nếu muốn lưu lộ trình, cấp vị trí chính xác khi dùng ứng dụng và bật thông báo. Dừng trong ứng dụng hoặc trên thông báo. Xem lại từng ngày và chạm điểm dừng để xem giờ đến, giờ rời đi và thời lượng ước tính. Chọn **GPS điện thoại** để xem nguồn này.
 
-[Hướng dẫn, cách tính, quyền riêng tư và giới hạn](docs/hanh-trinh.md). Khi xem bản đồ, Android tải nền từ OpenStreetMap. Máy chủ thấy địa chỉ IP và khu vực được xem. Lịch sử được mã hóa trên điện thoại.
+Khi đi riêng với đồng hồ, cài [WristKit chính thức 0.10.0](https://github.com/xuantruongg03/WristKit/releases/tag/v0.10.0) và thử **GPS → Bắt đầu ghi → Xác nhận** ngoài trời. Sau khi dừng, kết nối lại Mi Fitness và mở **Hành trình → Đồng hồ S5 → Đồng bộ từ S5**. Chọn đồng hồ rồi chạm **XMS** trong GPS trên S5. Kiểm tra vị trí thật và khả năng ghi nền trước khi dùng cho chuyến dài.
+
+[Hướng dẫn, cách tính, quyền riêng tư và giới hạn](docs/hanh-trinh.md). Tổng quan Việt Nam có Hoàng Sa và Trường Sa, dùng được ngoại tuyến. Khi xem chi tiết, Android tải nền từ OpenStreetMap. Máy chủ thấy địa chỉ IP và khu vực được xem. Lịch sử được mã hóa trên điện thoại.
 
 ## Cài trên điện thoại
 
@@ -139,7 +149,7 @@ Mở **Hành trình** và chạm ghim xanh để định vị một lần. Chọ
 4. WristBridge mở RFCOMM tương thích, đọc SPP, thiết lập L1, xác thực hai chiều và đọc danh sách. Nếu tất cả thành công, ứng dụng gửi yêu cầu cài ngay trên cùng kênh. Xác nhận trên đồng hồ nếu được hỏi. Mỗi lần xác nhận chỉ áp dụng cho đúng đồng hồ và bản sao tệp vừa chọn trong phiên này.
 5. Theo dõi riêng số phần đã ghi vào Bluetooth và số phần đồng hồ đã xác nhận. Nếu hiện **Đang chờ kết nối lại để gửi tiếp**, giữ đồng hồ gần điện thoại và không cần bấm gửi lần nữa. Chờ **Cài đặt thành công** rồi kiểm tra ứng dụng trên đồng hồ. Khi thấy **Đối chiếu ứng dụng**, cứ để WristBridge kiểm tra, không cần gửi thêm lần nữa. Nếu kênh còn mở khi hoàn tất, bấm **Ngắt kết nối**.
 
-Để chỉ kiểm tra danh sách, dùng **Kết nối và đọc ứng dụng** rồi bấm **Xem**. Kể cả khi đã chọn tệp, thao tác này không tự gửi RPK. Nếu kênh vẫn mở, bạn cũng có thể bấm **Gửi và cài RPK** rồi xác nhận **Cài đặt** hoặc **Cập nhật**. Khi không thao tác trong 10 phút, ứng dụng đóng phiên.
+Để chỉ kiểm tra danh sách, dùng **Kết nối và đọc ứng dụng** rồi bấm **Xem**. Kể cả khi đã chọn tệp, thao tác này không tự gửi RPK. Nếu kênh vẫn mở, bạn cũng có thể bấm **Gửi và cài RPK** rồi xác nhận **Cài đặt** hoặc **Cập nhật**. Khi không thao tác trong 10 phút, ứng dụng đóng phiên trừ khi đang chuyển thông báo trực tiếp.
 
 Khi chưa lưu AuthKey và chưa đối chiếu được ZIP, **Thử kết nối** gửi Hello rồi theo dõi thụ động 30 hoặc 60 giây. Đồng hồ có thể đóng phiên thụ động. Phiên có AuthKey đi thẳng từ Hello sang L1 và xác thực, không đợi bộ đếm này.
 

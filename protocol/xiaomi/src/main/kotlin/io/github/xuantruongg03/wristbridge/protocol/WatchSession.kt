@@ -29,6 +29,7 @@ interface WatchSession : Closeable {
     fun authenticate(secret: ByteArray)
     fun listApps(): List<WatchApp>
     fun hasMochi(file: RpkPackage): Boolean = throw WatchFailure("Phiên này chưa hỗ trợ mặt đồng hồ.")
+    fun postNotice(notice: WatchNotice): Boolean = false
     fun idle()
     fun install(rpk: RpkPackage, step: (InstallStep) -> Unit, progress: (TransferProgress) -> Unit)
 
@@ -91,6 +92,11 @@ private class SppSession(private val link: SppTransport, override val config: L1
     override fun hasMochi(file: RpkPackage): Boolean {
         check(active && listed)
         return checkNotNull(file.dial).inList(link.request(4, 0, command(4, 0)))
+    }
+
+    override fun postNotice(notice: WatchNotice): Boolean {
+        check(active && listed)
+        return link.notice(notice.encodePacket())
     }
 
     override fun idle() {

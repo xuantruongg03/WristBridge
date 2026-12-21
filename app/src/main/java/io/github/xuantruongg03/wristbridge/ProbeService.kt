@@ -25,6 +25,8 @@ private const val NOTIFICATION = 31
 // A foreground service owns the socket. Activity recreation cannot duplicate a session.
 // The in-process state contains no key material and nothing is restored on process death.
 class BridgeApp : Application() {
+    internal val alerts = DirectAlerts()
+    internal val coasts by lazy { readCoasts(resources) }
     internal val journeys by lazy { Journeys(this) }
     internal val reminders by lazy { N5Reminders(this) }
     internal val vault by lazy { AuthKeyVault(noBackupFilesDir, AndroidWrappingKeys()) }
@@ -63,6 +65,7 @@ class BridgeApp : Application() {
     internal fun cancelProbe() {
         if (!screen.value.busy) return
         pendingInstall = null
+        alerts.stop()
         val job = running
         if (job != null) job.cancel()
         else screen.update { it.copy(busy = false, session = null, issue = "Đã hủy trước khi mở kết nối.") }
@@ -96,7 +99,7 @@ class ProbeService : Service() {
         val job = scope.launch {
             val devices = BluetoothDevices(host)
             if (host.screen.value.session != null) {
-                PairedConnection(host.screen, devices, host.vault).execute(host.takeInstall())
+                PairedConnection(host.screen, devices, host.vault).execute(host.takeInstall(), host.alerts)
             } else {
                 SessionProbe(host.screen, devices::open).execute()
             }
@@ -105,6 +108,7 @@ class ProbeService : Service() {
         job.invokeOnCompletion {
             if (host.running === job) host.running = null
             if (host.generation == run) {
+                host.alerts.stop()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
@@ -133,7 +137,13 @@ class ProbeService : Service() {
             .build()
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (!host.alerts.status.value.active) host.cancelProbe()
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
+        host.alerts.stop()
         scope.cancel()
         super.onDestroy()
     }

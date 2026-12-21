@@ -104,6 +104,7 @@ internal fun BridgeScreen(
                         val route = detail?.name ?: section.name
                         pages.SaveableStateProvider(route) {
                             when (detail) {
+                                Detail.ALERTS -> AlertScreen(state, probe, cancel, ::back) { go(Section.WATCH) }
                                 Detail.PERSONAL -> PersonalScreen(client, xms, ::back) { detail = Detail.KIT }
                                 Detail.KIT -> WristKitScreen(state, client, xms, { go(Section.WATCH); pickFile() }, ::back)
                                 Detail.LOG -> Column(Modifier.padding(horizontal = 18.dp)) {
@@ -126,7 +127,7 @@ internal fun BridgeScreen(
                                             true
                                         } else false
                                     }
-                                    Section.JOURNEY -> JourneyScreen(journeyRequest)
+                                    Section.JOURNEY -> JourneyScreen(journeyRequest, client, xms, state.busy)
                                     Section.N5 -> ReminderScreen(state, ::back) { detail = Detail.KIT }
                                     Section.TOOLS -> ToolsScreen(xms.running) { detail = it }
                                 }
@@ -224,7 +225,7 @@ private fun WatchScreen(
             if (state.installed) {
                 item { InfoCard("Cài đặt thành công", if (state.rpk?.isFace == true)
                     when (val revision = state.rpk?.versionName) {
-                        "2.0", "2.1" -> "Nhấn giữ mặt chính và chọn Mochi $revision. Chạm trán để xoa đầu, má trái để chào, má phải để cười, dưới cằm để nhảy. " +
+                        "2.0", "2.1", "2.2" -> "Nhấn giữ mặt chính và chọn Mochi $revision. Chạm trán để xoa đầu, má trái để chào, má phải để cười, dưới cằm để nhảy. " +
                             "Chạm hai lần để cho ăn, ba lần để chơi bóng. Chạm lịch để xem can chi năm. Bật AOD theo mặt chính để dùng kim trắng."
                         "1.6", "1.7", "1.8", "1.9", "1.10" -> "Nhấn giữ mặt chính và chọn Mochi $revision. Chạm má phải để đuổi đom đóm, dưới cằm để nhảy, má trái để vẫy tay và giữa mặt để vuốt ve. " +
                             "Chạm hai lần để cho ăn, ba lần để chơi bóng. Bật AOD theo mặt chính để xem đồng hồ kim trắng."

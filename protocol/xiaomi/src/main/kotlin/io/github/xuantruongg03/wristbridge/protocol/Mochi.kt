@@ -15,7 +15,8 @@ internal enum class Mochi(val id: String, val revision: String, private val hash
     CHASE("562081734", "1.9", "2757ead43f6d989a84028f17c3b788397e934547f612716649b82ed8760e94de"),
     BOUND("562081735", "1.10", "04bc2b9453bb3b14f3301153ad97f8b49e849dbfe57d02e3f45edf0041396896"),
     DAILY("562081736", "2.0", "0a8afc9c431e9d544abc8b45423de803a90601acc3b7db1f8de714c824bce76e"),
-    SMOOTH("562081737", "2.1", "be4d7b760b8ce226ddd518842ba6f51e05003bef77a40ebffd119afefaaf6ec9");
+    SMOOTH("562081737", "2.1", "be4d7b760b8ce226ddd518842ba6f51e05003bef77a40ebffd119afefaaf6ec9"),
+    CALENDAR("562081738", "2.2", "8662695f7062ef6450ab5573654f13bfc99b0a019131a591925d980c6350ba6e");
 
     companion object {
         fun verified(sha256: String, size: Int? = null): Mochi {

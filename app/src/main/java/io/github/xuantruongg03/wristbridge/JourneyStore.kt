@@ -56,14 +56,24 @@ internal object JourneyCipher {
 // SQLite indexes only observation time. Wrap one independent data key so reading a day
 // of fixes does not make thousands of separate trips to the hardware keystore.
 internal class JourneyStore(context: Context, private val keys: WrappingKeys = AndroidWrappingKeys()) :
-    SQLiteOpenHelper(context, File(context.noBackupFilesDir, "journeys.db").absolutePath, null, 1) {
+    SQLiteOpenHelper(context, File(context.noBackupFilesDir, "journeys.db").absolutePath, null, 2) {
     private val alias = "wb.journeys.v1"
     private var cachedKey: SecretKey? = null
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE vault(id INTEGER PRIMARY KEY, wrapped BLOB NOT NULL)")
+        addWatchTable(db)
         db.execSQL("CREATE TABLE fixes(at INTEGER PRIMARY KEY, payload BLOB NOT NULL)")
     }
-    override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) = error("Unsupported schema")
+    override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) {
+        check(old == 1 && new == 2)
+        addWatchTable(db)
+    }
+
+    private fun addWatchTable(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE watch_fixes(at INTEGER PRIMARY KEY, payload BLOB NOT NULL)")
+    }
+
+    private fun table(source: FixSource) = if (source == FixSource.WATCH) "watch_fixes" else "fixes"
 
     private fun key(db: SQLiteDatabase, create: Boolean): SecretKey {
         cachedKey?.let { return it }
@@ -86,25 +96,49 @@ internal class JourneyStore(context: Context, private val keys: WrappingKeys = A
         return key
     }
 
+    // The key is initialized before BEGIN so a rolled-back chunk cannot invalidate the cached key.
+    @Synchronized fun saveWatch(points: List<Fix>) {
+        require(points.size in 1..12 && points.all { it.valid && it.source == FixSource.WATCH })
+        val db = writableDatabase
+        val secret = key(db, true)
+        db.beginTransaction()
+        try {
+            for (fix in points) {
+                val existing = db.rawQuery("SELECT payload FROM watch_fixes WHERE at=?",
+                    arrayOf(fix.at.toString())).use { if (it.moveToFirst()) it.getBlob(0) else null }
+                if (existing == null) {
+                    db.execSQL("INSERT INTO watch_fixes VALUES(?, ?)", arrayOf(fix.at, JourneyCipher.encode(secret, fix)))
+                } else {
+                    // A lost ACK can replay a whole chunk. Never overwrite conflicting observations.
+                    check(JourneyCipher.decode(secret, fix.at, existing) == fix)
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     @Synchronized fun save(fix: Fix) {
+        if (fix.source == FixSource.WATCH) return saveWatch(listOf(fix))
         val db = writableDatabase
         val payload = JourneyCipher.encode(key(db, true), fix)
         db.execSQL("INSERT INTO fixes VALUES(?, ?)", arrayOf(fix.at, payload))
     }
 
-    @Synchronized fun read(day: LocalDate, zone: ZoneId): List<Fix> {
+    @Synchronized fun read(day: LocalDate, zone: ZoneId, source: FixSource = FixSource.PHONE): List<Fix> {
         val range = day.bounds(zone)
         val db = readableDatabase
         val fixes = mutableListOf<Fix>()
-        db.rawQuery("SELECT at, payload FROM fixes WHERE at BETWEEN ? AND ? ORDER BY at",
+        db.rawQuery("SELECT at, payload FROM ${table(source)} WHERE at BETWEEN ? AND ? ORDER BY at",
             arrayOf(range.first.toString(), range.last.toString())).use {
             while (it.moveToNext()) fixes.add(JourneyCipher.decode(key(db, false), it.getLong(0), it.getBlob(1)))
         }
         return fixes
     }
 
-    @Synchronized fun delete(day: LocalDate, zone: ZoneId) {
+    @Synchronized fun delete(day: LocalDate, zone: ZoneId, source: FixSource = FixSource.PHONE) {
         val range = day.bounds(zone)
-        writableDatabase.delete("fixes", "at BETWEEN ? AND ?", arrayOf(range.first.toString(), range.last.toString()))
+        writableDatabase.delete(table(source), "at BETWEEN ? AND ?", arrayOf(range.first.toString(), range.last.toString()))
     }
 }

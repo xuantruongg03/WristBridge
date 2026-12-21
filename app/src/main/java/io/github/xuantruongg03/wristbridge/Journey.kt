@@ -14,7 +14,7 @@ internal data class Position(val lat: Double, val lon: Double) {
     }
 }
 
-internal enum class FixSource(val label: String) { PHONE("GPS điện thoại"), WATCH("Đồng hồ") }
+internal enum class FixSource(val label: String) { PHONE("GPS điện thoại"), WATCH("Đồng hồ S5") }
 
 internal data class Fix(
     val at: Long, val point: Position, val accuracy: Float, val session: Long,
@@ -31,7 +31,7 @@ internal data class Stay(val center: Position, val from: Long, val until: Long, 
 internal data class Track(val source: FixSource, val points: List<Position>)
 internal data class Journey(
     val tracks: List<Track> = emptyList(), val stays: List<Stay> = emptyList(),
-    val meters: Double = 0.0, val observedMs: Long = 0, val last: Fix? = null
+    val meters: Double = 0.0, val observedMs: Long = 0, val last: Fix? = null, val samples: Int = 0
 )
 
 internal fun LocalDate.bounds(zone: ZoneId): LongRange =
@@ -73,7 +73,7 @@ internal fun summarize(fixes: List<Fix>): Journey {
         tracks.add(Track(samples[start].source, path))
         start = end
     }
-    return Journey(tracks, stays, meters, observed, samples.lastOrNull())
+    return Journey(tracks, stays, meters, observed, samples.lastOrNull(), samples.size)
 }
 
 private fun deltaLon(angle: Double) = angle - 360 * floor((angle + 180) / 360)

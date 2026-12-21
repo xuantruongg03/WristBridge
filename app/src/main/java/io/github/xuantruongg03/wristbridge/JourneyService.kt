@@ -67,10 +67,15 @@ internal class Journeys(private val app: BridgeApp) {
         recording.value = Recording()
     }
 
-    suspend fun load(day: LocalDate, zone: ZoneId) = withContext(Dispatchers.IO) { summarize(store.read(day, zone)) }
+    suspend fun load(day: LocalDate, zone: ZoneId, source: FixSource = FixSource.PHONE) = withContext(Dispatchers.IO) { summarize(store.read(day, zone, source)) }
 
-    suspend fun delete(day: LocalDate, zone: ZoneId) = withContext(writer) {
-        store.delete(day, zone)
+    suspend fun delete(day: LocalDate, zone: ZoneId, source: FixSource = FixSource.PHONE) = withContext(writer) {
+        store.delete(day, zone, source)
+        revision.update { it + 1 }
+    }
+
+    suspend fun saveWatch(points: List<Fix>) = withContext(writer) {
+        store.saveWatch(points)
         revision.update { it + 1 }
     }
 

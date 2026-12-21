@@ -26,6 +26,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -53,6 +54,7 @@ class WristKitClient(private val app: Application) : AndroidViewModel(app) {
     private var listening: String? = null
     private val phone = Mutex()
     private val rates = Mutex()
+    private val trail = Mutex()
 
     private var shareEpoch = 0L
     fun share(enabled: Boolean) {
@@ -105,7 +107,7 @@ class WristKitClient(private val app: Application) : AndroidViewModel(app) {
                     listening = id
                     Wearable.getMessageApi(app).addListener(id, listener).resultOrThrow()
                 }
-                if (token == generation) mutable.value = WristKitStatus("Đang lắng nghe · Mở Pin ĐT hoặc ví cá nhân trên S5.", running = true, peerName = name)
+                if (token == generation) mutable.value = WristKitStatus("Đã bật XMS · Có thể nhận hành trình từ S5.", running = true, peerName = name)
             } catch (_: Exception) {
                 if (token == generation) {
                     stop()
@@ -120,6 +122,30 @@ class WristKitClient(private val app: Application) : AndroidViewModel(app) {
         if (!active()) return
         val req = WristKitMessages.request(bytes)
         if (req == null) {
+            val batch = WatchTrail.parse(bytes, System.currentTimeMillis())
+            if (batch != null) {
+                trail.withLock {
+                    if (!active()) return
+                    try {
+                        withTimeout(10_000) {
+                            check(Wearable.getAuthApi(app).checkPermission(id, Permission.DEVICE_MANAGER).resultOrThrow() == true)
+                            if (!active()) return@withTimeout
+                            val saved = try {
+                                (app as BridgeApp).journeys.saveWatch(batch.points)
+                                true
+                            } catch (cancel: CancellationException) { throw cancel }
+                            catch (_: Exception) { false }
+                            if (!active()) return@withTimeout
+                            mutable.value = mutable.value.copy(note = if (saved) "Đã lưu lô hành trình từ S5."
+                                else "Không lưu được lô hành trình. S5 vẫn giữ dữ liệu.")
+                            Wearable.getMessageApi(app).sendMessage(id, batch.receipt(saved)).resultOrThrow()
+                        }
+                    } catch (_: Exception) {
+                        if (active()) mutable.value = mutable.value.copy(note = "Chưa xác nhận đồng bộ. Thử lại trên S5.")
+                    }
+                }
+                return
+            }
             if (!mutable.value.sharing) return
             val epoch = shareEpoch
             runCatching {

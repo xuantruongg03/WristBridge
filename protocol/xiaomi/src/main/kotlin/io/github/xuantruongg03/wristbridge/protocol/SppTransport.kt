@@ -161,6 +161,24 @@ internal class SppTransport(
         }
     }
 
+    // ADD_NOTIFY has no required application reply. A transport ACK does not imply display.
+    fun notice(packet: ByteArray): Boolean {
+        check(authenticated)
+        if (packet.size + 32 > packetSize) return false
+        val seq = tx
+        send(data(byteArrayOf(1, 2) + checkNotNull(keys).send(packet)))
+        val deadline = after(ackMs)
+        while (left(deadline) > 0) {
+            val frame = receive(left(deadline)) ?: break
+            val reply = process(frame)
+            if (reply?.type == 7 && reply.id == 0 && reply.packet.has(100)) return false
+            if (frame.seq == seq && frame.type == 1) return true
+            // Losing an L1 sequence could disrupt later transfers. End the session on a NACK.
+            if (frame.seq == seq && frame.type == 0) throw WatchFailure("S5 từ chối khung thông báo.")
+        }
+        throw SocketTimeoutException()
+    }
+
     /** Pump inbound frames and acknowledge them even while the user is choosing a file. */
     fun idle() {
         receive(200)?.let { process(it) }

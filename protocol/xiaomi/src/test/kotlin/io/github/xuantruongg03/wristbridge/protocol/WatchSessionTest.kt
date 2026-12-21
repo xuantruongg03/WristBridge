@@ -47,6 +47,27 @@ class WatchSessionTest {
         }
     }
 
+    @Test(timeout = 10000) fun noticeUsesEncryptedSessionAndOnlyWaitsForLinkAck() {
+        val peer = SimulatedWatch()
+        val msg = WatchNotice(38, "org.example", "Tin nhắn", "Chào", "Hẹn gặp", 1797821234000)
+        runPeer(peer) { link ->
+            assertThrows(IllegalStateException::class.java) { link.postNotice(msg) }
+            link.listApps()
+            assertTrue(link.postNotice(msg))
+            assertEquals(1, link.listApps().size)
+        }
+        val data = peer.notices.single()
+        assertEquals("org.example", data.text(1))
+        assertEquals("Tin nhắn", data.text(2))
+        assertEquals("Chào", data.text(3))
+        assertEquals("Hẹn gặp", data.text(5))
+        assertEquals(15, data.text(6).length)
+        assertEquals(38, data.int(7))
+        assertEquals(0, data.int(11))
+        assertEquals("wb-38", data.text(12))
+        assertEquals(0, data.int(13))
+    }
+
     @Test fun independentHmacAndCcmVector() {
         fun hex(value: String) = value.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
         val phone = ByteArray(16) { (it + 16).toByte() }
