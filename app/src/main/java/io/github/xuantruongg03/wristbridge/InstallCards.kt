@@ -104,21 +104,21 @@ internal fun RpkCard(state: ProbeState, pick: () -> Unit) {
             }
             state.fileError != null -> Text(state.fileError, color = MaterialTheme.colorScheme.error)
             state.rpk != null -> FileDetails(state.rpk)
-            else -> Text("Chọn ứng dụng .rpk hoặc tệp Mochi-S5-1.10.face cho S5 46 mm.",
+            else -> Text("Chọn ứng dụng .rpk hoặc tệp Mochi-S5-2.0.face cho S5 46 mm.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (!state.importing && state.rpk == null) {
             val context = LocalContext.current
             TextButton(onClick = {
-                val uri = "https://github.com/xuantruongg03/WristKit/actions/runs/50602428280/artifacts/17356333422".toUri()
+                val uri = "https://github.com/xuantruongg03/WristKit/actions/runs/50709271655/artifacts/17399981375".toUri()
                 try {
                     context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                 } catch (_: ActivityNotFoundException) {
-                    Toast.makeText(context, "Mở GitHub trong trình duyệt để tải Mochi 1.10.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "Mở GitHub trong trình duyệt để tải Mochi 2.0.", Toast.LENGTH_LONG).show()
                 } catch (_: SecurityException) {
                     Toast.makeText(context, "Android không cho mở liên kết GitHub.", Toast.LENGTH_LONG).show()
                 }
-            }) { Text("Tải Mochi 1.10 từ GitHub") }
+            }) { Text("Tải Mochi 2.0 từ GitHub") }
         }
     }
 }
@@ -175,7 +175,9 @@ internal fun ConfirmInstall(file: RpkPackage, device: PairedDevice, update: Bool
                 Text("Thiết bị · ${device.name} (…${device.id.takeLast(5)})")
                 if (file.isFace) {
                     Text("Bản thử cho Watch S5 46 mm Global, 480 × 480. Xác nhận đúng mẫu trước khi cài. Đồng hồ có thể chuyển sang Mochi sau khi nhận tệp.")
-                    if (file.versionName == "1.10") {
+                    if (file.versionName == "2.0") {
+                        Text("Mochi 2.0 đổi chân dung theo địa chi của từng ngày. Chạm vào lịch để xem can chi năm âm. Mười hai con giáp dùng chung tiến độ, tách riêng với bản gấu trúc.")
+                    } else if (file.versionName == "1.10") {
                         Text("Mochi 1.10 giữ cận mặt gấu trên nền đen. Chạm má phải để xem gấu bật chạy và đổi hướng trong rừng trúc. Tiến độ nuôi gấu được lưu riêng cho bản này.")
                     } else if (file.versionName == "1.9") {
                         Text("Mochi 1.9 giữ cận mặt gấu trên nền đen. Chạm má phải để gấu nhìn theo đom đóm rồi chạy vào rừng trúc. Tiến độ nuôi gấu được lưu riêng cho bản này.")
