@@ -43,13 +43,14 @@ internal fun WristKitScreen(
                     Text("WristKit  ·  Watch S5", color = Mint, fontWeight = FontWeight.Bold)
                     Text("Gói đồng hồ đã có trong WristBridge. Cài trực tiếp, sau đó kết nối lại Mi Fitness để dùng XMS.", color = androidx.compose.ui.graphics.Color.White)
                     Button(onClick = manageKit) { Text("Quản lý WristKit đi kèm") }
+                    WatchSetupButton(tint = Mint)
                     val canPick = state.selected != null && !state.importing && !state.keyBusy && !state.checkingZip &&
                         (!state.busy || state.ready)
                     TextButton(onClick = {
-                        val url = "https://github.com/xuantruongg03/WristKit/releases/latest"
+                        val url = "https://raw.githubusercontent.com/xuantruongg03/WristBridge/34ffa3fba777e933054cf1115fdbf35cd347a36d/app/src/main/assets/watch/WristKit.rpk"
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
-                            .onFailure { Toast.makeText(context, "Không mở được GitHub. Hãy xem Releases của WristKit trong trình duyệt.", Toast.LENGTH_LONG).show() }
-                    }) { Text("Mở bản phát hành trên GitHub", color = Mint) }
+                            .onFailure { Toast.makeText(context, "Không mở được liên kết. Chọn Quản lý WristKit đi kèm để dùng bản có sẵn.", Toast.LENGTH_LONG).show() }
+                    }) { Text("Tải riêng WristKit ${BundledKit.VERSION} từ GitHub", color = Mint) }
                     if (canPick) {
                         Button(onClick = { back(); pickFile() }, colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Ink)) {
                             Text("Chọn tệp RPK đã tải")

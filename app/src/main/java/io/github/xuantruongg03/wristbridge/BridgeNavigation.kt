@@ -15,6 +15,8 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -155,9 +157,12 @@ internal fun MenuRow(title: String, subtitle: String, icon: ImageVector, click: 
 
 @Composable
 internal fun ToolsScreen(running: Boolean, open: (Detail) -> Unit) {
+    val guide = rememberSaveable { mutableStateOf(false) }
+    if (guide.value) WatchSetup { guide.value = false }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Tiện ích", fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 16.dp))
+        MenuRow("Hướng dẫn cài đồng hồ", "Xiaomi Watch S5 và Amazfit Cheetah Round", Icons.Default.Info) { guide.value = true }
         MenuRow("Thông báo trên S5", "Gửi qua Bluetooth trực tiếp", Icons.Default.Notifications) { open(Detail.ALERTS) }
         MenuRow("Bộ sưu tập", "Mã 2FA, thẻ QR và đồng hồ thú cưng", Icons.Default.Lock) { open(Detail.PERSONAL) }
         MenuRow("WristKit", if (running) "Đang mở kênh XMS" else "Cài bản đi kèm và kết nối XMS", Icons.Default.Share) { open(Detail.KIT) }

@@ -40,6 +40,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.xuantruongg03.wristbridge.Day
+import io.github.xuantruongg03.wristbridge.WatchSetupButton
 import io.github.xuantruongg03.wristbridge.Night
 import kotlinx.coroutines.*
 import org.json.JSONArray
@@ -548,7 +549,7 @@ internal class Planner {
                                 }
                             }
                         }
-                        Spacer(Modifier.height(16.dp))
+                        WatchSetupButton(zepp)
                         if (!zepp) {
                             Text(device, color = colors.primary, fontWeight = FontWeight.Medium)
                             var buzz by remember { mutableStateOf(prefs.getBoolean("turnHaptics",true)) }
