@@ -67,6 +67,7 @@ internal fun BridgeScreen(
     dismissZip: () -> Unit,
     pickFile: () -> Unit,
     acceptFace: (BundledFace, RpkPackage, String, Boolean) -> Boolean,
+    installKit: (String) -> Unit,
     install: (RpkPackage, String, Boolean) -> Unit,
     reload: () -> Unit,
     choose: (PairedDevice) -> Unit,
@@ -106,7 +107,7 @@ internal fun BridgeScreen(
                             when (detail) {
                                 Detail.ALERTS -> AlertScreen(state, probe, cancel, ::back) { go(Section.WATCH) }
                                 Detail.PERSONAL -> PersonalScreen(client, xms, ::back) { detail = Detail.KIT }
-                                Detail.KIT -> WristKitScreen(state, client, xms, { go(Section.WATCH); pickFile() }, ::back)
+                                Detail.KIT -> WristKitScreen(state, client, xms, { go(Section.WATCH); pickFile() }, ::back) { go(Section.WATCH) }
                                 Detail.LOG -> Column(Modifier.padding(horizontal = 18.dp)) {
                                     PageHeader("Chẩn đoán", ::back)
                                     Diagnostics(state)
@@ -117,7 +118,7 @@ internal fun BridgeScreen(
                                         client::stop, { editing = true }) { go(Section.WATCH) }
                                 }
                                 null -> when (section) {
-                                    Section.WATCH -> WatchScreen(state, pickFile, install, reload, choose, probe, cancel,
+                                    Section.WATCH -> WatchScreen(state, pickFile, install, installKit, reload, choose, probe, cancel,
                                         refresh, permission, openSettings, dismissZip, { editing = true },
                                         { go(Section.FACES) }) { detail = it }
                                     Section.FACES -> FaceGallery(state, { go(Section.WATCH) }) { face, file, id, first ->
@@ -190,8 +191,8 @@ private fun DeviceSettings(
 
 @Composable
 private fun WatchScreen(
-    state: ProbeState, pickFile: () -> Unit, install: (RpkPackage, String, Boolean) -> Unit, reload: () -> Unit,
-    choose: (PairedDevice) -> Unit, probe: () -> Unit, cancel: () -> Unit, refresh: () -> Unit,
+    state: ProbeState, pickFile: () -> Unit, install: (RpkPackage, String, Boolean) -> Unit, installKit: (String) -> Unit,
+    reload: () -> Unit, choose: (PairedDevice) -> Unit, probe: () -> Unit, cancel: () -> Unit, refresh: () -> Unit,
     permission: () -> Unit, openSettings: () -> Unit, dismissZip: () -> Unit, editKey: () -> Unit,
     openFaces: () -> Unit, open: (Detail) -> Unit
 ) {
@@ -222,7 +223,10 @@ private fun WatchScreen(
             item { Hero(state) }
             if (state.busy && !state.ready) item { SessionProgress(state) }
             if (!state.busy && (state.issue != null || state.completed)) item { Result(state) }
-            if (state.installed) {
+            if (state.installed && BundledKit.matches(state.rpk)) {
+                item { InfoCard("WristKit đã sẵn sàng",
+                    "Giữ bản mới nhất trên S5. Chờ Mi Fitness kết nối lại, mở biểu tượng bản đồ trong WristKit rồi chọn Bản đồ bên dưới.") }
+            } else if (state.installed) {
                 item { InfoCard("Cài đặt thành công", if (state.rpk?.isFace == true)
                     when (val revision = state.rpk?.versionName) {
                         "2.0", "2.1", "2.2", "2.3" -> "Nhấn giữ mặt chính và chọn Mochi $revision. Chạm trán để xoa đầu, má trái để chào, má phải để cười, dưới cằm để nhảy. " +
@@ -246,6 +250,9 @@ private fun WatchScreen(
                     }
                 }
                 state.keyError?.let { error -> item { Text(error, color = colors.error) } }
+            }
+            if (!state.busy || state.ready) {
+                item { CompanionCard(state, installKit) }
             }
             if (device != null && (state.ready || !state.busy)) {
                 item { RpkCard(state, pickFile, openFaces) }

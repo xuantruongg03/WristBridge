@@ -21,3 +21,4 @@ captures/
 .env
 .env.*
 *.rpk
+!app/src/main/assets/watch/WristKit.rpk

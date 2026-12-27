@@ -83,6 +83,10 @@ class WristKitClient(private val app: Application) : AndroidViewModel(app) {
     fun connect(index: Int) {
         val (id,name) = nodes.getOrNull(index) ?: return
         stop()
+        if (!(app as BridgeApp).reserveXms(this, ::stop)) {
+            mutable.value = WristKitStatus("Ngắt kết nối trực tiếp trước khi dùng XMS.")
+            return
+        }
         val token = generation
         mutable.value = WristKitStatus("Kiểm tra quyền DEVICE_MANAGER trong Mi Fitness…", waiting = true)
         operation = viewModelScope.launch {
@@ -184,6 +188,7 @@ class WristKitClient(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun stop() {
+        (app as BridgeApp).releaseXms(this)
         generation++
         operation?.cancel()
         nodes = emptyList()

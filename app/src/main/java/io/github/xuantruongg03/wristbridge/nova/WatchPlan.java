@@ -1,0 +1,120 @@
+package io.github.xuantruongg03.wristbridge.nova;
+
+/** Latest-only queue. All timestamps are elapsed realtime in milliseconds. */
+final class WatchPlan {
+  static final int SIZE = 288;
+  static final long MAX_AGE = 12000;
+
+  static final class Frame {
+    final Route.Point center;
+    final long time;
+    final double zoom, world, heading;
+    private final double sin, cos, centerY;
+
+    Frame(Route.Point center, long time, double speed) {
+      this(center, time, speed, 0);
+    }
+
+    Frame(Route.Point center, long time, double speed, double heading) {
+      this.center = center;
+      this.heading = heading;
+      sin = Math.sin(Math.toRadians(heading));
+      cos = Math.cos(Math.toRadians(heading));
+      centerY = mercator(center.lat);
+      this.time = time;
+      // At road speeds show a wider area so the dot has room to move during XMS delivery.
+      zoom = speed >= 13 ? 14.25 : speed >= 4 ? 15 : 16;
+      world = 512 * Math.pow(2, zoom);
+    }
+
+    private static double mercator(double lat) {
+      double bounded = Math.max(-85.05112878, Math.min(85.05112878, lat));
+      return Math.log(Math.tan(Math.PI / 4 + Math.toRadians(bounded) / 2)) / (2 * Math.PI);
+    }
+
+    private double east(Route.Point p) {
+      return Math.IEEEremainder(p.lon - center.lon, 360) / 360 * world;
+    }
+
+    private double south(Route.Point p) {
+      return (centerY - mercator(p.lat)) * world;
+    }
+
+    // Rotate in Mercator pixels about the snapshot center, matching MapLibre's bearing.
+    double x(Route.Point p) {
+      return SIZE / 2.0 + east(p) * cos + south(p) * sin;
+    }
+
+    double y(Route.Point p) {
+      return SIZE / 2.0 - east(p) * sin + south(p) * cos;
+    }
+
+    // S5 Vela uses a 480-unit design canvas. The square JPEG fits a centered 360-unit area.
+    int watchX(Route.Point p) {
+      return (int) Math.round(60 + 360 * x(p) / SIZE);
+    }
+
+    int watchY(Route.Point p) {
+      return (int) Math.round(60 + 360 * y(p) / SIZE);
+    }
+  }
+
+  private Frame latest, shown;
+  private long earliest;
+  private boolean retryBackground;
+  private final int period;
+
+  WatchPlan(int seconds) {
+    if (seconds != 3 && seconds != 5 && seconds != 10) throw new IllegalArgumentException("period");
+    period = seconds * 1000;
+  }
+
+  boolean fix(Route.Point p, long timestamp, double speed, long now) {
+    return fix(p, timestamp, speed, now, 0);
+  }
+
+  boolean fix(Route.Point p, long timestamp, double speed, long now, double heading) {
+    if (timestamp < 0
+        || timestamp > now
+        || now - timestamp > MAX_AGE
+        || (latest != null && timestamp <= latest.time)) return false;
+    latest = new Frame(p, timestamp, speed, heading);
+    return true;
+  }
+
+  Frame current(long now) {
+    return latest != null && now - latest.time <= MAX_AGE ? latest : null;
+  }
+
+  Frame visibleFrame() {
+    return shown;
+  }
+
+  Frame take(long now, boolean busy) {
+    if (busy || current(now) == null || now < earliest) return null;
+    if (shown != null
+        && shown.center.distance(latest.center) < 12
+        && Math.abs(Math.IEEEremainder(latest.heading - shown.heading, 360)) < 15
+        && !(retryBackground && now - shown.time >= 20000)) return null;
+    earliest = now + period;
+    return latest;
+  }
+
+  void delivered(Frame frame) {
+    delivered(frame, false);
+  }
+
+  void delivered(Frame frame, boolean fallback) {
+    shown = frame;
+    retryBackground = fallback;
+  }
+
+  void failed(long now) {
+    earliest = now + Math.max(period, 5000);
+  }
+
+  void reset() {
+    latest = shown = null;
+    earliest = 0;
+  }
+}

@@ -1,0 +1,41 @@
+<resources>
+    <string name="nova_map">Bản đồ WristBridge</string>
+    <string name="title">Đi đâu tiếp?</string>
+    <string name="intro">Nhập tọa độ hoặc dán liên kết bản đồ có sẵn vĩ độ và kinh độ.</string>
+    <string name="coords">Vĩ độ, kinh độ</string>
+    <string name="label">Tên địa điểm (tùy chọn)</string>
+    <string name="navigate">Chỉ đường</string>
+    <string name="save">Lưu</string>
+    <string name="saved">Đã lưu · %1$d</string>
+    <string name="empty">Chưa có địa điểm. Nhấn Lưu để giữ điểm đến trên điện thoại này.</string>
+    <string name="invalid">Cần cặp tọa độ hợp lệ, ví dụ 21.0285, 105.8542. Liên kết rút gọn không chứa tọa độ.</string>
+    <string name="no_maps">Không tìm thấy ứng dụng bản đồ hoặc trình duyệt.</string>
+    <string name="share">Chia sẻ</string>
+    <string name="delete">Xóa</string>
+    <string name="edit">Chỉnh sửa</string>
+    <string name="confirm">Xóa “%1$s” khỏi danh sách?</string>
+    <string name="cancel">Hủy</string>
+    <string name="duplicate">Địa điểm đã có trong danh sách. Chọn điểm đã lưu để chỉnh sửa.</string>
+    <string name="updated">Đã lưu địa điểm</string>
+    <string name="storage_error">Không thể đọc hoặc lưu danh sách địa điểm.</string>
+    <string name="limit">Đã đủ 100 địa điểm. Hãy xóa bớt để lưu điểm mới.</string>
+    <style name="NovaTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#09161F</item>
+        <item name="android:colorAccent">#75F2CE</item>
+        <item name="android:navigationBarColor">#09161F</item>
+        <item name="android:statusBarColor">#09161F</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+    <item type="id" name="coordinate"/>
+    <item type="id" name="place_name"/>
+    <item type="id" name="scroll"/>
+    <string name="load_error">Không tải được bản đồ. Vào Tuyến → Tải lại.</string>
+    <string name="stop_action">Dừng</string>
+    <string name="motorway">Tuyến có cao tốc. Hãy chọn điểm đi hoặc điểm đến khác.</string>
+    <string name="busy">Không có kết quả hoặc dịch vụ đang bận. Thử lại sau.</string>
+    <string name="gps_pending">Đang lấy vị trí GPS…</string>
+    <string name="gps_missing">Không có GPS. Nhấn giữ bản đồ để đặt điểm đi.</string>
+    <string name="capturing">Đang tạo ảnh bản đồ…</string>
+    <string name="remaining">Còn %1$s · %2$s</string>
+    <string name="capture_timeout">Chưa lấy được ảnh · Thử gửi lại</string>
+</resources>

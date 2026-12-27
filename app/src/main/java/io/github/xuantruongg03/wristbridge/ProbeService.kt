@@ -25,6 +25,26 @@ private const val NOTIFICATION = 31
 // A foreground service owns the socket. Activity recreation cannot duplicate a session.
 // The in-process state contains no key material and nothing is restored on process death.
 class BridgeApp : Application() {
+    // Xiaomi removes message listeners by node. Hand the channel over on an explicit
+    // connection request, so closing a map cannot detach a newer WristKit listener.
+    private var xmsOwner: Any? = null
+    private var disconnect: Runnable? = null
+
+    fun reserveXms(owner: Any, close: Runnable): Boolean {
+        if (screen.value.busy) return false
+        if (xmsOwner !== owner) disconnect?.run()
+        xmsOwner = owner
+        disconnect = close
+        return true
+    }
+
+    fun releaseXms(owner: Any) {
+        if (xmsOwner === owner) {
+            xmsOwner = null
+            disconnect = null
+        }
+    }
+
     internal val alerts = DirectAlerts()
     internal val coasts by lazy { readCoasts(resources) }
     internal val journeys by lazy { Journeys(this) }
@@ -43,6 +63,7 @@ class BridgeApp : Application() {
         val old = screen.value
         if (old.locked || old.selected == null || old.keyStatus == KeyStatus.CHECKING || old.devices?.access != Access.READY) return
         if (install != null && !install.canStart(old)) return
+        disconnect?.run()
         generation++
         pendingInstall = install
         screen.value = old.copy(busy = true, phase = null, version = null, issue = null, failedStage = null,

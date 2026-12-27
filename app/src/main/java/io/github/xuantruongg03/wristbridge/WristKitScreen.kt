@@ -30,7 +30,7 @@ internal fun PageHeader(title: String, back: (() -> Unit)?, trailing: @Composabl
 @Composable
 internal fun WristKitScreen(
     state: ProbeState, client: WristKitClient, status: WristKitStatus,
-    pickFile: () -> Unit, back: () -> Unit
+    pickFile: () -> Unit, back: () -> Unit, manageKit: () -> Unit
 ) {
     val context = LocalContext.current
     BackHandler(onBack = back)
@@ -41,7 +41,8 @@ internal fun WristKitScreen(
             Surface(shape = RoundedCornerShape(22.dp), color = Ink) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("WristKit  ·  Watch S5", color = Mint, fontWeight = FontWeight.Bold)
-                    Text("Tải tệp .rpk từ bản phát hành của WristKit trên GitHub. Chọn tệp đã tải rồi xác nhận Gửi và cài RPK ở màn hình chính.", color = androidx.compose.ui.graphics.Color.White)
+                    Text("Gói đồng hồ đã có trong WristBridge. Cài trực tiếp, sau đó kết nối lại Mi Fitness để dùng XMS.", color = androidx.compose.ui.graphics.Color.White)
+                    Button(onClick = manageKit) { Text("Quản lý WristKit đi kèm") }
                     val canPick = state.selected != null && !state.importing && !state.keyBusy && !state.checkingZip &&
                         (!state.busy || state.ready)
                     TextButton(onClick = {

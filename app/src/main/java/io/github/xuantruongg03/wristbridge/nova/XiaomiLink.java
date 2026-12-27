@@ -1,0 +1,350 @@
+package io.github.xuantruongg03.wristbridge.nova;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Base64;
+import com.xiaomi.xms.wearable.Wearable;
+import com.xiaomi.xms.wearable.auth.Permission;
+import com.xiaomi.xms.wearable.message.MessageApi;
+import com.xiaomi.xms.wearable.node.Node;
+import com.xiaomi.xms.wearable.tasks.Task;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import java.util.function.Consumer;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** Single selected XMS node. Transport success alone is never a receipt. */
+final class XiaomiLink {
+  private final io.github.xuantruongg03.wristbridge.BridgeApp app;
+  private final Handler handler = new Handler(Looper.getMainLooper());
+  private final MessageApi api;
+  private String node, frameId, turnId;
+  private int epoch, index, attempts;
+  private long sequence;
+  private byte[] payload;
+  private boolean ready;
+  private final Runnable timeout = this::sendFrame;
+  private final Runnable turnTimeout =
+      () -> {
+        turnId = null;
+        state("S5 chưa xác nhận chỉ dẫn");
+      };
+  Consumer<String> listener;
+  Runnable disconnected;
+  Consumer<String> missingMap;
+  private Consumer<String> receipt;
+  private boolean schematic;
+  private final Runnable liveTimeout = () -> finishImage(false);
+
+  String status = "Chưa kết nối S5";
+
+  XiaomiLink(Context c) {
+    app = (io.github.xuantruongg03.wristbridge.BridgeApp) c.getApplicationContext();
+    api = Wearable.getMessageApi(app);
+  }
+
+  private void state(String text) {
+    status = text;
+    if (listener != null) listener.accept(text);
+  }
+
+  int session() {
+    return epoch;
+  }
+
+  boolean connected() {
+    return ready;
+  }
+
+  boolean busy() {
+    return payload != null;
+  }
+
+  void close() {
+    app.releaseXms(this);
+    if (disconnected != null) disconnected.run();
+    epoch++;
+    handler.removeCallbacksAndMessages(null);
+    payload = null;
+    turnId = null;
+    ready = false;
+    if (node != null) api.removeListener(node);
+    node = null;
+    state("Đã ngắt XMS");
+  }
+
+  private <T> void waitFor(Task<T> task, int session, Consumer<T> accept) {
+    task.addOnSuccessListener(
+            handler::post,
+            value -> {
+              if (session == epoch) accept.accept(value);
+            })
+        .addOnFailureListener(
+            handler::post,
+            error -> {
+              if (session == epoch) {
+                close();
+                state("XMS · Kiểm tra Mi Fitness, quyền và RPK");
+              }
+            });
+  }
+
+  void openMap() {
+    if (!ready) {
+      state("Kết nối XMS trước khi mở bản đồ");
+      return;
+    }
+    int round = epoch;
+    Wearable.getNodeApi(app)
+        .launchWearApp(node, "/Nova")
+        .addOnSuccessListener(
+            handler::post,
+            v -> {
+              if (round == epoch) state("Đã yêu cầu mở bản đồ S5");
+            })
+        .addOnFailureListener(
+            handler::post,
+            e -> {
+              if (round == epoch) state("Mở biểu tượng bản đồ trong WristKit trên S5");
+            });
+  }
+
+  void connect(Activity activity) {
+    close();
+    if (!app.reserveXms(this, this::close)) {
+      state("Ngắt Bluetooth trực tiếp trong WristBridge và chờ Mi Fitness kết nối S5");
+      return;
+    }
+    int session = epoch;
+    state("Đang tìm qua Mi Fitness…");
+    handler.postDelayed(
+        () -> {
+          if (session == epoch && !ready) {
+            close();
+            state("Hết thời gian kết nối S5");
+          }
+        },
+        60000);
+    waitFor(
+        Wearable.getNodeApi(app).getConnectedNodes(),
+        session,
+        nodes -> {
+          if (activity.isFinishing() || activity.isDestroyed()) return;
+          if (nodes.isEmpty()) {
+            close();
+            state("Không tìm thấy đồng hồ trong Mi Fitness");
+            return;
+          }
+          String[] names = new String[nodes.size()];
+          for (int i = 0; i < names.length; i++) names[i] = (i + 1) + ". " + nodes.get(i).name;
+          new AlertDialog.Builder(activity)
+              .setTitle("Chọn đồng hồ nhận bản đồ")
+              .setItems(
+                  names,
+                  (dialog, i) -> {
+                    if (session == epoch) authorize(nodes.get(i), session, true);
+                  })
+              .setOnCancelListener(d -> close())
+              .show();
+        });
+  }
+
+  private void authorize(Node selected, int session, boolean ask) {
+    node = selected.id;
+    state("Kiểm tra quyền XMS…");
+    var auth = Wearable.getAuthApi(app);
+    waitFor(
+        auth.checkPermission(node, Permission.DEVICE_MANAGER),
+        session,
+        granted -> {
+          if (!Boolean.TRUE.equals(granted)) {
+            if (ask)
+              waitFor(
+                  auth.requestPermission(node, Permission.DEVICE_MANAGER),
+                  session,
+                  result -> authorize(selected, session, false));
+            else {
+              close();
+              state("Chưa cấp quyền quản lý thiết bị");
+            }
+            return;
+          }
+          waitFor(
+              Wearable.getNodeApi(app).isWearAppInstalled(node),
+              session,
+              installed -> {
+                if (!Boolean.TRUE.equals(installed)) {
+                  close();
+                  state("Chọn Đồng hồ → Cài WristKit trong WristBridge");
+                  return;
+                }
+                waitFor(
+                    api.addListener(
+                        node,
+                        (source, data) ->
+                            handler.post(
+                                () -> {
+                                  if (session == epoch && ready && node.equals(source))
+                                    receive(data);
+                                })),
+                    session,
+                    ignored -> {
+                      ready = true;
+                      state("XMS · " + selected.name + " · Mở bản đồ trong WristKit");
+                    });
+              });
+        });
+  }
+
+  private void receive(byte[] data) {
+    if (data == null || data.length > 512) return;
+    try {
+      JSONObject m = new JSONObject(new String(data, StandardCharsets.UTF_8));
+      if (m.optInt("v") != 1) return;
+      if (m.has("missing") && missingMap != null) {
+        missingMap.accept(m.optString("missing"));
+        return;
+      }
+      if (turnId != null && turnId.equals(m.optString("turnId"))) {
+        handler.removeCallbacks(turnTimeout);
+        turnId = null;
+        if (!busy()) state("S5 đã nhận chỉ dẫn");
+        return;
+      }
+      if (!busy() || !frameId.equals(m.optString("id")) || m.optInt("ack", -1) != index) return;
+      handler.removeCallbacks(timeout);
+      if (++index >= count()) {
+        finishImage(true);
+      } else {
+        attempts = 0;
+        sendFrame();
+      }
+    } catch (JSONException ignored) {
+      /* Unrelated message. */
+    }
+  }
+
+  void turn(String instruction) {
+    turn(WatchTurns.plain(instruction), true);
+  }
+
+  // Small guidance packets are independent of the image queue and its ACKs.
+  void turn(WatchTurns.Prompt prompt, boolean confirm) {
+    if (!ready) return;
+    sequence = Math.max(sequence + 1, android.os.SystemClock.elapsedRealtime());
+    String id = confirm || prompt.pulses > 0 ? UUID.randomUUID().toString().substring(0, 12) : null;
+    byte[] data = prompt.encode(sequence, id).getBytes(StandardCharsets.UTF_8);
+    if (id != null) {
+      turnId = id;
+      handler.removeCallbacks(turnTimeout);
+      handler.postDelayed(turnTimeout, 9000);
+      if (prompt.pulses > 0) {
+        long sent = sequence;
+        // A single retry before the next GPS fix. Same sequence prevents a second buzz.
+        handler.postDelayed(
+            () -> {
+              if (ready && sent == sequence && id.equals(turnId)) api.sendMessage(node, data);
+            },
+            900);
+      }
+    }
+    api.sendMessage(node, data);
+  }
+
+  void position(String imageId, int x, int y, double heading) {
+    if (!ready) return;
+    if (x < 60 || y < 60 || x > 420 || y > 420) x = y = -1;
+    String data =
+        "{\"v\":1,\"pin\":\""
+            + imageId
+            + "\",\"x\":"
+            + x
+            + ",\"y\":"
+            + y
+            + ",\"top\":"
+            + Math.round(heading) % 360
+            + "}";
+    api.sendMessage(node, data.getBytes(StandardCharsets.UTF_8));
+  }
+
+  void cancelLive() {
+    if (receipt == null) return;
+    handler.removeCallbacks(liveTimeout);
+    handler.removeCallbacks(timeout);
+    receipt = null;
+    payload = null;
+    state("Đã tạm dừng bản đồ GPS");
+  }
+
+  void liveImage(byte[] jpeg, boolean fallback, Consumer<String> done) {
+    if (!ready || busy() || jpeg.length == 0 || jpeg.length > 64 * 672) {
+      done.accept(null);
+      return;
+    }
+    receipt = done;
+    schematic = fallback;
+    handler.postDelayed(liveTimeout, 18000);
+    image(jpeg);
+  }
+
+  private void finishImage(boolean ok) {
+    handler.removeCallbacks(liveTimeout);
+    handler.removeCallbacks(timeout);
+    Consumer<String> callback = receipt;
+    receipt = null;
+    payload = null;
+    if (ok)
+      state(
+          callback == null
+              ? "S5 xác nhận đã lưu ảnh bản đồ"
+              : schematic ? "S5 · Đã gửi sơ đồ tuyến" : "S5 · Đã cập nhật bản đồ GPS");
+    else state("S5 chưa xác nhận · Kiểm tra ứng dụng trên S5");
+    if (callback != null) callback.accept(ok ? frameId : null);
+  }
+
+  void image(byte[] jpeg) {
+    if (!ready || busy()) return;
+    if (jpeg.length == 0 || jpeg.length > 64 * 672) {
+      state("Ảnh quá lớn");
+      return;
+    }
+    frameId = UUID.randomUUID().toString().substring(0, 16);
+    index = attempts = 0;
+    payload = jpeg;
+    sendFrame();
+  }
+
+  private int count() {
+    return (payload.length + 671) / 672;
+  }
+
+  private void sendFrame() {
+    if (!ready || !busy()) return;
+    if (++attempts > 3) {
+      finishImage(false);
+      return;
+    }
+    int start = index * 672;
+    String piece =
+        Base64.encodeToString(
+            payload, start, Math.min(672, payload.length - start), Base64.NO_WRAP);
+    String frame =
+        "{\"v\":1,\"id\":\""
+            + frameId
+            + "\",\"i\":"
+            + index
+            + ",\"n\":"
+            + count()
+            + (receipt == null ? "" : ",\"live\":1")
+            + ",\"d\":\""
+            + piece
+            + "\"}";
+    state("Gửi ảnh S5 · " + (index + 1) + "/" + count());
+    api.sendMessage(node, frame.getBytes(StandardCharsets.UTF_8));
+    handler.postDelayed(timeout, 4500);
+  }
+}

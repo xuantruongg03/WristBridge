@@ -80,6 +80,43 @@ class PairedConnectionTest {
         override fun close() = Unit
     }
 
+    @Test(timeout = 20000) fun companionInstallsOnlyWhenMissingOrOlderAndClosesTheChannel() = runBlocking {
+        val asset = java.io.File("src/main/assets", BundledKit.ASSET)
+        asset.inputStream().use { BundledKit.stage(it, folder.root) }.use { file ->
+            assertEquals(BundledKit.PACKAGE, file.packageName)
+            assertEquals(BundledKit.CODE, file.versionCode)
+            assertEquals(BundledKit.DIGEST, file.sha256)
+            for (code in listOf(null, 14L, 15L, 16L, 0L)) {
+                val session = ShortSession()
+                val peer = object : WatchSession by session {
+                    override fun listApps(): List<WatchApp> = listOfNotNull(
+                        WatchApp("com.wristnova.app", "WristNova", 8),
+                        code?.let { WatchApp(BundledKit.PACKAGE, "WristKit", it) })
+                }
+                val screen = state()
+                screen.value = screen.value.copy(rpk = file)
+                val channel = Link(null, peer)
+                PairedConnection(screen, { _, _ -> channel }, savedVault())
+                    .execute(InstallRequest(file, watch.id))
+                assertEquals(if (code == null || code == 14L) 1 else 0,
+                    session.events.count { it == SessionStage.PREPARE })
+                assertEquals(code != 0L, screen.value.installed)
+                assertEquals(1, channel.closes)
+                assertFalse(screen.value.busy)
+                assertNull(screen.value.session)
+            }
+        }
+    }
+
+    @Test fun companionRejectsAmbiguousListsAndUnpinnedAssets() {
+        val app = WatchApp(BundledKit.PACKAGE, "WristKit", 14)
+        assertEquals(BundledKit.Action.UNKNOWN, BundledKit.decide(listOf(app, app)))
+        val bytes = java.io.File("src/main/assets", BundledKit.ASSET).readBytes()
+        bytes[0] = 0
+        assertThrows(WatchFailure::class.java) { BundledKit.stage(bytes.inputStream(), folder.root) }
+        assertTrue(folder.root.listFiles().orEmpty().none { it.name.startsWith("rpk-") })
+    }
+
     private fun savedVault() = AuthKeyVault(folder.root, AuthKeyVaultTest.TestKeys()).apply {
         save(watch.id, ByteArray(16) { it.toByte() })
     }

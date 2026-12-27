@@ -60,10 +60,12 @@ jobs:
             exit 1
           fi
           unzip -Z1 "$apk" > apk-files.txt
-          if grep -Ei '[.]rpk$|(^|/)wristkit-[^/]*[.]zip$' apk-files.txt; then
-            echo "::error::Watch packages must be released separately by WristKit"
-            exit 1
-          fi
+          # Only the verified WristKit release belongs in the APK. Keep other packages out.
+          watch=assets/watch/WristKit.rpk
+          matches=$(grep -Ei '[.]rpk$|(^|/)wristkit-[^/]*[.]zip$' apk-files.txt || true)
+          [[ "$matches" == "$watch" ]]
+          unzip -p "$apk" "$watch" | cmp - "app/src/main/$watch"
+          grep -q '^.*libmaplibre.so$' apk-files.txt
           bash scripts/test-signing.sh "$apk"
           echo "input=$apk" >> "$GITHUB_OUTPUT"
           echo "filename=WristBridge-$version-build$code.apk" >> "$GITHUB_OUTPUT"

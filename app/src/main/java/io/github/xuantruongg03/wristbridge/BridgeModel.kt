@@ -247,6 +247,36 @@ class BridgeModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // Called once after confirming the target. Preserve the selected file if staging fails.
+    fun installKit(deviceId: String) {
+        val original = mutable.value
+        if (original.selected?.id != deviceId || !original.installAction(false).canConfirm || !beginRpk()) return
+        host.importScope.launch {
+            val result = runCatching {
+                val dir = File(host.cacheDir, "rpk").apply { mkdirs() }
+                host.assets.open(BundledKit.ASSET).use { BundledKit.stage(it, dir) }
+            }
+            val kit = result.getOrNull()
+            val accepted = withContext(Dispatchers.Main.immediate) {
+                val old = mutable.value
+                val action = old.installAction(false)
+                if (kit != null && old.importing && old.selected?.id == deviceId && action.canConfirm &&
+                    old.keyStatus == KeyStatus.READY && !old.checkingZip && !old.keyBusy &&
+                    mutable.compareAndSet(old, old.copy(importing = false, rpk = kit, installed = false,
+                        fileError = null, transfer = null, issue = null))) {
+                    install(kit, deviceId, action != RpkAction.READY)
+                    true
+                } else {
+                    mutable.update { it.copy(importing = false, issue =
+                        (result.exceptionOrNull() as? WatchFailure)?.reason
+                            ?: "Không thể chuẩn bị WristKit. Kiểm tra thiết bị và thử lại.") }
+                    false
+                }
+            }
+            if (accepted) original.rpk?.close() else kit?.close()
+        }
+    }
+
     internal fun acceptFace(face: BundledFace, file: RpkPackage, deviceId: String, connectFirst: Boolean): Boolean {
         val old = mutable.value
         val next = old.acceptFace(face, file, deviceId, connectFirst) ?: return false

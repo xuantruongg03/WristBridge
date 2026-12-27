@@ -1,8 +1,24 @@
 <img src="docs/wristbridge.svg" width="96" height="96" alt="Biểu tượng WristBridge" />
 
-# WristBridge 0.10.1
+# WristBridge 0.11.0
 
 WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem ứng dụng và cài RPK từ Android. Xác nhận tệp **trước khi kết nối** một lần. Nếu đường truyền bị ngắt sớm, WristBridge có thể tự mở lại kênh và tiếp tục cùng tệp trên cùng đồng hồ.
+
+## Một APK cho điện thoại và đồng hồ
+
+1. Cập nhật WristBridge trên điện thoại bằng APK chính đã ký. Giữ dữ liệu ứng dụng và liên kết Mi Fitness. Trong **Đồng hồ**, chọn S5 đã ghép đôi, cấp quyền Bluetooth và nhập AuthKey của chính đồng hồ nếu chưa lưu.
+2. Chọn **WristKit → Cài / cập nhật → Kiểm tra và cài**. Ứng dụng kiểm tra bản ký đi kèm, kết nối trực tiếp, đọc danh sách và cài nếu thiếu hoặc cập nhật tại chỗ khi bản cũ hơn. Nếu đang có bản 0.11.0 (mã 15) hoặc mới hơn, WristBridge giữ nguyên. Nếu thông tin không rõ hoặc cài lỗi, quy trình dừng để tránh mất dữ liệu. Không tự gỡ bất kỳ ứng dụng nào. Có thể cần xác nhận hệ thống trên S5.
+3. Sau khi xác nhận thành công, WristBridge đóng kết nối trực tiếp. Chờ S5 kết nối lại với Mi Fitness. Chạm **Bản đồ → Đồng hồ → Kết nối Watch S5 qua Mi Fitness** và chọn thiết bị. Trên S5 mở WristKit và chạm biểu tượng bản đồ ngoài cùng bên phải, hoặc chọn **Mở bản đồ trên S5** từ menu Đồng hồ trong bản đồ điện thoại.
+4. Để thử trước chuyến đi, chọn **Thử rung và mũi tên S5**. Vào **Bản đồ GPS khi khóa màn hình → Chọn tốc độ**, chọn 3, 5 hoặc 10 giây. Đặt điểm đến, lấy GPS, chọn **Tìm tuyến → Xe máy → Bắt đầu**. Giữ WristKit mở ở trang bản đồ, chờ chấm GPS trước khi khóa màn hình điện thoại. Chọn **Dừng** trên thông báo để kết thúc.
+
+WristKit dùng cùng mã gói và chứng thư với WristBridge. WristNova độc lập có mã gói khác, dữ liệu và địa điểm đã lưu vẫn nằm trong ứng dụng cũ. Bản hợp nhất không gỡ hoặc tự chuyển dữ liệu của WristNova. Các chức năng cài RPK thủ công, mặt số, ghi hành trình, học N5, ví và thông báo vẫn có trong các tab cũ. Khi chuyển kênh nhận XMS giữa bản đồ và đồng bộ WristKit, kết nối đang lắng nghe sẽ nhường kênh. Hãy đồng bộ xong trước khi đổi kênh.
+
+### Dẫn đường và quyền riêng tư
+
+- Dịch vụ vị trí tiền cảnh yêu cầu GPS khoảng 2 giây một lần. Ảnh tự xoay theo hướng đi. Tốc độ gửi phụ thuộc GPS, mạng, Mi Fitness và S5. Khi dữ liệu cũ quá 12 giây, đồng hồ ẩn chấm hoặc chỉ dẫn tương ứng. Khi thiếu dữ liệu nền, ứng dụng có thể chỉ vẽ tuyến đường. Hãy dừng xe trước khi thao tác.
+- Mũi tên và số lớn cho biết khoảng cách đến thao tác kế tiếp. Mép trên cho biết quãng đường đến đích. Xe máy và ô tô báo một nhịp trước 200 m, hai nhịp trước 50 m. Xe đạp dùng 100/30 m, đi bộ 50/15 m. Rung tùy cài đặt S5. Tắt phản chiếu thông báo WristBridge trong Mi Fitness nếu thấy rung trùng.
+- MapLibre tải dữ liệu bản đồ theo vùng xem từ OpenFreeMap và OpenMapTiles, © OpenStreetMap contributors. Photon nhận từ khóa. Valhalla nhận tọa độ hai đầu cho xe máy, OSRM nhận tọa độ cho ô tô, xe đạp và đi bộ. Khi xác nhận lệch đường, ứng dụng gửi lại vị trí và điểm đến để tính lại tuyến kể cả khi khóa màn hình. Cần Internet và dữ liệu có thể thiếu biển cấm. Luôn tuân theo biển báo.
+- Vào **Đồng hồ** trong bản đồ để lưu GPX hoặc chia sẻ tuyến qua Zepp nếu mẫu Amazfit hỗ trợ. Tệp có tọa độ hành trình. Chỉ chia sẻ với ứng dụng bạn tin cậy.
 
 ## Mặt đồng hồ hệ thống Mochi · bản thử S5 46 mm
 
@@ -85,7 +101,7 @@ Tham khảo [cách xuất ZIP của Notify](https://forum.mibandnotify.com/discu
 
 ## WristKit cho S5
 
-1. Cài đè APK chính. Tải tệp `.rpk` từ [WristKit Releases](https://github.com/xuantruongg03/WristKit/releases/latest) bằng tài khoản có quyền truy cập repo riêng. Chọn S5 → **Chọn tệp** → chọn tệp vừa tải → **Gửi và cài RPK**. Kiểm tra tên gói, phiên bản và mã SHA-256 trước khi xác nhận. Có thể dùng mục **Tiện ích → WristKit** để mở trang phát hành và chọn tệp trên điện thoại.
+1. Cài đè APK chính, chọn **Cài / cập nhật** trên thẻ WristKit. Bạn cũng có thể chọn tệp từ [WristKit Releases](https://github.com/xuantruongg03/WristKit/releases/latest) nếu cần cài riêng.
 2. Gói đã ghép có cùng tên gói Android và cùng chứng thư. Bản WristKit cũ dùng `vn.wristkit.tools` có thể vẫn còn trên đồng hồ. Dùng bản có **N5**. Giữ bản cũ nếu cần dữ liệu cũ. Không gỡ WristBridge hoặc hủy ghép đôi.
 3. Sau khi cài, **Ngắt kết nối** RFCOMM, mở lại Mi Fitness và chờ S5 kết nối. Trên điện thoại, mở **Tiện ích → WristKit → Tìm đồng hồ qua XMS**, chọn S5 và cho phép quản lý thiết bị khi Xiaomi hỏi. Khi đã lắng nghe, mở **Pin ĐT** trên WristKit. Giữ màn hình WristBridge mở khi kiểm tra tính năng trả lời pin. Lịch nhắc N5 có dịch vụ riêng.
 4. Nút **Tắt XMS** dừng trả lời. Kết nối RFCOMM mới cũng tắt lắng nghe XMS. Mi Fitness phải hỗ trợ XMS và nhận diện ứng dụng. Nếu không tìm được thiết bị, kiểm tra trạng thái Mi Fitness và tên gói WristKit. Tránh xóa dữ liệu.
@@ -120,14 +136,14 @@ Khi bật XMS, ứng dụng kiểm tra quyền DEVICE_MANAGER, ứng dụng đã
 
 Mở **Hành trình** và chạm ghim xanh để định vị một lần. Chọn **Bắt đầu ghi** nếu muốn lưu lộ trình, cấp vị trí chính xác khi dùng ứng dụng và bật thông báo. Dừng trong ứng dụng hoặc trên thông báo. Xem lại từng ngày và chạm điểm dừng để xem giờ đến, giờ rời đi và thời lượng ước tính. Chọn **GPS điện thoại** để xem nguồn này.
 
-Khi đi riêng với đồng hồ, cài [WristKit chính thức 0.10.0](https://github.com/xuantruongg03/WristKit/releases/tag/v0.10.0) và thử **GPS → Bắt đầu ghi → Xác nhận** ngoài trời. Sau khi dừng, kết nối lại Mi Fitness và mở **Hành trình → Đồng hồ S5 → Đồng bộ từ S5**. Chọn đồng hồ rồi chạm **XMS** trong GPS trên S5. Kiểm tra vị trí thật và khả năng ghi nền trước khi dùng cho chuyến dài.
+Khi đi riêng với đồng hồ, cài [WristKit chính thức 0.11.0](https://github.com/xuantruongg03/WristKit/releases/tag/v0.11.0) và thử **GPS → Bắt đầu ghi → Xác nhận** ngoài trời. Sau khi dừng, kết nối lại Mi Fitness và mở **Hành trình → Đồng hồ S5 → Đồng bộ từ S5**. Chọn đồng hồ rồi chạm **XMS** trong GPS trên S5. Kiểm tra vị trí thật và khả năng ghi nền trước khi dùng cho chuyến dài.
 
 [Hướng dẫn, cách tính, quyền riêng tư và giới hạn](docs/hanh-trinh.md). Tổng quan Việt Nam có Hoàng Sa và Trường Sa, dùng được ngoại tuyến. Khi xem chi tiết, Android tải nền từ OpenStreetMap. Máy chủ thấy địa chỉ IP và khu vực được xem. Lịch sử được mã hóa trên điện thoại.
 
 ## Cài trên điện thoại
 
 1. Chủ repo [thiết lập khóa ký APK một lần](docs/signing.md). GitHub Actions chỉ xuất APK khi đã đối chiếu thành công chứng chỉ ký cố định.
-2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.9.0-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
+2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.11.0-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
 3. Chọn **Cập nhật** trên cùng điện thoại và hồ sơ Android để giữ AuthKey. Nếu Android đòi gỡ ứng dụng, dừng lại và [kiểm tra chữ ký](docs/signing.md#chuyển-từ-apk-cũ). Gỡ hoặc xóa dữ liệu WristBridge sẽ làm mất khóa.
 4. Bật Bluetooth và cấp quyền **Thiết bị ở gần** trên Android 12 trở lên. Chọn đúng Watch S5 đã ghép đôi, đối chiếu phần cuối địa chỉ. Giữ nguyên Mi Fitness, Notify, dữ liệu và ghép đôi hiện tại.
 
@@ -231,8 +247,8 @@ Các bài kiểm thử JVM dùng khóa giả lập và phản hồi mô phỏng,
 - [OronBox, xác thực](https://github.com/OronCanopy/OronBox/blob/v1.3.0/lib/src/device/xiaomi/utils/auth_utils.dart) và [cài ứng dụng](https://github.com/OronCanopy/OronBox/blob/v1.3.0/lib/src/device/xiaomi/systems/install_system.dart) mô tả chuỗi yêu cầu và phản hồi của phiên đã ghép đôi.
 
 
-## Phát hành độc lập
+## Phát hành và đóng gói WristKit
 
-- Repo này chỉ build, ký và phát hành APK Android. CI kiểm tra danh sách tệp trong APK và dừng nếu có gói đồng hồ. Có thể cập nhật từng ứng dụng riêng. Điện thoại chỉ đặt lịch N5, việc học diễn ra trên đồng hồ.
+- WristKit phát hành RPK đã ký ở repo riêng. APK WristBridge mang đúng tệp phát hành trong `app/src/main/assets/watch/WristKit.rpk`. Khi nâng bản, kiểm tra chứng thư, đổi phiên bản, mã và SHA-256 trong `BundledKit.kt`, chạy lại kiểm thử. Chỉ đóng gói bản chính XMS. Không dùng bản preview hoặc khóa debug.
 - Mã Vela, quy trình build RPK và các bản tải xuống nằm ở [WristKit](https://github.com/xuantruongg03/WristKit). XMS cần tên gói và chứng chỉ ký trùng nhau. Bản RPK hỗ trợ XMS dùng `io.github.xuantruongg03.wristbridge`. Không cần cài lại nếu đã dùng đúng WristKit 0.7.0 từ Build 22.
 - XMS 1.4 từ [bộ demo của Xiaomi](https://cdn.cnbj3-fusion.fds.api.mi-img.com/quickapp-vela/interconnect_dev_test_demo.zip) được ghim SHA-256 trong workflow. Đây là SDK nhị phân dùng cho thử nghiệm trong repo riêng. Kiểm tra quyền phân phối trước khi phát hành ra ngoài.

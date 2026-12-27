@@ -1,0 +1,130 @@
+package io.github.xuantruongg03.wristbridge.nova;
+
+import static org.junit.Assert.*;
+
+import org.junit.Test;
+
+public class WatchPlanTest {
+  private static final Route.Point START = new Route.Point(21, 105);
+
+  private static Route.Point east(double m) {
+    return new Route.Point(21, 105 + m / (111195 * Math.cos(Math.toRadians(21))));
+  }
+
+  private WatchPlan plan(int period) {
+    WatchPlan plan = new WatchPlan(period);
+    assertTrue(plan.fix(START, 0, 0, 0));
+    plan.delivered(plan.take(0, false));
+    return plan;
+  }
+
+  @Test
+  public void firstFixDoesNotWaitForScreenOrTimer() {
+    WatchPlan p = new WatchPlan(5);
+    assertNull(p.take(0, false));
+    p.fix(START, 0, 0, 0);
+    assertSame(START, p.take(0, false).center);
+  }
+
+  @Test
+  public void noPhotoQueueOnSlowLink() {
+    WatchPlan p = plan(3);
+    for (int t = 2000; t <= 18000; t += 2000) {
+      p.fix(east(t / 100), t, 10, t);
+      assertNull(p.take(t, true));
+    }
+    WatchPlan.Frame afterAck = p.take(18001, false);
+    assertEquals(18000, afterAck.time);
+    assertEquals(180, START.distance(afterAck.center), 0.001);
+    assertNull(p.take(18002, false));
+  }
+
+  @Test
+  public void pinsContinueWhenMapIsThrottled() {
+    WatchPlan p = plan(5);
+    WatchPlan.Frame frame = p.visibleFrame();
+    for (int t = 2000; t < 5000; t += 2000) {
+      p.fix(east(t / 100), t, 10, t);
+      assertNull(p.take(t, false));
+      assertEquals(t, p.current(t).time);
+      assertTrue(frame.watchX(p.current(t).center) > 240);
+    }
+    assertEquals(4000, p.take(5000, false).time);
+  }
+
+  @Test
+  public void settingsAndStationaryNoise() {
+    for (int s : new int[] {3, 5, 10}) {
+      WatchPlan p = plan(s);
+      p.fix(east(14), 2000, 5, 2000);
+      assertNull(p.take(s * 1000 - 1, false));
+      p.delivered(p.take(s * 1000, false));
+      p.fix(east(19), s * 2000, 1, s * 2000);
+      assertNull(p.take(s * 2000, false));
+    }
+  }
+
+  @Test
+  public void rejectOldOutOfOrderAndFutureFixes() {
+    WatchPlan p = plan(3);
+    assertFalse(p.fix(START, 0, 1, 2000));
+    assertFalse(p.fix(START, 2001, 1, 2000));
+    assertFalse(p.fix(START, 5000, 1, 18000));
+    assertNull(p.current(18000));
+    assertNull(p.take(18000, false));
+  }
+
+  @Test
+  public void stopAndReconnectRequireFreshGps() {
+    WatchPlan p = plan(5);
+    p.reset();
+    assertNull(p.current(2100));
+    assertNull(p.visibleFrame());
+    assertNull(p.take(2100, false));
+    p.fix(START, 2200, 0, 2200);
+    assertNotNull(p.take(2200, false));
+  }
+
+  @Test
+  public void failureDoesNotAdvanceViewport() {
+    WatchPlan p = plan(3);
+    p.fix(east(100), 4000, 10, 4000);
+    assertNotNull(p.take(4000, false));
+    p.failed(4100);
+    assertSame(START, p.visibleFrame().center);
+    assertNull(p.take(9000, false));
+    assertNotNull(p.take(9100, false));
+  }
+
+  @Test
+  public void matchWatchSquareAndNorthUpMercator() {
+    WatchPlan.Frame frame = plan(3).visibleFrame();
+    assertEquals(240, frame.watchX(START));
+    assertEquals(240, frame.watchY(START));
+    assertEquals(365, frame.watchX(new Route.Point(21, 105 + 360.0 * 100 / (512 * 65536))));
+    assertTrue(frame.watchY(new Route.Point(21.0001, 105)) < 240);
+    assertTrue(frame.watchX(east(300)) > 420);
+    assertTrue(new WatchPlan.Frame(START, 1000, 22).watchX(east(300)) < 420);
+  }
+
+  @Test
+  public void antimeridianTakesShortPath() {
+    WatchPlan.Frame frame = new WatchPlan.Frame(new Route.Point(0, 179.9999), 0, 1);
+    assertTrue(frame.watchX(new Route.Point(0, -179.9999)) < 270);
+  }
+
+  @Test
+  public void retryBasemapAfterTimeoutWhileStopped() {
+    WatchPlan p = plan(5);
+    p.delivered(p.visibleFrame(), true);
+    p.fix(START, 8000, 0, 8000);
+    assertNull(p.take(8000, false));
+    p.fix(START, 21000, 0, 21000);
+    assertNotNull(p.take(21000, false));
+  }
+
+  @Test(expected = IllegalArgumentException.class)
+  public void rejectUnboundedSends() {
+    new WatchPlan(0);
+  }
+}

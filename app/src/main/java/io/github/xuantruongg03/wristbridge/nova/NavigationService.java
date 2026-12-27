@@ -1,0 +1,304 @@
+package io.github.xuantruongg03.wristbridge.nova;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.app.*;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.location.*;
+import android.os.*;
+import io.github.xuantruongg03.wristbridge.R;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.function.Consumer;
+
+/**
+ * Bound for XMS while the map is open. Only an explicit navigation session starts foreground GPS.
+ */
+public final class NavigationService extends Service implements LocationListener {
+  private static final String CHANNEL = "guidance",
+      STOP = "io.github.xuantruongg03.wristbridge.nova.STOP";
+  private static final int NOTICE = 51;
+  private LocationManager gps;
+  private NotificationManager notifications;
+  private int lastCue = -1, lastBand = -1;
+  private long lastTick;
+  private final Handler timer = new Handler(Looper.getMainLooper());
+  private final ExecutorService worker = Executors.newSingleThreadExecutor();
+  private final TravelHeading course = new TravelHeading();
+  private Future<?> job;
+  private Route.Point latest;
+  private long measured = -1;
+  private float speed, accuracy;
+  private WatchTurns turns;
+  private double heading;
+  private String lastStatus;
+  Rerouter trip;
+  XiaomiLink link;
+  WatchFeed maps;
+  Route.Guide guide;
+  Consumer<Route.Point> callback;
+  String guidance = "";
+  private final Runnable stale =
+      () -> {
+        if (active()) {
+          clearFix();
+          maps.pause();
+          guidance = "Đang chờ tín hiệu GPS";
+          notifications.notify(NOTICE, notice(guidance));
+          link.turn(guidance);
+          lastCue = -1;
+          if (callback != null) callback.accept(null);
+        }
+      };
+
+  final class Local extends Binder {
+    NavigationService get() {
+      return NavigationService.this;
+    }
+  }
+
+  @Override
+  public IBinder onBind(Intent intent) {
+    return new Local();
+  }
+
+  @Override
+  public void onCreate() {
+    super.onCreate();
+    link = new XiaomiLink(this);
+    maps = new WatchFeed(this, link);
+    gps = getSystemService(LocationManager.class);
+    notifications = getSystemService(NotificationManager.class);
+    notifications.createNotificationChannel(
+        new NotificationChannel(CHANNEL, "Chỉ đường", NotificationManager.IMPORTANCE_DEFAULT));
+  }
+
+  boolean active() {
+    return guide != null;
+  }
+
+  @SuppressLint("MissingPermission")
+  void begin(Route route, String profile, Route.Point destination) {
+    if (active()) return;
+    if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+            != PackageManager.PERMISSION_GRANTED
+        || !gps.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+      throw new IllegalStateException("GPS");
+    }
+    guide = new Route.Guide(route);
+    trip = new Rerouter(destination, profile);
+    turns = new WatchTurns(route, profile);
+    lastCue = lastBand = -1;
+    lastTick = 0;
+    guidance = "Đang xác định vị trí…";
+    try {
+      startForegroundService(new Intent(this, NavigationService.class));
+      startForeground(NOTICE, notice(guidance));
+      gps.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000, 0, this);
+      link.turn(guidance);
+      timer.postDelayed(stale, 25000);
+    } catch (RuntimeException failure) {
+      end();
+      throw failure;
+    }
+  }
+
+  @Override
+  public int onStartCommand(Intent intent, int flags, int id) {
+    if (intent != null && STOP.equals(intent.getAction())) end();
+    if (!active()) stopSelf();
+    return START_NOT_STICKY;
+  }
+
+  private void clearFix() {
+    if (trip != null) trip.reset();
+    if (job != null) job.cancel(true);
+    job = null;
+    latest = null;
+    course.reset();
+    measured = -1;
+    lastStatus = null;
+  }
+
+  void end() {
+    clearFix();
+    maps.pause();
+    timer.removeCallbacks(stale);
+    if (active()) {
+      gps.removeUpdates(this);
+      if (!guide.arrived) link.turn("Đã dừng chỉ đường");
+    }
+    guide = null;
+    trip = null;
+    turns = null;
+    stopForeground(STOP_FOREGROUND_REMOVE);
+    stopSelf();
+    if (callback != null) callback.accept(null);
+  }
+
+  @Override
+  public void onDestroy() {
+    clearFix();
+    guide = null;
+    trip = null;
+    turns = null;
+    worker.shutdownNow();
+    timer.removeCallbacks(stale);
+    gps.removeUpdates(this);
+    link.close();
+    maps.destroy();
+    super.onDestroy();
+  }
+
+  @Override
+  public void onLocationChanged(Location loc) {
+    long now = SystemClock.elapsedRealtime();
+    long time = loc.getElapsedRealtimeNanos() / 1000000L;
+    if (!active()
+        || !loc.hasAccuracy()
+        || !(loc.getAccuracy() <= 45)
+        || time <= measured
+        || time > now
+        || now - time > WatchPlan.MAX_AGE) return;
+
+    timer.removeCallbacks(stale);
+    timer.postDelayed(stale, 25000);
+    measured = time;
+    accuracy = loc.getAccuracy();
+    latest = new Route.Point(loc.getLatitude(), loc.getLongitude());
+    speed = loc.hasSpeed() ? loc.getSpeed() : 0;
+    double bearing =
+        loc.hasBearing() && (!loc.hasBearingAccuracy() || loc.getBearingAccuracyDegrees() <= 35)
+            ? loc.getBearing()
+            : Double.NaN;
+    heading =
+        course.update(
+            latest, time, loc.getAccuracy(), loc.hasSpeed() ? speed : Double.NaN, bearing);
+    String cue = guide.update(latest);
+    Rerouter.Request request = trip.observe(guide, latest, time, loc.getAccuracy(), now);
+    if (request != null) {
+      job = worker.submit(() -> fetchRoute(request));
+    } else if (job != null && !trip.fetching()) {
+      job.cancel(true);
+      job = null;
+    }
+    publish(cue);
+  }
+
+  private void fetchRoute(Rerouter.Request request) {
+    try {
+      Route route = Services.route(request.start, request.destination, request.profile);
+      timer.post(() -> acceptRoute(request, route));
+    } catch (Exception unavailable) {
+      timer.post(() -> acceptRoute(request, null));
+    }
+  }
+
+  private void acceptRoute(Rerouter.Request request, Route result) {
+    if (!active() || !trip.owns(request)) return;
+    job = null;
+    long now = SystemClock.elapsedRealtime();
+    Route.Guide candidate = trip.complete(request, result, now);
+    if (now - measured > 8000) return;
+    if (candidate != null) {
+      // Invalidate the old image and its pin, retaining the chosen update interval.
+      maps.pause();
+      guide = candidate;
+      turns = new WatchTurns(candidate.route, trip.profile);
+      lastCue = lastBand = -1;
+    }
+    publish(guide.update(latest));
+  }
+
+  private void publish(String cue) {
+    String status = trip.status();
+    guidance = status != null ? status : cue;
+    double left = guide.route.cues.get(guide.next).offset - guide.progress;
+    int band = guide.off ? -2 : left <= 50 ? 0 : left <= 200 ? 1 : 2;
+    long now = SystemClock.elapsedRealtime();
+    boolean changed =
+        !java.util.Objects.equals(lastStatus, status)
+            || lastCue != guide.next
+            || lastBand != band
+            || guide.arrived;
+    lastStatus = status;
+    boolean notify = changed || now - lastTick > 15000;
+    // Stream actual along-route distances on each fix, even while a new map is in flight.
+    if (link.connected()) {
+      WatchTurns.Prompt prompt = turns.update(guide, guidance, status, accuracy, now - measured);
+      if (prompt.id != null || notify) link.turn(prompt, notify);
+    }
+    if (notify) {
+      lastTick = now;
+      lastCue = guide.next;
+      lastBand = band;
+      notifications.notify(NOTICE, notice(guidance));
+      // A separate, expiring alert can be mirrored by Zepp or Mi Fitness.
+      if (changed && notifications.areNotificationsEnabled()) {
+        notifications.notify(
+            52,
+            new Notification.Builder(this, CHANNEL)
+                .setSmallIcon(R.drawable.turn)
+                .setContentTitle("WristBridge · Bản đồ")
+                .setContentText(guidance)
+                .setContentIntent(openMap())
+                .setTimeoutAfter(12000)
+                .setCategory(Notification.CATEGORY_NAVIGATION)
+                .build());
+      }
+    }
+    if (!guide.arrived) maps.fix(guide.route, latest, measured, speed, heading);
+    if (callback != null) callback.accept(latest);
+    if (guide != null && guide.arrived) end();
+  }
+
+  @Override
+  public void onStatusChanged(String provider, int status, Bundle extras) {}
+
+  @Override
+  public void onProviderEnabled(String provider) {}
+
+  @Override
+  public void onProviderDisabled(String provider) {
+    if (active()) stale.run();
+  }
+
+  private PendingIntent openMap() {
+    return PendingIntent.getActivity(
+        this,
+        1,
+        new Intent(this, MapActivity.class)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE);
+  }
+
+  void setWatchInterval(int seconds) {
+    maps.configure(seconds);
+    if (active() && notifications.areNotificationsEnabled())
+      notifications.notify(NOTICE, notice(guidance));
+  }
+
+  private Notification notice(String text) {
+    PendingIntent stop =
+        PendingIntent.getService(
+            this,
+            2,
+            new Intent(this, NavigationService.class).setAction(STOP),
+            PendingIntent.FLAG_IMMUTABLE);
+    return new Notification.Builder(this, CHANNEL)
+        .setContentTitle(
+            maps.seconds() > 0 && link.connected()
+                ? "WristBridge · GPS → S5"
+                : "WristBridge · Bản đồ")
+        .setSmallIcon(R.drawable.turn)
+        .setContentText(text)
+        .setOngoing(true)
+        .setOnlyAlertOnce(true)
+        .setContentIntent(openMap())
+        .setCategory(Notification.CATEGORY_NAVIGATION)
+        .addAction(new Notification.Action.Builder(null, "Dừng", stop).build())
+        .build();
+  }
+}

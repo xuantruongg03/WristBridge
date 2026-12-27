@@ -1,0 +1,125 @@
+package io.github.xuantruongg03.wristbridge.nova;
+
+import java.util.UUID;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** One alert history per active route. GPS jitter can revisit a cue or cross a threshold twice. */
+final class WatchTurns {
+  private final String routeId = UUID.randomUUID().toString().substring(0, 12);
+  private final int early, near;
+  private final byte[] announced;
+
+  WatchTurns(Route route, String profile) {
+    early =
+        switch (profile) {
+          case "foot" -> 50;
+          case "bike" -> 100;
+          default -> 200;
+        };
+    near =
+        switch (profile) {
+          case "foot" -> 15;
+          case "bike" -> 30;
+          default -> 50;
+        };
+    announced = new byte[route.cues.size()];
+  }
+
+  Prompt update(Route.Guide guide, String guidance, String status, double accuracy, long age) {
+    if (guide.off || guide.arrived || status != null || guide.progress < 0) return plain(guidance);
+    if (age < 0 || age > 8000) return plain("Đang chờ tín hiệu GPS");
+    int index = guide.next;
+    Route.Cue cue = guide.route.cues.get(index);
+    double left = Math.max(0, cue.offset - guide.progress);
+    boolean turn = !"straight".equals(cue.direction) && !"finish".equals(cue.direction);
+    int level = left <= near ? 2 : left <= early ? 1 : 0;
+    int pulses = 0;
+    if (turn && accuracy <= 25 && age <= 5000 && level > announced[index]) {
+      announced[index] = (byte) level;
+      pulses = level;
+    }
+    return new Prompt(
+        guidance,
+        routeId + "-" + index,
+        cue.direction,
+        cue.instruction,
+        left,
+        guide.route.length - guide.progress,
+        turn && level == 2,
+        pulses,
+        false);
+  }
+
+  static Prompt plain(String text) {
+    return new Prompt(text, null, null, null, 0, 0, false, 0, false);
+  }
+
+  static Prompt demo(boolean left) {
+    String label = left ? "Rẽ trái" : "Rẽ phải";
+    int meters = left ? 150 : 40;
+    return new Prompt(
+        "Thử · " + meters + " m · " + label,
+        UUID.randomUUID().toString().substring(0, 12),
+        left ? "left" : "right",
+        label,
+        meters,
+        1200,
+        !left,
+        left ? 1 : 2,
+        true);
+  }
+
+  static final class Prompt {
+    final String text, id, direction, label;
+    final int pulses;
+    final double meters, remaining;
+    final boolean near, demo;
+
+    private Prompt(
+        String text,
+        String id,
+        String direction,
+        String label,
+        double meters,
+        double remaining,
+        boolean near,
+        int pulses,
+        boolean demo) {
+      this.text = text;
+      this.id = id;
+      this.direction = direction;
+      this.label = label;
+      this.meters = meters;
+      this.remaining = remaining;
+      this.near = near;
+      this.pulses = pulses;
+      this.demo = demo;
+    }
+
+    // Keep the original text field for older RPKs. Road names can be long or contain quotes.
+    String encode(long sequence, String receipt) {
+      try {
+        JSONObject m =
+            new JSONObject()
+                .put("v", 1)
+                .put("seq", sequence)
+                .put("turn", text.substring(0, Math.min(text.length(), 86)));
+        if (receipt != null) m.put("turnId", receipt);
+        if (id != null) {
+          m.put("cue", id)
+              .put("dir", direction)
+              .put("label", label.substring(0, Math.min(label.length(), 46)))
+              .put("meters", Math.round(meters))
+              .put("remaining", Math.round(remaining))
+              .put("near", near)
+              .put("pulse", pulses);
+          if (demo) m.put("demo", true);
+        }
+        return m.toString();
+      } catch (JSONException impossible) {
+        throw new IllegalStateException(impossible);
+      }
+    }
+  }
+}

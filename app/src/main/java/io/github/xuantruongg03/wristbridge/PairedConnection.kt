@@ -459,6 +459,7 @@ internal class PairedConnection(
         val channel = link.channel
         val session = link.session
         var initial: List<WatchApp>? = link.apps
+        var freshList = false
         var lastUse = now()
         while (true) {
             currentCoroutineContext().ensureActive()
@@ -480,9 +481,10 @@ internal class PairedConnection(
                         val next = request?.afterList(s, id) ?: s.copy(session = SessionStage.READY)
                         next.copy(apps = apps)
                     }
+                    freshList = request != null
                     log("Đã nhận danh sách · ${apps.size} ứng dụng")
                     lastUse = now()
-                    log(if (request == null) SessionStage.READY.title else "Gửi ngay RPK đã xác nhận")
+                    log(if (request == null) SessionStage.READY.title else "Kiểm tra RPK đã xác nhận")
                 }
                 SessionStage.READY -> {
                     if (alerts?.enabled(id) != true && now() - lastUse >= 600000) {
@@ -511,6 +513,27 @@ internal class PairedConnection(
                     val file = checkNotNull(current.rpk)
                     if (confirmed == null) confirmed = InstallRequest(file, id)
                     check(confirmed?.matches(current) == true)
+                    if (BundledKit.matches(file)) {
+                        // A user confirming in a long-lived open session also gets a fresh list.
+                        val apps = if (freshList) current.apps else withTimeout(33000) {
+                            channel.blocking { session.listApps() }
+                        }
+                        currentCoroutineContext().ensureActive()
+                        check(confirmed?.matches(state.value) == true && state.value.session == SessionStage.PREPARE)
+                        state.update { it.copy(apps = apps) }
+                        when (BundledKit.decide(apps)) {
+                            BundledKit.Action.UNKNOWN -> throw WatchFailure("Không xác định được phiên bản WristKit. Đã giữ nguyên ứng dụng.")
+                            BundledKit.Action.NEWER, BundledKit.Action.CURRENT -> {
+                                log("WristKit đã đủ mới. Không gửi lại và không hạ phiên bản.")
+                                confirmed = null
+                                state.update { it.copy(installed = true, session = null, transfer = null) }
+                                return
+                            }
+                            BundledKit.Action.INSTALL -> log("Cài mới WristKit")
+                            BundledKit.Action.UPDATE -> log("Cập nhật tại chỗ, không gỡ WristKit")
+                        }
+                        previousVersions = apps.filter { it.packageName == file.packageName }.map { it.versionCode }
+                    }
                     if (previousVersions == null) {
                         previousVersions = if (file.isFace) emptyList() else current.apps.filter { it.packageName == file.packageName }
                             .map { it.versionCode }.sorted()
@@ -524,6 +547,12 @@ internal class PairedConnection(
                     confirmed = null
                     previousVersions = null
                     recoveries = 0
+                    if (BundledKit.matches(file)) {
+                        // The watch returned a successful install result. Release RFCOMM for Mi Fitness.
+                        state.update { it.copy(installed = true, session = null, apps = emptyList()) }
+                        log("Đồng hồ đã xác nhận WristKit. Đóng kênh để kết nối lại Mi Fitness.")
+                        return
+                    }
                     if (file.isFace) {
                         state.update { it.copy(installed = true, session = null) }
                         log("S5 đã xác nhận cài mặt Mochi")

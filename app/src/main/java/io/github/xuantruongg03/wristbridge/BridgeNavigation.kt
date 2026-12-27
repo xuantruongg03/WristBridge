@@ -136,7 +136,7 @@ internal fun ToolsScreen(running: Boolean, open: (Detail) -> Unit) {
         Text("Tiện ích", fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 16.dp))
         MenuRow("Thông báo trên S5", "Gửi qua Bluetooth trực tiếp", Icons.Default.Notifications) { open(Detail.ALERTS) }
         MenuRow("Bộ sưu tập", "Mã 2FA, thẻ QR và đồng hồ thú cưng", Icons.Default.Lock) { open(Detail.PERSONAL) }
-        MenuRow("WristKit", if (running) "Đang mở kênh XMS" else "Tải RPK và kết nối qua XMS", Icons.Default.Share) { open(Detail.KIT) }
+        MenuRow("WristKit", if (running) "Đang mở kênh XMS" else "Cài bản đi kèm và kết nối XMS", Icons.Default.Share) { open(Detail.KIT) }
         MenuRow("Thiết bị và kết nối", "Đổi đồng hồ, Mi Fitness và AuthKey", Icons.Default.Settings) { open(Detail.DEVICES) }
         MenuRow("Nhật ký", "Xem và sao chép báo cáo kết nối", Icons.AutoMirrored.Filled.List) { open(Detail.LOG) }
         Text("WristBridge ${BuildConfig.VERSION_NAME}  ·  Build ${BuildConfig.VERSION_CODE}",

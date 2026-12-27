@@ -1,0 +1,209 @@
+package io.github.xuantruongg03.wristbridge.nova;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** Points are always lat,lon internally. GeoJSON and the OSRM request use lon,lat. */
+final class Route {
+  static final class Point {
+    final double lat, lon;
+
+    Point(double lat, double lon) {
+      if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) throw new IllegalArgumentException("GPS");
+      this.lat = lat;
+      this.lon = lon;
+    }
+
+    static Point read(JSONArray a) throws JSONException {
+      return new Point(a.getDouble(1), a.getDouble(0));
+    }
+
+    String display() {
+      return String.format(Locale.ROOT, "%.6f, %.6f", lat, lon);
+    }
+
+    String query() {
+      return String.format(Locale.ROOT, "%.6f,%.6f", lon, lat);
+    }
+
+    double distance(Point p) {
+      return Math.hypot(lat - p.lat, (lon - p.lon) * Math.cos(Math.toRadians((lat + p.lat) / 2)))
+          * 111195;
+    }
+  }
+
+  static final class Cue {
+    final double offset;
+    final String instruction, direction;
+
+    Cue(double offset, String instruction, String direction) {
+      this.direction = direction;
+      this.offset = offset;
+      this.instruction = instruction;
+    }
+  }
+
+  final List<Point> points = new ArrayList<>();
+  final List<Cue> cues = new ArrayList<>();
+  private final List<Double> along = new ArrayList<>();
+  double length;
+  int minutes;
+
+  static Route parse(String body) throws JSONException {
+    return parse(body, false);
+  }
+
+  static Route parse(String body, boolean motorcycle) throws JSONException {
+    JSONObject root = new JSONObject(body);
+    if (!"Ok".equals(root.optString("code"))) throw new JSONException("No route");
+    JSONObject path = root.getJSONArray("routes").getJSONObject(0);
+    if (motorcycle && !"motorcycle".equals(path.optString("weight_name")))
+      throw new JSONException("Wrong routing profile");
+    Route r = new Route();
+    r.minutes = Math.max(1, (int) Math.round(path.getDouble("duration") / 60));
+    JSONArray steps = path.getJSONArray("legs").getJSONObject(0).getJSONArray("steps");
+    for (int i = 0; i < steps.length(); i++) {
+      JSONObject step = steps.getJSONObject(i);
+      if (motorcycle) checkRoadClasses(step.optJSONArray("intersections"));
+      JSONObject maneuver = step.getJSONObject("maneuver");
+      if (!"depart".equals(maneuver.optString("type"))
+          && !"arrive".equals(maneuver.optString("type"))) {
+        r.cues.add(
+            new Cue(r.length, instruction(maneuver, step.optString("name")), direction(maneuver)));
+      }
+      JSONArray coords = step.getJSONObject("geometry").getJSONArray("coordinates");
+      for (int j = 0; j < coords.length(); j++) {
+        Point p = Point.read(coords.getJSONArray(j));
+        if (!r.points.isEmpty()) {
+          double d = p.distance(r.points.get(r.points.size() - 1));
+          if (d < 0.05) continue;
+          r.length += d;
+        }
+        if (r.points.size() >= 30000) throw new JSONException("Route too long");
+        r.points.add(p);
+        r.along.add(r.length);
+      }
+    }
+    if (r.points.size() < 2) throw new JSONException("Empty route");
+    r.cues.add(new Cue(r.length, "Đến đích", "finish"));
+    return r;
+  }
+
+  static final class Motorway extends JSONException {
+    Motorway() {
+      super("Motorway on motorcycle route");
+    }
+  }
+
+  // The public server disallows hard exclusions. Reject any motorway it explicitly flags.
+  private static void checkRoadClasses(JSONArray nodes) throws JSONException {
+    if (nodes == null) return;
+    for (int i = 0; i < nodes.length(); i++) {
+      JSONArray classes = nodes.getJSONObject(i).optJSONArray("classes");
+      if (classes == null) continue;
+      for (int j = 0; j < classes.length(); j++) {
+        if ("motorway".equals(classes.optString(j))) throw new Motorway();
+      }
+    }
+  }
+
+  // The icon comes from the maneuver, independently of translated text and road names.
+  private static String direction(JSONObject m) {
+    String type = m.optString("type");
+    if (type.equals("roundabout") || type.equals("rotary")) return "roundabout";
+    return switch (m.optString("modifier")) {
+      case "left", "sharp left" -> "left";
+      case "right", "sharp right" -> "right";
+      case "slight left" -> "slight-left";
+      case "slight right" -> "slight-right";
+      case "uturn" -> "uturn";
+      default -> "straight";
+    };
+  }
+
+  private static String instruction(JSONObject m, String road) {
+    String dir =
+        switch (m.optString("modifier")) {
+          case "left" -> "Rẽ trái";
+          case "right" -> "Rẽ phải";
+          case "slight left" -> "Chếch trái";
+          case "slight right" -> "Chếch phải";
+          case "sharp left" -> "Rẽ gấp trái";
+          case "sharp right" -> "Rẽ gấp phải";
+          case "uturn" -> "Quay đầu";
+          default -> "Đi thẳng";
+        };
+    String type = m.optString("type");
+    if (type.equals("roundabout") || type.equals("rotary")) {
+      dir = m.has("exit") ? "Vòng xuyến, lối ra " + m.optInt("exit") : "Vào vòng xuyến";
+    } else if (type.startsWith("exit ")) dir = "Ra khỏi vòng xuyến";
+    else if (type.equals("merge")) dir = "Nhập làn";
+    return road.isEmpty() ? dir : dir + " · " + road;
+  }
+
+  static String distance(double m) {
+    return m < 1000 ? Math.round(m) + " m" : String.format(Locale.ROOT, "%.1f km", m / 1000);
+  }
+
+  String summary() {
+    return distance(length) + "  ·  " + minutes + " phút";
+  }
+
+  String gpx() {
+    StringBuilder s =
+        new StringBuilder(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                + "<gpx xmlns=\"http://www.topografix.com/GPX/1/1\" version=\"1.1\""
+                + " creator=\"WristNova\"><trk><name>WristNova</name><trkseg>\n");
+    for (Point p : points)
+      s.append(String.format(Locale.ROOT, "<trkpt lat=\"%.7f\" lon=\"%.7f\"/>%n", p.lat, p.lon));
+    return s.append("</trkseg></trk></gpx>").toString();
+  }
+
+  static final class Guide {
+    final Route route;
+    double progress = -1, deviation;
+    int next;
+    boolean off, arrived;
+
+    Guide(Route route) {
+      this.route = route;
+    }
+
+    String update(Point fix) {
+      double best = Double.POSITIVE_INFINITY, at = 0;
+      deviation = Double.POSITIVE_INFINITY;
+      arrived = false;
+      double scale = Math.cos(Math.toRadians(fix.lat));
+      // Match the closest segment, not the nearest turn. Prefer local continuity at crossings.
+      for (int i = 1; i < route.points.size(); i++) {
+        Point a = route.points.get(i - 1), b = route.points.get(i);
+        double x = (b.lon - a.lon) * scale, y = b.lat - a.lat;
+        double u = (fix.lon - a.lon) * scale, v = fix.lat - a.lat;
+        double f = Math.max(0, Math.min(1, (u * x + v * y) / Math.max(1e-24, x * x + y * y)));
+        double pos = route.along.get(i - 1) * (1 - f) + route.along.get(i) * f;
+        double err = Math.hypot(u - f * x, v - f * y) * 111195;
+        deviation = Math.min(deviation, err);
+        double penalty = progress < 0 ? 0 : Math.min(25, Math.abs(pos - progress) * 0.025);
+        if (err + penalty < best) {
+          best = err + penalty;
+          at = pos;
+        }
+      }
+      off = deviation > 40;
+      if (off) return "Lệch tuyến · Kiểm tra bản đồ";
+      progress = at;
+      next = 0;
+      while (next < route.cues.size() - 1 && route.cues.get(next).offset <= at + 3) next++;
+      Cue cue = route.cues.get(next);
+      arrived =
+          route.length - at <= 18 && fix.distance(route.points.get(route.points.size() - 1)) <= 25;
+      if (arrived) return "Đã đến đích";
+      return distance(Math.max(0, cue.offset - at)) + " · " + cue.instruction;
+    }
+  }
+}
