@@ -23,6 +23,15 @@ Gradle tạo APK chưa ký ở `app/build/outputs/apk/poc/app-poc-unsigned.apk`.
 
 Các bài kiểm thử JVM dùng khóa giả lập và phản hồi mô phỏng, bao gồm chọn tệp trước khi kết nối, mất kênh khi chờ, hủy kết nối lại, chống gửi lặp, sai khóa, kết nối đóng sớm, gói lỗi, tiếp tục truyền, gửi lại, số thứ tự quay vòng, kết quả đến trước ACK cuối, lỗi ghi ACK trả lời, mất kết nối khi chờ cài và đối chiếu danh sách cập nhật chậm.
 
+## Phát hành APK và hai gói đồng hồ
+
+Mỗi lần chạy **Android APK** thành công với chữ ký hợp lệ trên `main` (push hoặc **Run workflow**), job `publish` kiểm tra SHA-256 của APK, đối chiếu RPK nhúng với `BundledKit.kt`, kiểm tra phiên bản và mẫu thiết bị trong ZAB. Job tạo tag `v<versionName>-build<versionCode>` tại commit đã build. Chỉ job phát hành có quyền ghi nội dung repo. Pull request không được ký hoặc phát hành.
+
+- Giữ tên tệp phát hành cố định `WristBridge.apk`, `WristKit.rpk`, `WristBridge-Cheetah-Round.zab` và `SHA256SUMS.txt`. README dùng `releases/latest/download/<tên tệp>` nên tự chuyển đến bản mới mà không cần commit cập nhật link. Link trực tiếp hoạt động khi repo và bản phát hành còn công khai. Tránh sao chép URL tạm sau khi trình duyệt chuyển hướng.
+- Khi nâng WristKit, thay RPK đã ký trong `app/src/main/assets/watch/` và cập nhật phiên bản, mã, SHA-256 trong `BundledKit.kt`. Bản tải riêng được lấy từ cùng tệp đã đối chiếu với APK.
+- Khi nâng Cheetah, tăng phiên bản trong `cheetah/app.json` và `package.json`, chạy kiểm thử và build Zeus trong thư mục sạch, không kèm thư mục `downloads`. Đưa ZAB mới vào `cheetah/downloads/WristBridge-Cheetah-Round-<version>.zab`. Nếu chỉ nâng Android, bản phát hành tiếp tục dùng hai gói đồng hồ đã ghim.
+- Khi cần phát hành lại, chạy **Run workflow** mới trên `main`. Chạy lại cùng lượt giữ nguyên tệp đã công khai. Chọn đúng tag để lấy cả ba tệp và bảng SHA-256 của cùng bản.
+
 ## Tham khảo giao thức
 
 - [OronBox trên Android](https://github.com/OronCanopy/OronBox/blob/ca4b604c8a7b211dc53c821e541fb77c550d6842/android/app/src/main/kotlin/org/zxor/oronbox/MainActivity.kt#L1646-L1713) hỗ trợ mở theo số kênh và UUID, cùng với [cập nhật SDP](https://github.com/OronCanopy/OronBox/blob/ca4b604c8a7b211dc53c821e541fb77c550d6842/android/app/src/main/kotlin/org/zxor/oronbox/MainActivity.kt#L2098-L2165). [Cấu hình mặc định của thiết bị](https://github.com/OronCanopy/OronBox/blob/ca4b604c8a7b211dc53c821e541fb77c550d6842/lib/src/device/core/device_profile.dart#L11-L30) có số kênh 5 và 1. Chưa có xác nhận rằng cả hai đều dùng được trên mọi S5 Global.

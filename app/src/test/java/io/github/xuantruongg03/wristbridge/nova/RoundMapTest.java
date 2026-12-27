@@ -8,7 +8,7 @@ import org.junit.Test;
 
 public class RoundMapTest {
   @Test
-  public void forwardShiftPreservesZoomAndCourseAtAllAngles() {
+  public void arrowClearsBottomPanelAtAllAngles() {
     Route.Point here = new Route.Point(21, 105);
     for (int heading = 0; heading < 360; heading++) {
       WatchPlan.Frame f = new WatchPlan.Frame(here, 100, 10, heading);
@@ -16,7 +16,7 @@ public class RoundMapTest {
       assertEquals(f.zoom, v.zoom, 0);
       assertEquals(f.heading, v.heading, 0);
       assertEquals(240, v.watchX(here));
-      assertEquals(267, v.watchY(here));
+      assertEquals(225, v.watchY(here));
     }
   }
 

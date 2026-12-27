@@ -1,6 +1,6 @@
 # Amazfit Cheetah Round · WristBridge cho Zepp OS
 
-[Quay lại trang tải APK Android](../README.md) · [Cài Zepp trên Google Play](https://play.google.com/store/apps/details?id=com.huami.watch.hmwatchmanager) · [Tải ZAB 0.21.0 dành cho phát triển](https://raw.githubusercontent.com/xuantruongg03/WristBridge/main/cheetah/downloads/WristBridge-Cheetah-Round-0.21.0.zab)
+[Quay lại trang tải APK Android](../README.md) · [Cài Zepp trên Google Play](https://play.google.com/store/apps/details?id=com.huami.watch.hmwatchmanager) · [Tải ZAB mới nhất dành cho phát triển](https://github.com/xuantruongg03/WristBridge/releases/latest/download/WristBridge-Cheetah-Round.zab)
 
 **Muốn đồng hồ báo rẽ ngay?** Làm theo cách 1. Để xem đường đi bằng tính năng dẫn tuyến có sẵn trên đồng hồ, thử cách 2. Chỉ cần công cụ phát triển nếu muốn chạy ứng dụng thử ở cách 3.
 
@@ -60,7 +60,7 @@ Gói ZAB ở đầu trang là sản phẩm build của dự án dùng để phá
 
 1. Khi đã có tuyến trong WristBridge Android, vào **Bản đồ → Đồng hồ → Amazfit Cheetah Round → Sao chép WB2 và mở Zepp**. Nếu Zepp chưa mở, mở thủ công.
 2. Trong Zepp, vào cài đặt ứng dụng WristBridge của đồng hồ, dán mã vào ô **Mã tuyến WB2 hoặc WB1**. Mở lại WristBridge trên đồng hồ khi điện thoại còn kết nối. Cấp quyền GPS và ra nơi thoáng.
-3. Nét xanh là tuyến, chấm xanh dương là GPS, chấm cam là đích. Khi có đủ dữ liệu di chuyển, phía trên là hướng đi. Chạm thanh trên để cố định Bắc hoặc đổi về hướng đi. Dùng **+ / −** để chỉnh 0,5× đến 2×. Chạm hệ số để về tự động. Khi mất GPS hoặc lệch quá xa, màn hình trở về toàn tuyến, Bắc ở trên.
+3. Nét xanh là tuyến, chấm xanh dương là GPS, chấm cam là đích. Khi có đủ dữ liệu di chuyển, mũi tên trắng chỉ lên theo hướng đi. Với mã WB2, bảng tối hiển thị tên thao tác và khoảng cách trên hai dòng lớn khi tới gần chỗ rẽ hoặc cảnh báo. Chạm thanh trên để cố định Bắc hoặc đổi về hướng đi. Dùng **+ / −** để chỉnh 0,5× đến 2×. Chạm hệ số để về tự động. Khi mất GPS hoặc lệch quá xa, màn hình trở về toàn tuyến, Bắc ở trên.
 4. Khi muốn dọn dữ liệu, chọn **Xóa tuyến** trong cài đặt WristBridge trên Zepp rồi mở lại ứng dụng đồng hồ. Xóa mã trong khay nhớ tạm điện thoại nếu cần.
 
 WB2 có tối đa 2.047 ký tự, gồm tuyến giản lược tối đa 112 điểm và vị trí tương đối của các chỗ rẽ, cảnh báo. Tuyến dài có thể thiếu cảnh báo cuối hoặc sai lệch ở giao cắt. WB1 dùng cho bản cũ và chỉ có nét tuyến. Giá trị có dấu ~ là tốc độ ước tính. Hãy tuân thủ biển báo thực tế.

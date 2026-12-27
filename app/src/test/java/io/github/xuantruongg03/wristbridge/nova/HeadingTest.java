@@ -67,7 +67,7 @@ public class HeadingTest {
   }
 
   @Test
-  public void turningInPlaceHonorsPeriodAndProjectsOnAcknowledgedImage() {
+  public void turningInPlaceUsesFastRefreshAndProjectsOnAcknowledgedImage() {
     WatchPlan p = new WatchPlan(3);
     p.fix(ORIGIN, 0, 8, 0, 359);
     p.delivered(p.take(0, false));
@@ -79,8 +79,8 @@ public class HeadingTest {
     assertTrue(p.visibleFrame().watchX(EAST) > 240);
     p.delivered(next);
     assertEquals(240, p.visibleFrame().watchX(EAST));
-    p.fix(ORIGIN, 6000, 8, 6000, 180);
-    assertNull(p.take(6000, false));
-    assertEquals(180, p.take(7000, false).heading, 0);
+    p.fix(ORIGIN, 5900, 8, 5900, 180);
+    assertNull(p.take(5999, false));
+    assertEquals(180, p.take(6000, false).heading, 0);
   }
 }

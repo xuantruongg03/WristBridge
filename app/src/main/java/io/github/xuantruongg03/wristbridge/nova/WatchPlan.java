@@ -49,7 +49,9 @@ final class WatchPlan {
     // The phone renders a shifted viewport. Reuse it for GPS and hazard projections,
     // including while a new snapshot is in flight. Preloaded north-up sheets stay centered.
     Frame lookAhead() {
-      double offset = 27 / world;
+      // On the 480 px dial the black instruction panel starts at y=258.
+      // Center the 48 px arrow at y=220 so it clears the panel at any bearing.
+      double offset = -15 / world;
       double lat = Math.toDegrees(Math.atan(Math.sinh(2 * Math.PI * (centerY + cos * offset))));
       double lon = Math.IEEEremainder(center.lon + sin * offset * 360, 360);
       return new Frame(new Route.Point(lat, lon), time, heading, zoom, approach, level);
@@ -136,7 +138,7 @@ final class WatchPlan {
   }
 
   private Frame latest, shown;
-  private long earliest;
+  private long earliest, turnEarliest;
   private boolean retryBackground;
   private final int period;
   private int level;
@@ -183,14 +185,20 @@ final class WatchPlan {
   }
 
   Frame take(long now, boolean busy) {
-    if (busy || current(now) == null || now < earliest) return null;
+    if (busy || current(now) == null) return null;
+    // A substantial change of course gets a fresh, already rotated JPEG.
+    // Skip the normal cadence only after two seconds and never bypass a failed send.
+    double change =
+        shown == null ? 0 : Math.abs(Math.IEEEremainder(latest.heading - shown.heading, 360));
+    if (now < earliest && (now < turnEarliest || change < 30)) return null;
     if (shown != null
         && shown.level == level
         && shown.approach == latest.approach
         && shown.center.distance(latest.center) < 12
-        && Math.abs(Math.IEEEremainder(latest.heading - shown.heading, 360)) < 15
+        && change < 15
         && !(retryBackground && now - shown.time >= 20000)) return null;
     earliest = now + period;
+    turnEarliest = now + 2000;
     return latest;
   }
 
@@ -204,13 +212,13 @@ final class WatchPlan {
   }
 
   void failed(long now) {
-    earliest = now + Math.max(period, 5000);
+    earliest = turnEarliest = now + Math.max(period, 5000);
   }
 
   void reset() {
     retryBackground = false;
     level = 0;
     latest = shown = null;
-    earliest = 0;
+    earliest = turnEarliest = 0;
   }
 }

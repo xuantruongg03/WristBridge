@@ -29,7 +29,7 @@ Tab **Đồng hồ → Chọn tệp** vẫn nhận tệp .rpk hoặc .face từ 
 
 ## Bộ sưu tập trên điện thoại và S5
 
-1. Cài [WristKit 0.21.1 đi kèm APK](xiaomi.md). Ngắt RFCOMM rồi kết nối lại S5 trong Mi Fitness. Vào **Tiện ích → WristKit** và chọn đúng S5 để mở XMS.
+1. Cài [WristKit đi kèm APK](xiaomi.md). Ngắt RFCOMM rồi kết nối lại S5 trong Mi Fitness. Vào **Tiện ích → WristKit** và chọn đúng S5 để mở XMS.
 2. Vào tab **Cá nhân** hoặc **Tiện ích → Bộ sưu tập**, tạo PIN ngẫu nhiên 10 số. Kho tự khóa khi ra nền hoặc sau 3 phút. Dùng cùng PIN cho mục 2FA trên đồng hồ.
 3. **2FA** hỗ trợ tối đa 8 tài khoản TOTP. Quét QR đăng ký bằng máy ảnh hoặc chọn ảnh từ điện thoại. Hỗ trợ SHA-1/256/512, 6 hoặc 8 số, chu kỳ 15–120 giây. HOTP và QR chuyển nhiều tài khoản chưa được hỗ trợ. Kiểm tra mã trên cả hai máy với tài khoản thử trước. Giữ mã khôi phục của dịch vụ.
 4. **QR** lưu 8 thẻ, mỗi thẻ tối đa 192 byte UTF-8. Nhập chữ, URL hoặc đọc QR trong ảnh. Ảnh thường cần có liên kết riêng. Ứng dụng không tải ảnh lên mạng. QR và giao diện được lưu không khóa trên đồng hồ, chỉ dùng với nội dung công khai.

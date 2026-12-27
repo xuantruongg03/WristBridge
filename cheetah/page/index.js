@@ -39,7 +39,9 @@ Page(BasePage({
     this.auto=button(28,270,66,46,'Auto',19,()=>zoom(0))
     this.controls(false)
     this.center = label(182,400,90,25,white,'Đang nhận tuyến…')
-    this.bottom = label(364,268,44,25,white,'')
+    this.bottom = label(317,300,44,32,0xffdb49,'')
+    this.distance = label(360,238,57,43,white,'')
+    this.summary = label(367,256,41,24,white,'')
     this.request({ method:'route' }).then(data => {
       if (!this.live) return
       const track = readTrack(data.track)
@@ -75,13 +77,17 @@ Page(BasePage({
     const off = fix && map.deviation>50
     const cue = upcoming(this.events, map)
     if (!fix) {
+      this.anchor=null
       this.sample = null
       this.speed = null
       this.bearing=null
     } else {
       const now = {p:fix,time:Date.now()}
+      // Update heading independently from the four-second speed estimate.
+      const heading=course(this.anchor,now,this.bearing)
+      if (!this.anchor || heading!==this.bearing || now.time-this.anchor.time>12000) this.anchor=now
+      this.bearing=heading
       if (!this.sample || now.time-this.sample.time >= 4000) {
-        this.bearing=course(this.sample,now,this.bearing)
         this.speed = speed(this.sample,now)
         this.sample = now
       }
@@ -108,13 +114,18 @@ Page(BasePage({
     }
     if (window) {
       if (window.finish) dot(window.finish,0xff6840)
-      dot([227,227],0x1960fb)
+      if (this.bearing==null) dot([227,203],0x1960fb)
       if (this.bearing!=null) {
         const a=(this.bearing-top)*Math.PI/180
         const offset=(side,forward)=>[Math.round(227+side*Math.cos(a)+forward*Math.sin(a)),
-          Math.round(227+side*Math.sin(a)-forward*Math.cos(a))]
-        line(offset(-10,11),offset(0,22),white)
-        line(offset(10,11),offset(0,22),white)
+          Math.round(203+side*Math.sin(a)-forward*Math.cos(a))]
+        const tip=offset(0,23)
+        const back=offset(0,-6)
+        for(const side of [-16,16]){
+          line(offset(side,-14),tip,white)
+          line(offset(side,-14),back,white)
+        }
+        line(back,offset(0,11),0x1960fb)
       }
     } else {
       dot(path[0],0x0d8b74)
@@ -123,7 +134,13 @@ Page(BasePage({
     }
     const status = this.speed == null ? 'GPS' : '~'+this.speed+' km/h'
     this.top.setProperty(prop.TEXT, !fix ? '↑ Bắc · Chờ GPS' : off ? 'Lệch tuyến · Bắc ↑' : (this.north?'Bắc ↑':this.bearing==null?'Chờ hướng':'Hướng đi')+' · '+status)
-    this.bottom.setProperty(prop.TEXT, cue ? cue.label+' '+cue.meters+' m' : off ? 'Cách '+fmt(map.deviation) : (fix?'Còn ':'Tuyến ')+fmt(map.remaining))
+    if(close){
+      c.drawRect({x:62,y:319,w:330,h:104,color:0x03090e})
+      c.drawRect({x:198,y:317,w:58,h:3,color:mint})
+    }
+    this.bottom.setProperty(prop.TEXT, !close ? '' : cue ? cue.label : 'Còn lại')
+    this.distance.setProperty(prop.TEXT, !close ? '' : cue ? cue.meters+' m' : fmt(map.remaining))
+    this.summary.setProperty(prop.TEXT, close ? '' : (off?'Cách ':'Tuyến ')+fmt(off?map.deviation:map.remaining))
   },
   onDestroy() {
     this.live=false

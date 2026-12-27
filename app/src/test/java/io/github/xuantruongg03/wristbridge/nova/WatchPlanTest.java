@@ -140,7 +140,7 @@ public class WatchPlanTest {
     assertEquals(2, zoom.lookAhead().level);
     assertEquals(initial.world * 2, zoom.world, 0.001);
     assertEquals(initial.time, zoom.time);
-    assertEquals(267, zoom.lookAhead().watchY(START));
+    assertEquals(225, zoom.lookAhead().watchY(START));
     p.delivered(zoom);
     assertTrue(p.fix(START, 10, 15, 10, 90, 35));
     assertEquals(WatchPlan.zoom(15, 35) + 1, p.current(10).zoom, 0.001);
@@ -154,5 +154,24 @@ public class WatchPlanTest {
     p.reset();
     p.fix(START, 20000, 15, 20000);
     assertEquals(0, p.take(20000, false).level);
+  }
+
+  @Test
+  public void turnRefreshRespectsBusyLinkAndFailureBackoff() {
+    WatchPlan p = plan(10);
+    p.fix(START, 1000, 5, 1000, 359);
+    assertNull(p.take(2000, false));
+    p.fix(START, 2000, 5, 2000, 90);
+    assertNull(p.take(2000, true));
+    WatchPlan.Frame east = p.take(2000, false);
+    assertEquals(90, east.heading, 0);
+    assertTrue(east.lookAhead().watchY(east(20)) < east.lookAhead().watchY(START));
+    p.delivered(east);
+    p.fix(START, 3200, 5, 3200, 180);
+    assertNull(p.take(3200, false));
+    assertNotNull(p.take(4000, false));
+    p.failed(4100);
+    assertNull(p.take(6200, false));
+    assertNotNull(p.take(14100, false));
   }
 }

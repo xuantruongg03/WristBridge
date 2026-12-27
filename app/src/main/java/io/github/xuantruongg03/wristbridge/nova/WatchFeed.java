@@ -127,14 +127,14 @@ final class WatchFeed {
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "WristNova:WatchMap");
     awake.setReferenceCounted(false);
 
-    var prefs = context.getSharedPreferences("planner", 0);
-    link.north = prefs.getBoolean("watchNorth", false);
+    // A previous north-up preview must never change the next navigation session.
+    // WristKit 0.22 handles previews locally. Keep supporting the old control packet.
+    link.north = false;
     link.setNorth =
         value -> {
           WatchPlan.Frame current = plan == null ? null : plan.current(now());
           if (route == null || current == null) return;
           link.north = value == 1;
-          prefs.edit().putBoolean("watchNorth", link.north).apply();
           // Reproject the displayed image on the watch without waiting for a new transfer.
           if (pinned != null && ids != null) {
             for (int i = 0; i < ids.length; i++)
@@ -209,7 +209,7 @@ final class WatchFeed {
       boolean hasHeading) {
     if (plan == null || !link.connected()) return;
     long now = now();
-    if (!plan.fix(fix, measured, speed, now, link.north ? 0 : heading, left)) return;
+    if (!plan.fix(fix, measured, speed, now, heading, left)) return;
     route = path;
     roadAt = showMarkers ? progress : -1;
     travel = hasHeading ? heading : Double.NaN;
@@ -314,6 +314,7 @@ final class WatchFeed {
   }
 
   void pause() {
+    link.north = false;
     revision++;
     shownCredit = null;
     if (route != null && cached == null && !preparing) link.purge();

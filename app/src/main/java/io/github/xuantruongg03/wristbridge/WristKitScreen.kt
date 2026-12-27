@@ -47,10 +47,10 @@ internal fun WristKitScreen(
                     val canPick = state.selected != null && !state.importing && !state.keyBusy && !state.checkingZip &&
                         (!state.busy || state.ready)
                     TextButton(onClick = {
-                        val url = "https://raw.githubusercontent.com/xuantruongg03/WristBridge/34ffa3fba777e933054cf1115fdbf35cd347a36d/app/src/main/assets/watch/WristKit.rpk"
+                        val url = "https://github.com/xuantruongg03/WristBridge/releases/latest/download/WristKit.rpk"
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
                             .onFailure { Toast.makeText(context, "Không mở được liên kết. Chọn Quản lý WristKit đi kèm để dùng bản có sẵn.", Toast.LENGTH_LONG).show() }
-                    }) { Text("Tải riêng WristKit ${BundledKit.VERSION} từ GitHub", color = Mint) }
+                    }) { Text("Tải WristKit mới nhất từ GitHub", color = Mint) }
                     if (canPick) {
                         Button(onClick = { back(); pickFile() }, colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Ink)) {
                             Text("Chọn tệp RPK đã tải")

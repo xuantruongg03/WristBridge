@@ -1,3 +1,5 @@
+# Latest checksums: https://github.com/xuantruongg03/WristBridge/releases/latest/download/SHA256SUMS.txt
+# Archive: Android 0.21.2 build 55 / WristKit 0.21.1 / Cheetah 0.21.0
 f2ee069d9161a604d03b9c8cacc9d7600c2c4bbd5eb7b007365ec018d11e174d  WristBridge-0.21.2-build55.apk
 d768b5c1b9fdff73afdd95dfc04869a9196fc59e747d7035ee4fe4549c395afa  WristKit-0.21.1.rpk
 dd7013a1f1079e65e9b3239f288c925634aa018b56c3fb77ea86562df0a92b2c  WristBridge-Cheetah-Round-0.21.0.zab

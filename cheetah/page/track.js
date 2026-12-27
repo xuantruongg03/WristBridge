@@ -91,13 +91,13 @@ export function speed(previous, current) {
   return kmh > 240 ? null : d < 6 ? 0 : kmh
 }
 
-// Clip to a 128-pixel radius before drawing. No lines cross the status or guidance text.
+// Clip to a 103-pixel radius before drawing. No lines cross the status or guidance text.
 export function focus(points, fix, radius, bearing=0) {
   const cos = Math.cos(fix[0]*Math.PI/180)
   const xy = p => [(p[1]-fix[1])*cos*111195, (fix[0]-p[0])*111195]
   const segments = []
   const a=bearing*Math.PI/180,c=Math.cos(a),s=Math.sin(a)
-  const screen = (x,y) => [Math.round(227+(c*x+s*y)*128/radius),Math.round(227+(-s*x+c*y)*128/radius)]
+  const screen = (x,y) => [Math.round(227+(c*x+s*y)*103/radius),Math.round(203+(-s*x+c*y)*103/radius)]
   let [x,y] = xy(points[0])
   for(let i=1;i<points.length;i++) {
     const [bx,by] = xy(points[i])
@@ -119,10 +119,12 @@ export function focus(points, fix, radius, bearing=0) {
 // Switch to a new course only with enough displacement to reject stationary jitter.
 export function course(previous,current,held) {
   if (!previous || !current || current.time-previous.time>12000) return null
-  const velocity=speed(previous,current)
-  if (!velocity) return held
+  const dt=current.time-previous.time
+  if(dt<750)return held
   const east=(current.p[1]-previous.p[1])*Math.cos(current.p[0]*Math.PI/180)
   const north=current.p[0]-previous.p[0]
+  const meters=Math.hypot(east,north)*111195
+  if (meters<6 || meters*3600/dt>240) return held
   const sample=(Math.atan2(east,north)*180/Math.PI+360)%360
   if (held==null) return sample
   const change=(sample-held+540)%360-180

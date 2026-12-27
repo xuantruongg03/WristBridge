@@ -39,7 +39,7 @@ for(let d=0;d<360;d++) {
   const a=d*Math.PI/180
   const detail=focus([[-Math.sin(a),-Math.cos(a)],[Math.sin(a),Math.cos(a)]],[0,0],160)
   assert.equal(detail.segments.length,1)
-  for(const [x,y] of detail.segments[0])assert.ok(Math.hypot(x-227,y-227)<129)
+  for(const [x,y] of detail.segments[0])assert.ok(Math.hypot(x-227,y-203)<104)
 }
 console.log('WB2 events, speed estimates and 360 close-up bearings passed')
 import { course, radius } from '../page/track.js'
@@ -54,6 +54,14 @@ for(let degrees=0;degrees<360;degrees++) {
   const a=degrees*Math.PI/180
   const p=[Math.cos(a)*.002,Math.sin(a)*.002]
   const detail=focus([[0,0],p],[0,0],160,degrees)
-  assert.deepEqual(detail.segments[0],[[227,227],[227,99]])
+  assert.deepEqual(detail.segments[0],[[227,203],[227,100]])
 }
 console.log('Cheetah heading hold, 360 course-up projections and zoom limits passed')
+assert.equal(course(start,{p:[0,-.0001],time:1000},90),270)
+assert.equal(course(start,{p:[.0001,0],time:1000},270),0)
+assert.equal(course(start,{p:[0,.00001],time:1000},135),135)
+for (const [code,label] of [[6,'Rẽ trái'],[7,'Rẽ phải'],[8,'Quay đầu'],[9,'Vòng xuyến']]) {
+  const event=upcoming([{kind:code,at:.5}],project(path,[0,0]))
+  assert.equal(event.label,label)
+  assert.equal(event.meters,111)
+}
