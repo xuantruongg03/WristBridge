@@ -1,3 +1,4 @@
+import {mercator,viewport} from './satellite.js'
 // Decode only the route copied locally. Never execute settings content or fetch a URL.
 export function decode(value) {
   if (typeof value !== 'string' || value.length > 2047) return []
@@ -49,35 +50,79 @@ export function project(points, fix) {
   return { path: line.map(screen), pin: location && screen(location), remaining: length-progress, length, progress, deviation }
 }
 
-// Optional compact events. WB1 is retained for earlier phone builds.
+// WB3 adds estimated minutes, exit numbers, slight turns and bounded road names.
 export function readTrack(value) {
-  const empty = { points: [], events: [] }
-  if (typeof value !== 'string' || value.length > 2047) return empty
-  if (value.slice(0,4) !== 'WB2.') return {points:decode(value),events:[]}
-  const tokens = value.split('|')
-  const points = decode('WB1'+tokens.shift().slice(3))
-  if (!points.length) return empty
-  const events = []
-  let last = -1
-  for (const token of tokens) {
-    if (!/^[1-9][a-z0-9]{1,3}$/.test(token)) return empty
-    const at = parseInt(token.slice(1),36)
-    if (at < last || at > 10000) return empty
-    events.push({at:at/10000,kind:Number(token[0])})
-    last = at
+  const empty={points:[],events:[],minutes:0}
+  if(typeof value!=='string'||value.length>2047)return empty
+  const detailed=value.slice(0,4)==='WB3.'
+  if(!detailed && value.slice(0,4)!=='WB2.')return {points:decode(value),events:[],minutes:0}
+  const tokens=value.split('|')
+  const meta=tokens.shift().split('!')
+  if(detailed ? (meta.length!==2 || !/^\d{1,4}$/.test(meta[1]) || Number(meta[1])>5999) : meta.length!==1)return empty
+  const points=decode('WB1'+meta[0].slice(3))
+  if(!points.length)return empty
+  const events=[]
+  let last=-1
+  for(const token of tokens){
+    const m=/^([1-9lr])([a-z0-9]{1,3})(?:\.([1-9][0-9]?))?(?::([^|:!\x00-\x1f]{1,50}))?$/.exec(token)
+    if(!m || (!detailed && (m[3]||m[4]||!Number(m[1]))))return empty
+    const at=parseInt(m[2],36)
+    const kind=m[1]==='l'?10:m[1]==='r'?11:Number(m[1])
+    if(at<last || at>10000 || (m[3] && kind!==9) || (m[4] && kind<6))return empty
+    const e={at:at/10000,kind}
+    if(m[3])e.exit=Number(m[3])
+    if(m[4])e.road=m[4]
+    events.push(e)
+    last=at
   }
-  return {points,events}
+  return {points,events,minutes:Number(meta[1])||0}
 }
 
-const labels = ['', 'Camera', 'Đèn đỏ', 'Đường sắt', 'Dừng', 'Gờ', 'Rẽ trái', 'Rẽ phải', 'Quay đầu', 'Vòng xuyến']
-export function upcoming(events, map) {
-  if (!map.pin || map.deviation > 25) return null
-  for (const e of events) {
-    const ahead = e.at*map.length-map.progress
-    if (ahead > 350) return null
-    if (ahead > 3) return {label:labels[e.kind], meters:Math.round(ahead)}
+const labels=['','Camera','Đèn đỏ','Đường sắt','Dừng','Gờ','Rẽ trái','Rẽ phải','Quay đầu','Vòng xuyến','Chếch trái','Chếch phải']
+export const fmt=m=>m<999.5?Math.round(m)+' m':(m/1000).toFixed(1).replace('.',',')+' km'
+
+export function guide(events,map,minutes) {
+  const left=Math.max(0,map.remaining)
+  const eta=minutes && map.length ? Math.ceil(minutes*left/map.length) : 0
+  const time=eta ? (eta<60?eta+' phút':Math.floor(eta/60)+'h'+('0'+eta%60).slice(-2)) : ''
+  const total=fmt(left)+(time?' · '+time:'')
+  const fallback={kind:0,title:'Theo tuyến',meters:left,road:'Còn lại',total:''}
+  if(!map.pin || map.deviation>25)return fallback
+  let turn=null,hazard=null,after=null
+  for(const e of events) {
+    const ahead=e.at*map.length-map.progress
+    if(ahead<=3)continue
+    if(e.kind<6){
+      if(!hazard && ahead<=350)hazard={label:labels[e.kind],meters:Math.round(ahead)}
+    }else if(!turn)turn={...e,meters:Math.round(ahead)}
+    else if(!after && ahead-turn.meters<=400)after=e.kind
+    if(turn && ahead>Math.max(350,turn.meters+400))break
+  }
+  if(left<=8)return {...fallback,kind:12,title:'Đến đích',road:'',meters:0}
+  if(!turn)return {...fallback,hazard,kind:12,title:'Còn lại',road:'',total:time}
+  return {...turn,after,hazard,total,road:turn.road||'',
+    title:turn.exit?'Lối ra '+turn.exit:labels[turn.kind]}
+}
+
+// Keep the older 350 m event API for existing WB2 consumers.
+export function upcoming(events,map) {
+  if(!map.pin || map.deviation>25)return null
+  for(const e of events){
+    const ahead=e.at*map.length-map.progress
+    if(ahead>350)return null
+    if(ahead>3)return {label:labels[e.kind],meters:Math.round(ahead)}
   }
   return null
+}
+
+export function previewPoint(points,meters){
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i]
+    const d=111195*Math.hypot(b[0]-a[0],(b[1]-a[1])*Math.cos(a[0]*Math.PI/180))
+    if(d>0 && meters<d) return [a[0]+(b[0]-a[0])*meters/d,a[1]+(b[1]-a[1])*meters/d]
+    meters-=d
+  }
+  return points[points.length-1]
 }
 
 // Estimated speed over a few fixes. Avoid reflecting a stale or implausible jump.
@@ -91,20 +136,22 @@ export function speed(previous, current) {
   return kmh > 240 ? null : d < 6 ? 0 : kmh
 }
 
-// Clip to a 103-pixel radius before drawing. No lines cross the status or guidance text.
-export function focus(points, fix, radius, bearing=0) {
-  const cos = Math.cos(fix[0]*Math.PI/180)
-  const xy = p => [(p[1]-fix[1])*cos*111195, (fix[0]-p[0])*111195]
-  const segments = []
-  const a=bearing*Math.PI/180,c=Math.cos(a),s=Math.sin(a)
-  const screen = (x,y) => [Math.round(227+(c*x+s*y)*103/radius),Math.round(203+(-s*x+c*y)*103/radius)]
+// Clip in the same projected plane used by the WMS image.
+export function focus(points,fix,radius,bearing=0,clip=103) {
+  const view=viewport(fix,radius,bearing)
+  const xy=p=>{
+    const [x,y]=view.point(...mercator(p))
+    return [x-227,y-203]
+  }
+  const segments=[]
+  const screen=(x,y)=>[Math.round(227+x),Math.round(203+y)]
   let [x,y] = xy(points[0])
   for(let i=1;i<points.length;i++) {
     const [bx,by] = xy(points[i])
     const dx=bx-x,dy=by-y,span=dx*dx+dy*dy
     if (span>0) {
       const t=-(x*dx+y*dy)/span
-      const h2=radius*radius-(x+t*dx)*(x+t*dx)-(y+t*dy)*(y+t*dy)
+      const h2=clip*clip-(x+t*dx)*(x+t*dx)-(y+t*dy)*(y+t*dy)
       if (h2>=0) {
         const delta=Math.sqrt(h2/span)
         const a=Math.max(0,t-delta),b=Math.min(1,t+delta)
@@ -113,7 +160,7 @@ export function focus(points, fix, radius, bearing=0) {
     }
     x=bx; y=by
   }
-  return {segments,finish: Math.hypot(x,y)<=radius ? screen(x,y) : null}
+  return {segments,finish: Math.hypot(x,y)<=clip ? screen(x,y) : null}
 }
 
 // Switch to a new course only with enough displacement to reject stationary jitter.

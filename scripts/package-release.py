@@ -53,6 +53,7 @@ def cheetah():
                 # Zeus compiles and bundles JS in this archive. Only app.json is unmodified.
                 check(json.loads(sources.read("app.json")) == app, "Stale Zepp manifest")
                 for name in ("app.js", "page/index.js", "page/track.js",
+                             "page/hud.js", "page/satellite.js", "shared/earth.js",
                              "app-side/index.js", "setting/index.js"):
                     check(sources.getinfo(name).file_size > 0, "Empty Zepp " + name)
     return zab, version["name"], version["code"]
@@ -84,7 +85,7 @@ def prepare(apk, output):
 
 **Xiaomi** · APK đã chứa RPK. Sau khi cập nhật APK, mở **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài** rồi mở lại Bản đồ trên S5.
 
-**Amazfit** · Dùng Zepp để nhận thông báo hoặc nhập GPX. Bản ZAB dành cho nhà phát triển sử dụng Zeus.
+**Amazfit** · Dùng Zepp để nhận thông báo hoặc nhập GPX. Bản ZAB dành cho nhà phát triển sử dụng Zeus. Để thử nền vệ tinh trong ứng dụng riêng, [dán WB3 và bật Vệ tinh EOX]({repo}/blob/{tag}/cheetah/README.md).
 
 [Hướng dẫn cài đặt và sử dụng]({repo}/blob/{tag}/README.md) · [Kiểm tra SHA-256]({repo}/releases/download/{tag}/SHA256SUMS.txt)
 """)

@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 1. Nhận thông báo từ điện thoại | Zepp, Bluetooth và ứng dụng đang chỉ đường | Điện thoại tính lại và gửi chỉ dẫn mới |
 | 2. Xem tuyến GPX trong chế độ thể thao | Zepp và mẫu đồng hồ hỗ trợ nhập tuyến | Cần gửi lại nếu thay đổi tuyến trên điện thoại |
-| 3. Xem nét tuyến, GPS và cảnh báo WB2 | Bản thử Zepp OS riêng cho Cheetah Round | Ứng dụng trở về toàn tuyến nếu lệch quá 50 m. Gửi lại WB2 để đổi tuyến |
+| 3. Xem nền vệ tinh, GPS và chỉ dẫn WB3 | Bản thử Zepp OS riêng cho Cheetah Round | Ứng dụng trở về toàn tuyến nếu lệch quá 50 m. Gửi lại WB3 để đổi tuyến |
 
 Trên mẫu Amazfit khác, kiểm tra xem Zepp có mục thông báo ứng dụng hoặc nhập tuyến cho thiết bị đó hay không. Phạm vi của gói thử là Cheetah Round 454 × 454, mã thiết bị `8192256` và `8192257`, Zepp OS API 3.0 trở lên. RPK WristKit trong APK chỉ dùng cho Xiaomi.
 
@@ -32,7 +32,7 @@ Tệp GPX chuyển hình dạng tuyến. Nền bản đồ, cách hiển thị, 
 
 ## 3. Bản thử WristBridge cho Zepp OS
 
-<img src="../docs/setup/cheetah.png" width="295" alt="Mô phỏng Cheetah Round với nút thu phóng, hướng đi và rẽ trái sau 71 m" />
+<img src="../docs/setup/cheetah.png" width="295" alt="Mô phỏng Cheetah Round với nền vệ tinh EOX và lối ra 2 sau 130 m" />
 
 *Hình mô phỏng với dữ liệu thử. Chưa xác nhận thao tác trên Cheetah Round thật.*
 
@@ -56,11 +56,27 @@ Gói ZAB ở đầu trang là sản phẩm build của dự án dùng để phá
 4. Trong Zepp, vào **Hồ sơ → Cài đặt → Giới thiệu** và chạm biểu tượng Zepp **7 lần** đến khi có thông báo. Mở **Chế độ nhà phát triển → Scan** trên thiết bị đã ghép đôi, quét mã QR hiển thị trong terminal và xác nhận cài. Xem [chế độ nhà phát triển](https://docs.zepp.com/docs/guides/tools/zepp-app/) và [Zeus CLI](https://docs.zepp.com/docs/guides/tools/cli/).
 5. Mở WristBridge trên đồng hồ. Nếu thấy yêu cầu dán mã tuyến, tiếp tục bên dưới. Đồng hồ dùng GPS riêng khi ứng dụng đang mở.
 
-### Chuyển tuyến WB2 và điều khiển
+### Chuyển tuyến WB3 và bật vệ tinh
 
-1. Khi đã có tuyến trong WristBridge Android, vào **Bản đồ → Đồng hồ → Amazfit Cheetah Round → Sao chép WB2 và mở Zepp**. Nếu Zepp chưa mở, mở thủ công.
-2. Trong Zepp, vào cài đặt ứng dụng WristBridge của đồng hồ, dán mã vào ô **Mã tuyến WB2 hoặc WB1**. Mở lại WristBridge trên đồng hồ khi điện thoại còn kết nối. Cấp quyền GPS và ra nơi thoáng.
-3. Nét xanh là tuyến, chấm xanh dương là GPS, chấm cam là đích. Khi có đủ dữ liệu di chuyển, mũi tên trắng chỉ lên theo hướng đi. Với mã WB2, bảng tối hiển thị tên thao tác và khoảng cách trên hai dòng lớn khi tới gần chỗ rẽ hoặc cảnh báo. Chạm thanh trên để cố định Bắc hoặc đổi về hướng đi. Dùng **+ / −** để chỉnh 0,5× đến 2×. Chạm hệ số để về tự động. Khi mất GPS hoặc lệch quá xa, màn hình trở về toàn tuyến, Bắc ở trên.
-4. Khi muốn dọn dữ liệu, chọn **Xóa tuyến** trong cài đặt WristBridge trên Zepp rồi mở lại ứng dụng đồng hồ. Xóa mã trong khay nhớ tạm điện thoại nếu cần.
+1. Tạo tuyến trong WristBridge 0.23.0 trên Android. Vào **Bản đồ → Đồng hồ → Amazfit Cheetah Round → Sao chép WB3 và mở Zepp**.
+2. Trong Zepp, mở cài đặt ứng dụng WristBridge của Cheetah. Dán mã vào **Mã tuyến WB3, WB2 hoặc WB1**. Bật **Vệ tinh EOX** nếu muốn có nền ảnh. Mặc định chỉ vẽ tuyến.
+3. Để thử khi đứng yên, bật thêm **Mô phỏng**. Mở lại WristBridge trên đồng hồ trong lúc Zepp kết nối. Dòng **MÔ PHỎNG** cho biết ứng dụng đang chạy theo tuyến mẫu đã dán, không đọc GPS.
+4. Trước khi đi thật, tắt **Mô phỏng**, đóng rồi mở lại ứng dụng đồng hồ. Cấp quyền GPS và ra nơi thoáng. Xác nhận không còn dòng mô phỏng. Nền vệ tinh xuất hiện khi có vị trí trên tuyến và ảnh đã truyền xong.
+5. Chạm bản đồ hoặc thanh trên để hiện nút **+ / −**. Chạm hệ số để trở về tự động. Chạm thanh trên khi đang chỉnh để đổi giữa hướng đi và Bắc. Chọn **Chỉ đường** để đóng. Chỉ dẫn mới cũng đóng bảng zoom.
 
-WB2 có tối đa 2.047 ký tự, gồm tuyến giản lược tối đa 112 điểm và vị trí tương đối của các chỗ rẽ, cảnh báo. Tuyến dài có thể thiếu cảnh báo cuối hoặc sai lệch ở giao cắt. WB1 dùng cho bản cũ và chỉ có nét tuyến. Giá trị có dấu ~ là tốc độ ước tính. Hãy tuân thủ biển báo thực tế.
+Mũi tên trắng chỉ hướng di chuyển, mũi tên vàng báo lần rẽ tới. Số lớn là khoảng cách đến chỗ rẽ. Mũi tên nhỏ cạnh chữ “rồi” báo lần rẽ sau đó nếu cách nhau tối đa 400 m. Khi chưa xác định hướng, đồng hồ dùng chấm tròn. Tốc độ và thời gian còn lại là ước tính. Khi mất GPS hoặc cách tuyến hơn 50 m, ứng dụng hiển thị toàn tuyến theo hướng Bắc.
+
+### Nếu chỉ thấy nét tuyến
+
+- Kiểm tra đang mở **WristBridge 0.23.0** trên Cheetah. Nhập GPX trong chế độ thể thao hoặc nhận thông báo sẽ dùng giao diện có sẵn của Zepp.
+- Kiểm tra **Vệ tinh EOX**, Internet, Bluetooth và kết nối Zepp. Sau khi thay đổi cài đặt, mở lại ứng dụng trên đồng hồ. Nếu chưa bắt được GPS, dùng mô phỏng để thử riêng.
+- Khi thấy **Đang tải ảnh**, chờ Zepp chuyển ảnh. Nếu tải thất bại, tuyến và chỉ dẫn vẫn hoạt động theo dữ liệu đã nhận. Bản thử gửi tối đa một ảnh mỗi lần, dùng lại ảnh khi còn phủ vùng nhìn và thử lại sau lỗi. Độ trễ tùy máy và mạng. Ảnh 240 × 240 được phóng lên mặt 454 px nên có thể mờ khi zoom gần.
+- Nếu điện thoại đổi tuyến, sao chép và dán mã mới. Cheetah không tự nhận tuyến tính lại qua WB3.
+
+### Dữ liệu và giới hạn
+
+WB3 chứa tọa độ, thời gian dự kiến và tối đa 112 điểm. Các chỗ rẽ, cảnh báo và tên đường được thêm trong giới hạn 2.047 byte. Tuyến dài có thể thiếu tên hoặc cảnh báo ở cuối, và vị trí có thể sai ở giao cắt. WB2 giữ các chỉ dẫn cơ bản. WB1 chỉ có hình dạng tuyến. Hãy tuân thủ biển báo thực tế.
+
+Khi bật **Vệ tinh EOX**, Zepp gửi vùng bản đồ quanh vị trí GPS hoặc điểm mô phỏng đến máy chủ EOX qua HTTPS. Không cần khóa Google. Giữ Zepp chạy và có mạng để nhận ảnh mới. Tắt nếu không muốn chia sẻ vùng vị trí. Ứng dụng dọn ảnh tạm khi thay ảnh và khi thoát bình thường. Nếu bị đóng đột ngột, ứng dụng thử dọn tệp còn lại vào lần mở sau. Mã tuyến trong Zepp được giữ đến khi chọn **Xóa tuyến**. Thao tác này cũng tắt vệ tinh và mô phỏng. Xóa khay nhớ tạm Android riêng nếu cần.
+
+Ảnh [EOxCloudless](https://cloudless.eox.at/) by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025) · [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) · © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Nền EOX trong bản thử dành cho sử dụng phi thương mại.

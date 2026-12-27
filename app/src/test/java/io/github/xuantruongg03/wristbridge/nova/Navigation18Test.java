@@ -208,4 +208,21 @@ public class Navigation18Test {
       assertEquals(50, roads.limit(r, 45));
     }
   }
+
+  @Test
+  public void richZeppPacketBudgetsUnicodeAndKeepsExitNumber() {
+    Route r = north(.01);
+    r.minutes = 13;
+    r.cues.clear();
+    r.cues.add(new Route.Cue(r.length / 2, "Vòng xuyến, lối ra 3 · Nguyễn Huệ", "roundabout"));
+    r.cues.add(new Route.Cue(r.length * .75, "Chếch trái · A|B:C!D", "slight-left"));
+    String code = ZeppTrack.detailed(r);
+    assertTrue(code, code.startsWith("WB3.") && code.contains("!13|93uw.3:Nguyễn Huệ|l"));
+    assertTrue(code, code.endsWith(":A B C D"));
+    for (int i = 0; i < 300; i++)
+      r.cues.add(new Route.Cue(i, "Rẽ trái · Nguyễn Thị Minh Khai nối dài", "left"));
+    String full = ZeppTrack.detailed(r);
+    assertTrue(full.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 2047);
+    assertTrue(full.contains("|93uw.3"));
+  }
 }

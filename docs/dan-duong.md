@@ -8,14 +8,14 @@ Chạm **Bản đồ** ở giữa thanh điều hướng để mở màn hình r
 
 **Ưu tiên ngắn** được chọn ban đầu. **Ưu tiên nhanh** so sánh thời gian dự kiến trước khi làm tròn số phút. Với Valhalla cho xe máy và OSRM cho các chế độ còn lại, ứng dụng yêu cầu thêm tối đa hai phương án, loại tuyến không phù hợp rồi so sánh. Có thể chuyển tiêu chí trước khi bắt đầu mà không tải lại cùng hành trình. Ứng dụng ghi nhớ lựa chọn khi tính lại tuyến. Nếu máy chủ từ chối yêu cầu nhiều phương án, ứng dụng thử lại với một tuyến. VIETMAP vẫn dùng kết quả mặc định. Dữ liệu đường, hạn chế xe và thời gian ước tính có thể khác Google Maps.
 
-Trên đồng hồ tròn Amazfit, dùng **Đồng hồ → Amazfit Cheetah Round** trong bản đồ để chia sẻ tuyến GPX hoặc thử [ứng dụng Zepp OS riêng](../cheetah/README.md). Phần xem tuyến thử nghiệm hiển thị nét tuyến và GPS trên mặt 454 px, không thay đổi giao diện bản đồ do Zepp quản lý.
+Trên đồng hồ tròn Amazfit, dùng **Đồng hồ → Amazfit Cheetah Round** trong bản đồ để chia sẻ tuyến GPX hoặc thử [ứng dụng Zepp OS riêng](../cheetah/README.md). Trong bản thử Cheetah 0.23.0, dán WB3 rồi bật **Vệ tinh EOX** trong cài đặt WristBridge của Zepp. Có thể bật **Mô phỏng** để xem tuyến khi chưa có GPS. Nền này chỉ áp dụng trong ứng dụng riêng trên Cheetah.
 
 ## Bắt đầu bằng GPS
 
 1. Khi đã chọn tuyến, kiểm tra lại điểm đi. Dùng vị trí thực nếu muốn dẫn đường từ nơi đang đứng. Nếu dùng đồng hồ, kết nối theo hướng dẫn dành cho thiết bị trước khi đi.
 2. Bấm **Bắt đầu** và cho phép định vị chính xác khi ứng dụng hỏi. Bật thông báo để dùng các chỉ dẫn và nút dừng. Đợi giao diện cập nhật vị trí rồi mới khóa điện thoại. Android có thể hạn chế chạy nền nếu bật tiết kiệm pin.
 3. Khi lệch tuyến đủ lâu và tín hiệu GPS đủ tốt, ứng dụng yêu cầu tính lại tuyến theo tiêu chí đã chọn. Kiểm tra biển báo thực tế và chỉ thao tác khi đã dừng ở nơi an toàn.
-4. Khi xong, chọn **Dừng** trong ứng dụng hoặc trên thông báo trên điện thoại. Tệp GPX và mã WB2 đã chia sẻ trước đó không tự đổi khi điện thoại tính lại tuyến.
+4. Khi xong, chọn **Dừng** trong ứng dụng hoặc trên thông báo trên điện thoại. Tệp GPX và mã WB3 đã chia sẻ trước đó không tự đổi khi điện thoại tính lại tuyến.
 
 ## Thử tuyến không cần GPS
 
@@ -35,10 +35,10 @@ Mặc định vẫn dùng EOX. Tùy chọn Google Maps dùng [Map Tiles API](htt
 
 ## Hướng bản đồ và thu phóng trên S5
 
-- Mặc định **Theo hướng đi**. Khi có hướng GPS, mũi tên trắng hướng lên. Ảnh, vị trí và cảnh báo cùng xoay ngay cả giữa hai lần nhận ảnh. Dừng đèn đỏ giữ hướng gần nhất khi GPS còn hợp lệ. Mũi tên vàng ở dải dưới chỉ thao tác sắp tới.
+- Mặc định **Theo hướng đi**. Khi có hướng GPS, mũi tên trắng hướng lên. Điện thoại xoay ảnh trước khi gửi. S5 ghép vị trí và cảnh báo theo đúng ảnh đang hiển thị, giữ khung ảnh cố định như bản 0.20.0. Khi rẽ hoặc chuyển sang hướng Bắc, góc nhìn đổi sau khi nhận ảnh mới. Ảnh tải trước giữ hướng Bắc. Dừng đèn đỏ giữ hướng gần nhất khi GPS còn hợp lệ. Mũi tên vàng ở dải dưới chỉ thao tác sắp tới.
 - Chạm vùng bản đồ rồi chạm **Theo hướng đi** để chuyển sang **Cố định Bắc** hoặc chạm lại để đổi về. Bắc cố định chỉ áp dụng khi xem bảng zoom. Khi đóng hoặc nhận chỉ dẫn mới, bản đồ trở lại **Theo hướng đi**. Khi chưa có hướng GPS đáng tin cậy, vị trí là chấm tròn.
 - Chạm **+** hoặc **−** trên S5 để đổi tỉ lệ so với mức tự động. Chạm hệ số giữa hai nút để trở lại **Tự động**. Chạm vùng trống để đóng. Thay đổi này chỉ áp dụng cho ảnh S5 trong phiên hiện tại. Đợi điện thoại gửi ảnh mới qua Mi Fitness. Đổi mức khi đang dùng ảnh tải trước sẽ chuyển sang truyền trực tiếp.
-- Dùng WristBridge cùng WristKit từ 0.22.0 rồi chạy dẫn đường hoặc mô phỏng. Chế độ chỉ nhận thông báo Google Maps và ảnh tĩnh không có các nút này.
+- Dùng WristBridge cùng WristKit từ 0.23.0 rồi chạy dẫn đường hoặc mô phỏng. Chế độ chỉ nhận thông báo Google Maps và ảnh tĩnh không có các nút này.
 
 ## Chỉ dẫn và rung trên S5
 
@@ -81,7 +81,7 @@ Số mét trắng trên nền đen chuyển vàng khi tới mốc gần. Mỗi �
 - Trên nền EOX hoặc đường phố, chọn **Tải trước bản đồ lên S5** khi đã có tuyến. Chờ xác nhận rồi bắt đầu. Ứng dụng gửi tối đa 6 ảnh hướng Bắc, sau đó cập nhật chấm GPS và chọn ảnh theo tiến độ. Tuyến dài có ít chi tiết hơn. Nếu thiếu ảnh, mất dấu hoặc đổi tuyến, ứng dụng quay lại truyền trực tiếp. Đổi kiểu hoặc chu kỳ để hủy tải trước. Vẫn cần điện thoại, GPS và XMS, cùng mạng khi tìm lại tuyến. Thoát trang trên S5 sẽ kết thúc phiên ảnh.
 - Khi dừng dẫn đường hoặc mô phỏng, điện thoại gửi lệnh dọn ảnh tạm qua XMS. WristKit cũng dọn khi ngắt kết nối hoặc đóng trang và thử lại khi mở trang. Giới hạn 14 tệp tạm cho ảnh trực tiếp và tải trước, tối đa 588 KiB JPEG. Ảnh lưu thủ công và dữ liệu cá nhân được giữ riêng.
 - Tốc độ GPS hiển thị khi có số đo đủ mới và chính xác. Xe máy và ô tô được đối chiếu với tốc độ có số cụ thể theo đoạn đường, hướng và loại xe. Không suy đoán giới hạn ở nơi thiếu dữ liệu. S5 đổi màu và phát rung khi vượt mức, báo điểm gần nhất trong 250 m hoặc 400 m khi đi từ 60 km/h. Android cũng tạo thông báo để Zepp có thể chuyển tiếp. GPS, hướng camera, đường song song hoặc thay đổi biển báo đều có thể gây sai số. Luôn theo biển thực địa.
-- Dữ liệu Việt Nam trong bản này gồm 449.824 đoạn đường có ít nhất một giới hạn, 67 điểm camera tốc độ, 6.278 điểm đường sắt, 767 gờ và 11 biển dừng. Không có điểm được xác định riêng là camera đèn đỏ. Dữ liệu thiếu nhiều nơi và không phải danh sách phạt nguội chính thức. Khi đang dừng xe, nhấn giữ vị trí để đặt đích rồi vào **⋮ → Ghi hoặc xóa cảnh báo tại đích**. Có thể lưu tối đa 300 điểm cá nhân trên máy, kể cả camera đèn đỏ, cho lần tính tuyến sau. Mục xóa chỉ tác động tới điểm cá nhân gần nhất trong phạm vi 30 m. Mã WB2 có thể chứa cảnh báo dọc tuyến.
+- Dữ liệu Việt Nam trong bản này gồm 449.824 đoạn đường có ít nhất một giới hạn, 67 điểm camera tốc độ, 6.278 điểm đường sắt, 767 gờ và 11 biển dừng. Không có điểm được xác định riêng là camera đèn đỏ. Dữ liệu thiếu nhiều nơi và không phải danh sách phạt nguội chính thức. Khi đang dừng xe, nhấn giữ vị trí để đặt đích rồi vào **⋮ → Ghi hoặc xóa cảnh báo tại đích**. Có thể lưu tối đa 300 điểm cá nhân trên máy, kể cả camera đèn đỏ, cho lần tính tuyến sau. Mục xóa chỉ tác động tới điểm cá nhân gần nhất trong phạm vi 30 m. Mã WB2 và WB3 có thể chứa cảnh báo dọc tuyến.
 - Tệp `app/src/main/assets/roads.pack` là cơ sở dữ liệu dẫn xuất © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), phân phối theo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Dữ liệu gốc từ [Geofabrik Việt Nam](https://download.geofabrik.de/asia/vietnam.html), bản `vietnam-261226.osm.pbf`. Chạy `python -m pip install osmium==4.4.0` rồi `python tools/roads.py vietnam-261226.osm.pbf app/src/main/assets/roads.pack` để tái tạo. Đổi bản dữ liệu cần cập nhật thống kê và mẫu kiểm thử tương ứng.
 
 ## Dẫn đường và quyền riêng tư
@@ -89,4 +89,4 @@ Số mét trắng trên nền đen chuyển vàng khi tới mốc gần. Mỗi �
 - Dịch vụ vị trí tiền cảnh yêu cầu GPS khoảng 2 giây một lần. Ảnh tự xoay theo hướng đi. Tốc độ gửi phụ thuộc GPS, mạng, Mi Fitness và S5. Khi dữ liệu cũ quá 12 giây, đồng hồ ẩn chấm hoặc chỉ dẫn tương ứng. Khi thiếu dữ liệu nền, ứng dụng có thể chỉ vẽ tuyến đường. Hãy dừng xe trước khi thao tác.
 - Mũi tên và số lớn cho biết khoảng cách đến thao tác kế tiếp. Dải dưới cho biết quãng đường đến đích. Xe máy và ô tô báo trước 200 m và nhắc lại ở 50 m khi tín hiệu đủ tốt. Xe đạp dùng 100/30 m, đi bộ 50/15 m. Rung tùy cài đặt S5. Tắt phản chiếu thông báo WristBridge trong Mi Fitness nếu thấy rung trùng.
 - MapLibre dùng dữ liệu theo vùng xem từ EOX cho nền vệ tinh mặc định, OpenFreeMap và OpenMapTiles, © OpenStreetMap contributors. Photon nhận từ khóa. Valhalla nhận tọa độ hai đầu cho xe máy, OSRM nhận tọa độ cho ô tô, xe đạp và đi bộ. Khi xác nhận lệch đường, ứng dụng gửi lại vị trí và điểm đến để tính lại tuyến kể cả khi khóa màn hình. Cần Internet và dữ liệu có thể thiếu biển cấm. Luôn tuân theo biển báo.
-- Vào **Đồng hồ** trong bản đồ để lưu GPX hoặc chia sẻ tuyến qua Zepp nếu mẫu Amazfit hỗ trợ. Tệp GPX và mã WB1 hoặc WB2 đều có tọa độ hành trình. Chỉ chia sẻ với ứng dụng bạn tin cậy.
+- Vào **Đồng hồ** trong bản đồ để lưu GPX hoặc chia sẻ tuyến qua Zepp nếu mẫu Amazfit hỗ trợ. Tệp GPX và mã WB1, WB2 hoặc WB3 đều có tọa độ hành trình. Chỉ chia sẻ với ứng dụng bạn tin cậy.

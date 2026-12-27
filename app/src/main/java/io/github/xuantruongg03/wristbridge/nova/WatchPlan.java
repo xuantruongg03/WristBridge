@@ -12,6 +12,7 @@ final class WatchPlan {
     private final double sin, cos, centerY;
     private final int approach;
     final int level;
+    final boolean north;
 
     Frame(Route.Point center, long time, double speed) {
       this(center, time, speed, 0);
@@ -22,11 +23,18 @@ final class WatchPlan {
     }
 
     private Frame(Route.Point center, long time, double heading, double scale, int approach) {
-      this(center, time, heading, scale, approach, 0);
+      this(center, time, heading, scale, approach, 0, false);
     }
 
     private Frame(
-        Route.Point center, long time, double heading, double scale, int approach, int level) {
+        Route.Point center,
+        long time,
+        double heading,
+        double scale,
+        int approach,
+        int level,
+        boolean north) {
+      this.north = north;
       this.level = level;
       this.approach = approach;
       this.center = center;
@@ -43,18 +51,18 @@ final class WatchPlan {
     Frame atLevel(int value) {
       return value == level
           ? this
-          : new Frame(center, time, heading, zoom + (value - level) * .5, approach, value);
+          : new Frame(center, time, heading, zoom + (value - level) * .5, approach, value, north);
     }
 
     // The phone renders a shifted viewport. Reuse it for GPS and hazard projections,
     // including while a new snapshot is in flight. Preloaded north-up sheets stay centered.
     Frame lookAhead() {
-      // On the 480 px dial the black instruction panel starts at y=258.
-      // Center the 48 px arrow at y=220 so it clears the panel at any bearing.
-      double offset = -15 / world;
+      if (north) return this;
+      // Anchor the 48 px marker at y=256, safely above the y=302 cap.
+      double offset = 12 / world;
       double lat = Math.toDegrees(Math.atan(Math.sinh(2 * Math.PI * (centerY + cos * offset))));
       double lon = Math.IEEEremainder(center.lon + sin * offset * 360, 360);
-      return new Frame(new Route.Point(lat, lon), time, heading, zoom, approach, level);
+      return new Frame(new Route.Point(lat, lon), time, heading, zoom, approach, level, north);
     }
 
     private static double mercator(double lat) {
@@ -130,6 +138,7 @@ final class WatchPlan {
     if (position == null
         || pending == null
         || pending.level != level
+        || pending.north != north
         || pending.time > position.time) return false;
     Frame viewport = pending.lookAhead();
     return Math.hypot(
@@ -142,6 +151,27 @@ final class WatchPlan {
   private boolean retryBackground;
   private final int period;
   private int level;
+  private boolean north;
+  private double course;
+
+  // Orientation is part of a frame, just like zoom. A delayed transfer must
+  // never replace the selected mode or move the pin on the visible photo.
+  boolean setNorth(boolean value) {
+    if (north == value) return false;
+    north = value;
+    if (latest != null)
+      latest =
+          new Frame(
+              latest.center,
+              latest.time,
+              north ? 0 : course,
+              latest.zoom,
+              latest.approach,
+              level,
+              north);
+    earliest = 0;
+    return true;
+  }
 
   // An explicit zoom is allowed to refresh a stationary fix immediately.
   boolean setLevel(int value) {
@@ -170,8 +200,16 @@ final class WatchPlan {
         || timestamp > now
         || now - timestamp > MAX_AGE
         || (latest != null && timestamp <= latest.time)) return false;
+    course = heading;
     latest =
-        new Frame(p, timestamp, heading, zoom(speed, left), left <= 55 ? 2 : left <= 140 ? 1 : 0)
+        new Frame(
+                p,
+                timestamp,
+                north ? 0 : heading,
+                zoom(speed, left),
+                left <= 55 ? 2 : left <= 140 ? 1 : 0,
+                0,
+                north)
             .atLevel(level);
     return true;
   }
@@ -193,6 +231,7 @@ final class WatchPlan {
     if (now < earliest && (now < turnEarliest || change < 30)) return null;
     if (shown != null
         && shown.level == level
+        && shown.north == north
         && shown.approach == latest.approach
         && shown.center.distance(latest.center) < 12
         && change < 15
@@ -218,6 +257,7 @@ final class WatchPlan {
   void reset() {
     retryBackground = false;
     level = 0;
+    north = false;
     latest = shown = null;
     earliest = turnEarliest = 0;
   }

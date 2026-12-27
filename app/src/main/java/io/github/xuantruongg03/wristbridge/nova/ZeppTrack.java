@@ -66,6 +66,78 @@ final class ZeppTrack {
     return out.toString();
   }
 
+  // WB3 keeps geometry and turn offsets before spending the remaining BLE
+  // budget on optional road names. Delimiters never occur inside a road name.
+  static String detailed(Route route) {
+    String header =
+        "WB3"
+            + encode(route.points).substring(3)
+            + "!"
+            + Math.min(5999, Math.max(0, route.minutes));
+    java.util.TreeMap<Integer, String> steps = new java.util.TreeMap<>();
+    java.util.Map<Integer, String> names = new java.util.HashMap<>();
+    if (route.length > 0) {
+      for (var e : route.roads.hazards().entrySet()) {
+        int at = (int) Math.round(e.getKey() * 10000.0 / route.length);
+        if (at >= 0 && at <= 10000 && e.getValue() >= 1 && e.getValue() <= 5)
+          steps.put(at, e.getValue() + Integer.toString(at, 36));
+      }
+      for (Route.Cue cue : route.cues) {
+        String kind =
+            switch (cue.direction) {
+              case "left" -> "6";
+              case "right" -> "7";
+              case "uturn" -> "8";
+              case "roundabout" -> "9";
+              case "slight-left" -> "l";
+              case "slight-right" -> "r";
+              default -> "";
+            };
+        if (kind.isEmpty()) continue;
+        int at = (int) Math.round(cue.offset * 10000.0 / route.length);
+        if (at < 0 || at > 10000) continue;
+        String[] parts = cue.instruction.split(" · ", 2);
+        String token = kind + Integer.toString(at, 36);
+        if (kind.equals("9")) {
+          var exit = java.util.regex.Pattern.compile("lối ra ([1-9][0-9]?)\\b").matcher(parts[0]);
+          if (exit.find()) token += "." + exit.group(1);
+        }
+        steps.put(at, token);
+        if (parts.length > 1) {
+          String name = parts[1].replaceAll("[|:!\\p{Cntrl}]", " ").replaceAll("\\s+", " ").trim();
+          if (name.length() > 26)
+            name =
+                name.substring(
+                        0,
+                        name.offsetByCodePoints(
+                            0, Math.min(24, name.codePointCount(0, name.length()))))
+                    + "…";
+          if (!name.isEmpty()) names.put(at, name);
+        }
+      }
+    }
+    int budget = 2047 - header.length();
+    var tokens = new java.util.LinkedHashMap<Integer, String>();
+    for (var entry : steps.entrySet()) {
+      int cost = entry.getValue().length() + 1;
+      if (cost > budget) break;
+      tokens.put(entry.getKey(), entry.getValue());
+      budget -= cost;
+    }
+    StringBuilder out = new StringBuilder(header);
+    for (var entry : tokens.entrySet()) {
+      out.append('|').append(entry.getValue());
+      String name = names.get(entry.getKey());
+      if (name == null) continue;
+      int cost = name.getBytes(java.nio.charset.StandardCharsets.UTF_8).length + 1;
+      if (cost <= budget) {
+        out.append(':').append(name);
+        budget -= cost;
+      }
+    }
+    return out.toString();
+  }
+
   private static final class Span {
     final int a, b;
     int split;

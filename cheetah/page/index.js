@@ -1,149 +1,209 @@
-import { BasePage } from '@zeppos/zml/base-page'
-import { createWidget, widget, align, prop } from '@zos/ui'
-import { Geolocation } from '@zos/sensor'
-import { readTrack, project, upcoming, focus, speed, course, radius } from './track'
+import {BasePage} from '@zeppos/zml/base-page'
+import {pagePlugin} from '@zeppos/zml/file-pipeline/page'
+import {createWidget,widget,align,prop,event} from '@zos/ui'
+import {setTimeout,clearTimeout} from '@zos/timer'
+import {Geolocation} from '@zos/sensor'
+import {rmSync,readdirSync} from '@zos/fs'
+import {readTrack,project,focus,speed,course,radius,fmt,guide,previewPoint} from './track'
+import {imagery,viewport} from './satellite'
+import {sea,mint,gold,white,disk,route,pointer,panel,strings} from './hud'
 
-const sea = 0x081820
-const mint = 0x69f4cd
-const white = 0xffffff
-const fmt = m => m < 1000 ? Math.round(m)+' m' : (m/1000).toFixed(1).replace('.',',')+' km'
+BasePage.use(pagePlugin)
+const screen={x:0,y:0,w:454,h:454}
+const text=(control,value)=>control.setProperty(prop.TEXT,value)
+const visible=(control,value)=>control.setProperty(prop.VISIBLE,!!value)
+function cleanup(){
+  for(const path of ['','download']){
+    try {
+      for(const name of readdirSync({path})||[]){
+        if(/^converted-zml-download-\d+-\d+-\d+\.png$/.test(name))
+          rmSync({path:(path?path+'/':'')+name})
+      }
+    }catch(_){}
+  }
+}
 
 Page(BasePage({
-  build() {
-    this.live = true
-    this.canvas = createWidget(widget.CANVAS, {x:0,y:0,w:454,h:454})
-    this.canvas.drawRect({ x:0,y:0,w:454,h:454,color:sea })
-    const label = (y,w,h,size,color,text) => createWidget(widget.TEXT, {
-      x: (454-w)/2, y, w, h, text, text_size:size, color,
-      align_h:align.CENTER_H, align_v:align.CENTER_V
-    })
+  build(){
+    this.live=true
     this.north=false
     this.level=0
+    this.zoom=false
     this.bearing=null
-    const button=(x,y,w,h,text,size,click)=>createWidget(widget.BUTTON,{
-      x,y,w,h,text,text_size:size,color:mint,radius:Math.floor(h/2),
-      normal_color:0x153541,press_color:0x245466,click_func:click
+    cleanup()
+    createWidget(widget.FILL_RECT,{...screen,color:sea})
+    this.image=createWidget(widget.IMG)
+    visible(this.image,false)
+    this.canvas=createWidget(widget.CANVAS,screen)
+    this.earth=imagery((url,options)=>this.downloadFile(url,options),style=>{
+      if(style)this.image.setProperty(prop.MORE,style)
+      visible(this.image,style)
+    },path=>rmSync({path}),()=>this.paint())
+
+    const label=(x,y,w,h,size,color)=>createWidget(widget.TEXT,{
+      x,y,w,h,text:'',text_size:size,color,align_h:align.CENTER_H,align_v:align.CENTER_V
     })
-    this.top=button(107,36,240,50,'WristBridge',20,()=>{
-      if (!this.fix) return
-      this.north=!this.north
-      this.renderRoute(this.fix)
+    const button=(x,y,w,h,title,size,click)=>createWidget(widget.BUTTON,{
+      x,y,w,h,text:title,text_size:size,color:mint,radius:Math.floor(h/2),
+      normal_color:0x102733,press_color:0x245466,click_func:click
     })
-    const zoom=step=>{
-      if (!this.fix) return
-      this.level=step ? Math.max(-2,Math.min(2,this.level+step)) : 0
-      this.renderRoute(this.fix)
+    this.top=button(125,26,204,38,'WristBridge',17,()=>{
+      if(!this.close)return
+      if(this.zoom)this.north=!this.north
+      else this.zoom=true
+      this.paint()
+    })
+    const adjust=step=>{
+      if(!this.close)return
+      this.level=step?Math.max(-2,Math.min(2,this.level+step)):0
+      this.paint()
     }
-    this.minus=button(17,196,62,62,'−',38,()=>zoom(-1))
-    this.plus=button(375,196,62,62,'+',38,()=>zoom(1))
-    this.auto=button(28,270,66,46,'Auto',19,()=>zoom(0))
+    this.minus=button(54,286,66,66,'−',38,()=>adjust(-1))
+    this.plus=button(334,286,66,66,'+',38,()=>adjust(1))
+    this.auto=button(155,289,144,60,'Tự động',20,()=>adjust(0))
+    this.back=button(141,359,172,46,'Chỉ đường',19,()=>this.exitZoom())
+    this.canvas.addEventListener(event.CLICK_UP,()=>{
+      if(!this.close)return
+      if(this.zoom)this.exitZoom()
+      else {this.zoom=true;this.paint()}
+    })
+    this.center=label(32,179,390,96,23,white)
+    text(this.center,'Đang nhận tuyến…')
+    this.title=label(133,253,197,38,25,mint)
+    this.distance=label(133,288,197,67,52,white)
+    this.road=label(78,352,298,31,21,white)
+    this.remaining=label(104,384,246,29,19,mint)
+    this.then=label(335,271,54,29,18,white)
+    this.speedText=label(31,146,62,34,23,white)
+    this.unit=label(34,179,56,19,14,white)
+    this.warning=label(107,68,240,34,18,sea)
+    this.credit=label(141,414,172,22,14,0xd4e6ec)
+    this.summary=label(99,366,256,42,23,white)
     this.controls(false)
-    this.center = label(182,400,90,25,white,'Đang nhận tuyến…')
-    this.bottom = label(317,300,44,32,0xffdb49,'')
-    this.distance = label(360,238,57,43,white,'')
-    this.summary = label(367,256,41,24,white,'')
-    this.request({ method:'route' }).then(data => {
-      if (!this.live) return
-      const track = readTrack(data.track)
-      this.points = track.points
-      this.events = track.events
-      if (!this.points.length) {
-        this.center.setProperty(prop.TEXT,'Dán mã tuyến trong Zepp')
+    this.request({method:'route'}).then(data=>{
+      if(!this.live)return
+      this.track=readTrack(data.track)
+      this.points=this.track.points
+      this.satellite=data.satellite===true
+      this.sim=data.simulation===true
+      if(!this.points.length || !(project(this.points,null).length>0)){
+        text(this.center,'Dán mã tuyến trong Zepp')
         return
       }
-      this.center.setProperty(prop.TEXT,'')
-      this.renderRoute(null)
-      try {
-        this.gps = new Geolocation()
-        this.change = () => {
-          if (!this.live) return
-          if (this.gps.getStatus() !== 'A') return this.renderRoute(null)
-          const fix = [this.gps.getLatitude(),this.gps.getLongitude()]
-          if (Math.abs(fix[0])<=90 && Math.abs(fix[1])<=180) this.renderRoute(fix)
+      text(this.center,'')
+      if(this.sim){
+        const started=Date.now()
+        const length=project(this.points,null).length
+        const advance=()=>{
+          if(!this.live)return
+          const at=Math.min(length,(Date.now()-started)*.009)
+          this.position(previewPoint(this.points,at))
+          if(at<length)this.timer=setTimeout(advance,1000)
+        }
+        advance()
+        return
+      }
+      this.position(null)
+      try{
+        this.gps=new Geolocation()
+        this.change=()=>{
+          if(!this.live)return
+          if(this.gps.getStatus()!=='A')return this.position(null)
+          const fix=[this.gps.getLatitude(),this.gps.getLongitude()]
+          this.position(Math.abs(fix[0])<=90 && Math.abs(fix[1])<=180?fix:null)
         }
         this.gps.onChange(this.change)
         this.gps.start()
-      } catch (_) { this.top.setProperty(prop.TEXT,'Chưa có GPS') }
-    }).catch(() => {
-      if (this.live) this.center.setProperty(prop.TEXT,'Kiểm tra kết nối Zepp')
-    })
+      }catch(_){text(this.top,'Chưa có GPS')}
+    }).catch(()=>{if(this.live)text(this.center,'Kiểm tra kết nối Zepp')})
   },
-  controls(show) {
-    for(const control of [this.minus,this.plus,this.auto]) control.setProperty(prop.VISIBLE,show)
+  exitZoom(){
+    this.zoom=this.north=false
+    this.paint()
   },
-  renderRoute(fix) {
+  controls(active){
+    const show=active && this.zoom
+    for(const item of [this.minus,this.plus,this.auto,this.back])visible(item,show)
+    for(const item of [this.title,this.distance,this.road,this.remaining,this.then,
+      this.speedText,this.unit,this.warning])visible(item,active && !show)
+    visible(this.summary,!active)
+  },
+  position(fix){
     this.fix=fix
-    const map = project(this.points,fix)
-    const off = fix && map.deviation>50
-    const cue = upcoming(this.events, map)
-    if (!fix) {
-      this.anchor=null
-      this.sample = null
-      this.speed = null
-      this.bearing=null
-    } else {
-      const now = {p:fix,time:Date.now()}
-      // Update heading independently from the four-second speed estimate.
+    if(!fix){
+      this.sample=this.anchor=this.speed=this.bearing=null
+    }else{
+      const now={p:fix,time:Date.now()}
       const heading=course(this.anchor,now,this.bearing)
-      if (!this.anchor || heading!==this.bearing || now.time-this.anchor.time>12000) this.anchor=now
+      // Refresh the course baseline even while riding straight. Keeping the
+      // same anchor indefinitely made heading snap north every 12 seconds.
+      if(!this.anchor || now.time-this.anchor.time>12000 ||
+          (now.time-this.anchor.time>=750 && Math.hypot(
+            fix[0]-this.anchor.p[0],(fix[1]-this.anchor.p[1])*Math.cos(fix[0]*Math.PI/180)
+          )*111195>=6))this.anchor=now
       this.bearing=heading
-      if (!this.sample || now.time-this.sample.time >= 4000) {
-        this.speed = speed(this.sample,now)
-        this.sample = now
+      if(!this.sample || now.time-this.sample.time>=4000){
+        this.speed=speed(this.sample,now)
+        this.sample=now
       }
     }
-    const c = this.canvas
-    c.clear()
-    c.drawRect({x:0,y:0,w:454,h:454,color:sea})
-    const path = map.path
-    const line = (a,b,color=mint) => c.drawLine({x1:a[0],y1:a[1],x2:b[0],y2:b[1],color,line_width:6})
-    const close = !!fix && !off
-    const top=(!this.north && this.bearing!=null) ? this.bearing : 0
-    const extent=radius(map.length,cue && cue.meters<120,this.speed,this.level)
-    const window = close && focus(this.points,fix,extent,top)
-    this.controls(close)
-    this.auto.setProperty(prop.TEXT,['0,5×','0,7×','Auto','1,4×','2×'][this.level+2])
-    if (window) {
-      for (const pair of window.segments) line(pair[0],pair[1])
-    } else {
-      for (let i=1;i<path.length;i++) line(path[i-1],path[i])
-    }
-    const dot = ([x,y],color) => {
-      c.drawCircle({center_x:x,center_y:y,radius:12,color:white})
-      c.drawCircle({center_x:x,center_y:y,radius:8,color})
-    }
-    if (window) {
-      if (window.finish) dot(window.finish,0xff6840)
-      if (this.bearing==null) dot([227,203],0x1960fb)
-      if (this.bearing!=null) {
-        const a=(this.bearing-top)*Math.PI/180
-        const offset=(side,forward)=>[Math.round(227+side*Math.cos(a)+forward*Math.sin(a)),
-          Math.round(203+side*Math.sin(a)-forward*Math.cos(a))]
-        const tip=offset(0,23)
-        const back=offset(0,-6)
-        for(const side of [-16,16]){
-          line(offset(side,-14),tip,white)
-          line(offset(side,-14),back,white)
-        }
-        line(back,offset(0,11),0x1960fb)
-      }
-    } else {
-      dot(path[0],0x0d8b74)
-      dot(path[path.length-1],0xff6840)
-      if (map.pin) dot(map.pin,0x1960fb)
-    }
-    const status = this.speed == null ? 'GPS' : '~'+this.speed+' km/h'
-    this.top.setProperty(prop.TEXT, !fix ? '↑ Bắc · Chờ GPS' : off ? 'Lệch tuyến · Bắc ↑' : (this.north?'Bắc ↑':this.bearing==null?'Chờ hướng':'Hướng đi')+' · '+status)
-    if(close){
-      c.drawRect({x:62,y:319,w:330,h:104,color:0x03090e})
-      c.drawRect({x:198,y:317,w:58,h:3,color:mint})
-    }
-    this.bottom.setProperty(prop.TEXT, !close ? '' : cue ? cue.label : 'Còn lại')
-    this.distance.setProperty(prop.TEXT, !close ? '' : cue ? cue.meters+' m' : fmt(map.remaining))
-    this.summary.setProperty(prop.TEXT, close ? '' : (off?'Cách ':'Tuyến ')+fmt(off?map.deviation:map.remaining))
+    this.paint()
   },
-  onDestroy() {
+  paint(){
+    if(!this.live || !this.points)return
+    const fix=this.fix
+    const map=project(this.points,fix)
+    const c=this.canvas
+    c.clear(screen)
+    this.close=!!fix && map.deviation<=50
+    if(!this.close){
+      this.zoom=this.north=false
+      this.controls(false)
+      this.earth.update(null)
+      text(this.credit,'')
+      route(c,map.path.slice(1).map((p,i)=>[map.path[i],p]))
+      disk(c,...map.path[0],10,mint)
+      disk(c,...map.path[map.path.length-1],11,0xff6546)
+      if(map.pin)disk(c,...map.pin,10,white)
+      text(this.top,fix?'Lệch tuyến · Bắc ↑':'Bắc ↑ · Chờ GPS')
+      text(this.summary,fix?'Cách '+fmt(map.deviation):'Tuyến '+fmt(map.length))
+      return
+    }
+    const cue=guide(this.track.events,map,this.track.minutes)
+    const key=cue.kind+'-'+cue.at
+    if(this.cueKey!==key)this.zoom=this.north=false
+    this.cueKey=key
+    this.controls(true)
+    const extent=radius(map.length,cue.meters<120,this.speed,this.level)
+    const v=viewport(fix,extent,this.north?0:this.bearing||0)
+    const status=this.earth.update(this.satellite?v:null)
+    const frame=focus(this.points,fix,extent,v.top,196)
+    route(c,frame.segments)
+    if(frame.finish)disk(c,...frame.finish,10,0xff6442)
+    pointer(c,this.bearing,v.top)
+    text(this.credit,this.zoom && this.sim?'MÔ PHỎNG':status||'WB · Chỉ tuyến')
+    const mode=this.north?'Cố định Bắc':'Theo hướng đi'
+    const heading=this.bearing==null?'GPS':['Bắc','ĐB','Đông','ĐN','Nam','TN','Tây','TB'][Math.round(this.bearing/45)%8]
+    text(this.top,this.zoom?mode:(this.sim?'MÔ PHỎNG · ':'')+heading+'  ·  ±')
+    if(this.zoom){
+      text(this.auto,['0,5×','0,7×','Tự động','1,4×','2×'][this.level+2])
+      return
+    }
+    const row=strings(cue)
+    panel(c,cue,this.speed)
+    text(this.speedText,this.speed==null?'':String(this.speed))
+    text(this.unit,this.speed==null?'':'km/h')
+    text(this.warning,row.warning)
+    text(this.title,cue.title.toUpperCase())
+    this.distance.setProperty(prop.MORE,{text:row.distance,text_size:row.size,color:cue.meters<=50?gold:white})
+    text(this.then,cue.after?'rồi':'')
+    this.road.setProperty(prop.MORE,{text:row.road,text_size:row.roadSize})
+    text(this.remaining,cue.total)
+  },
+  onDestroy(){
     this.live=false
-    if (this.gps) { this.gps.offChange(this.change); this.gps.stop() }
+    if(this.timer!=null)clearTimeout(this.timer)
+    if(this.earth)this.earth.close()
+    if(this.gps){this.gps.offChange(this.change);this.gps.stop()}
   }
 }))

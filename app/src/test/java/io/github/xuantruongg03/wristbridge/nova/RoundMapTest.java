@@ -16,7 +16,7 @@ public class RoundMapTest {
       assertEquals(f.zoom, v.zoom, 0);
       assertEquals(f.heading, v.heading, 0);
       assertEquals(240, v.watchX(here));
-      assertEquals(225, v.watchY(here));
+      assertEquals(252, v.watchY(here));
     }
   }
 

@@ -21,7 +21,7 @@ public class Map20Test {
       assertEquals(center.lon, g.lon(g.tx(center.lon)), 1e-8);
       assertEquals(center.lat, g.lat(g.ty(center.lat)), 1e-8);
       assertEquals(240, frame.watchX(center));
-      assertEquals(225, frame.watchY(center));
+      assertEquals(252, frame.watchY(center));
       Route.Point p = new Route.Point(10.7718, 106.695);
       double x = (g.tx(p.lon) - g.tx(frame.center.lon)) * frame.world / g.scale;
       double y = (g.ty(p.lat) - g.ty(frame.center.lat)) * frame.world / g.scale;

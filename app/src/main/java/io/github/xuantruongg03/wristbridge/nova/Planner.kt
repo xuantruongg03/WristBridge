@@ -634,10 +634,11 @@ internal class Planner {
                                 Button({ close(); host.export(true) }, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
                                     Text("Chia sẻ tuyến với Zepp")
                                 }
-                                Text("Bản thử Zepp OS cài riêng hiển thị nét tuyến và GPS. Dán mã có tọa độ vào cài đặt WristBridge trong Zepp rồi mở lại ứng dụng trên đồng hồ. Chạm thanh trên để đổi hướng, dùng + / − để thu phóng.",
+                                Text("Cheetah 0.23 trở lên · Dán WB3 vào cài đặt WristBridge trong Zepp, bật Vệ tinh EOX rồi mở lại ứng dụng trên đồng hồ. Mã có tọa độ và tên đường. Zepp tải ảnh qua mạng và gửi qua Bluetooth.",
                                     fontSize = 13.sp, color = colors.onSurfaceVariant)
-                                Option("Sao chép WB2 và mở Zepp", Icons.Default.Share) { host.copyRoute(true, true) }
-                                Option("Mã WB1 cho bản cũ", Icons.Default.Share) { host.copyRoute(false, false) }
+                                Option("Sao chép WB3 và mở Zepp", Icons.Default.Share) { host.copyRoute(3, true) }
+                                Option("Mã WB2 cho bản cũ", Icons.Default.Share) { host.copyRoute(2, true) }
+                                Option("Mã WB1 cho bản cũ", Icons.Default.Share) { host.copyRoute(1, false) }
                             } else Text("Chọn điểm đến trước khi chuyển tuyến.", color = colors.primary)
                             if (connected) Text("S5 vẫn đang kết nối qua XMS.", color = colors.primary)
                         }

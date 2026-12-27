@@ -29,7 +29,7 @@ Mỗi lần chạy **Android APK** thành công với chữ ký hợp lệ trên
 
 - Giữ tên tệp phát hành cố định `WristBridge.apk`, `WristKit.rpk`, `WristBridge-Cheetah-Round.zab` và `SHA256SUMS.txt`. README dùng `releases/latest/download/<tên tệp>` nên tự chuyển đến bản mới mà không cần commit cập nhật link. Link trực tiếp hoạt động khi repo và bản phát hành còn công khai. Tránh sao chép URL tạm sau khi trình duyệt chuyển hướng.
 - Khi nâng WristKit, thay RPK đã ký trong `app/src/main/assets/watch/` và cập nhật phiên bản, mã, SHA-256 trong `BundledKit.kt`. Bản tải riêng được lấy từ cùng tệp đã đối chiếu với APK.
-- Khi nâng Cheetah, tăng phiên bản trong `cheetah/app.json` và `package.json`, chạy kiểm thử và build Zeus trong thư mục sạch, không kèm thư mục `downloads`. Đưa ZAB mới vào `cheetah/downloads/WristBridge-Cheetah-Round-<version>.zab`. Nếu chỉ nâng Android, bản phát hành tiếp tục dùng hai gói đồng hồ đã ghim.
+- Khi nâng Cheetah, tăng phiên bản trong `cheetah/app.json` và `package.json`, chạy `npm install` và `npm test` với Node 22.12 trở lên. Build Zeus trong thư mục sạch có `page/`, `shared/`, `setting/`, `app-side/`, `assets/`, `app.js`, `app.json` và `package.json`. Không kèm thư mục `downloads`. Đưa ZAB mới vào `cheetah/downloads/WristBridge-Cheetah-Round-<version>.zab`. Nếu chỉ nâng Android, bản phát hành tiếp tục dùng hai gói đồng hồ đã ghim.
 - Khi cần phát hành lại, chạy **Run workflow** mới trên `main`. Chạy lại cùng lượt giữ nguyên tệp đã công khai. Chọn đúng tag để lấy cả ba tệp và bảng SHA-256 của cùng bản.
 
 ## Tham khảo giao thức

@@ -1,9 +1,9 @@
 {
   "name": "wristbridge-cheetah",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "private": true,
   "scripts": {
-    "test": "node tests/track.mjs",
+    "test": "node tests/track.mjs && node tests/satellite.mjs && node tests/watch.mjs",
     "build": "zeus build -t \"Amazfit Cheetah (Round)\""
   },
   "dependencies": {

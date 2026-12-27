@@ -140,7 +140,7 @@ public class WatchPlanTest {
     assertEquals(2, zoom.lookAhead().level);
     assertEquals(initial.world * 2, zoom.world, 0.001);
     assertEquals(initial.time, zoom.time);
-    assertEquals(225, zoom.lookAhead().watchY(START));
+    assertEquals(252, zoom.lookAhead().watchY(START));
     p.delivered(zoom);
     assertTrue(p.fix(START, 10, 15, 10, 90, 35));
     assertEquals(WatchPlan.zoom(15, 35) + 1, p.current(10).zoom, 0.001);
@@ -173,5 +173,32 @@ public class WatchPlanTest {
     p.failed(4100);
     assertNull(p.take(6200, false));
     assertNotNull(p.take(14100, false));
+  }
+
+  @Test
+  public void orientAndZoomWhileTransferIsPending() {
+    WatchPlan p = new WatchPlan(10);
+    p.fix(START, 1, 5, 1, 90);
+    WatchPlan.Frame east = p.take(1, false);
+    assertTrue(p.setNorth(true));
+    assertFalse(p.coversLatest(east, 2));
+    WatchPlan.Frame up = p.take(2, false);
+    assertTrue(up.north);
+    assertEquals(0, up.heading, 0);
+    assertEquals(240, up.lookAhead().watchY(START));
+    assertTrue(up.lookAhead().watchX(east(20)) > 240);
+    p.delivered(up);
+    p.fix(START, 4, 5, 4, 190);
+    assertTrue(p.setLevel(1));
+    WatchPlan.Frame zoom = p.take(5, false);
+    assertTrue(zoom.north);
+    assertTrue(p.setNorth(false));
+    assertFalse(p.coversLatest(zoom, 6));
+    assertTrue(p.visibleFrame().north);
+    WatchPlan.Frame restored = p.take(6, false);
+    assertFalse(restored.north);
+    assertEquals(190, restored.heading, 0);
+    assertEquals(1, restored.level);
+    assertEquals(252, restored.lookAhead().watchY(START));
   }
 }

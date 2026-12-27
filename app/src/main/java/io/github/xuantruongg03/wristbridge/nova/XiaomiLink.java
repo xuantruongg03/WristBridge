@@ -57,7 +57,6 @@ final class XiaomiLink {
   Runnable disconnected, onReady;
   Consumer<String> missingMap;
   java.util.function.IntConsumer setLevel, setNorth;
-  boolean north;
   private boolean launchAfterConnect;
   private Consumer<String> receipt;
   private boolean schematic, satellite;
@@ -328,7 +327,7 @@ final class XiaomiLink {
 
   void position(
       String imageId, int x, int y, double heading, double course, org.json.JSONArray marks) {
-    position(imageId, x, y, heading, course, marks, null, 0);
+    position(imageId, x, y, heading, course, marks, null, 0, true);
   }
 
   void position(
@@ -339,7 +338,8 @@ final class XiaomiLink {
       double course,
       org.json.JSONArray marks,
       GoogleTiles.Credit credit,
-      int level) {
+      int level,
+      boolean north) {
     if (!ready) return;
     if (x < 60 || y < 60 || x > 420 || y > 420) x = y = -1;
     String data =

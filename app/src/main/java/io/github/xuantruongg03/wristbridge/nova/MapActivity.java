@@ -1256,12 +1256,17 @@ public final class MapActivity extends ComponentActivity implements LocationList
         .show();
   }
 
-  void copyRoute(boolean cues, boolean openZepp) {
+  void copyRoute(int format, boolean openZepp) {
     Route selected = route;
     if (selected == null) return;
     worker.execute(
         () -> {
-          String track = cues ? ZeppTrack.guide(selected) : ZeppTrack.encode(selected.points);
+          String track =
+              switch (format) {
+                case 3 -> ZeppTrack.detailed(selected);
+                case 2 -> ZeppTrack.guide(selected);
+                default -> ZeppTrack.encode(selected.points);
+              };
           main.post(
               () -> {
                 if (isDestroyed() || isFinishing() || route != selected) return;

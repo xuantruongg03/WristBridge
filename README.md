@@ -8,14 +8,14 @@ Tìm đường trên điện thoại, xem bản đồ trên **Xiaomi Watch S5** 
 
 Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên kết luôn trỏ tới bản phát hành mới nhất. Muốn giữ đúng một phiên bản, chọn tệp trong [lịch sử phát hành](https://github.com/xuantruongg03/WristBridge/releases).
 
-> **Cập nhật giao diện S5** · Sau khi cài APK, vào **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài** rồi mở lại Bản đồ trên S5. Giao diện mới nằm trong RPK. Từ WristKit 0.22.0, bảng đen có biểu tượng lớn, tên thao tác và số lối ra vòng xuyến khi tuyến cung cấp.
+> **Cập nhật giao diện S5** · Sau khi cài APK, vào **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài** rồi mở lại Bản đồ trên S5. Giao diện mới nằm trong RPK. Dùng đồng thời APK và WristKit **0.23.0** (mã 28) để trở về bố cục bản đồ của 0.20.0 và nhận đúng hướng ảnh từ điện thoại.
 
 ## Chọn đúng đồng hồ
 
 | Thiết bị | Ứng dụng ghép đôi | Cách bắt đầu |
 | --- | --- | --- |
 | [Xiaomi Watch S5 46 mm Bluetooth Global](docs/xiaomi.md) | [Mi Fitness](https://play.google.com/store/apps/details?id=com.xiaomi.wearable) | Cài WristKit từ APK một lần. Sau đó mở bản đồ qua Mi Fitness. |
-| [Amazfit Cheetah Round](cheetah/README.md) | [Zepp](https://play.google.com/store/apps/details?id=com.huami.watch.hmwatchmanager) | Bật thông báo hoặc nhập GPX. Có thêm bản thử Zepp OS với nét tuyến và GPS. |
+| [Amazfit Cheetah Round](cheetah/README.md) | [Zepp](https://play.google.com/store/apps/details?id=com.huami.watch.hmwatchmanager) | Bật thông báo hoặc nhập GPX. Bản thử Zepp OS có nền vệ tinh EOX, GPS và mô phỏng. |
 | Mẫu Xiaomi, Redmi hoặc Amazfit khác | Ứng dụng ghép đôi của mẫu đó | Kiểm tra khả năng chuyển thông báo và nhập tuyến trước. Chưa xác nhận gói S5 hoặc Cheetah dùng được trên mẫu khác. |
 
 ## Tải đúng tệp
@@ -39,7 +39,7 @@ Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên
 
 - **Cài lần đầu**. Ghép S5 trong Mi Fitness. Tại **Đồng hồ**, chọn đúng S5, đọc hướng dẫn trong **Nhập AuthKey** nếu chưa lưu khóa. Chọn **Cài / cập nhật WristKit → Kiểm tra và cài**. Giữ kín khóa và nhật ký. Chờ đồng hồ xác nhận hoàn tất.
 - **Dùng hằng ngày**. Khi kết nối trực tiếp đã đóng, chờ Mi Fitness đồng bộ rồi chọn **Đồng hồ → Mở bản đồ S5 qua Mi Fitness**. Nếu chưa thấy bảng chỉ dẫn lớn, kiểm tra phiên bản WristKit trên đồng hồ và cập nhật từ APK.
-- **Chỉnh bản đồ**. Khi có hướng GPS, mũi tên trắng luôn hướng lên và bản đồ xoay theo chuyển động. Chạm bản đồ rồi chạm **Theo hướng đi** để tạm xem theo hướng Bắc. Đóng bảng zoom để trở về chỉ đường. Dùng **+ / −** để chỉnh 0,5× đến 2×. Chạm hệ số để về tự động.
+- **Chỉnh bản đồ**. Khi dẫn đường trực tiếp, điện thoại xoay ảnh theo hướng GPS và mũi tên trắng hướng lên. Đợi ảnh mới khi đổi hướng. Chạm bản đồ rồi chạm **Theo hướng đi** để tạm xem theo hướng Bắc. Đóng bảng zoom để trở về chỉ đường. Dùng **+ / −** để chỉnh 0,5× đến 2×. Chạm hệ số để về tự động.
 
 [Hướng dẫn S5 từng bước, kèm ảnh và xử lý sự cố](docs/xiaomi.md)
 
@@ -47,7 +47,7 @@ Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên
 
 - **Nhận chỉ dẫn**. Ghép đồng hồ trong Zepp, bật chuyển thông báo của WristBridge. Vào **Bản đồ → Đồng hồ → Amazfit Cheetah Round → Thử thông báo đồng hồ**.
 - **Chuyển GPX**. Tìm tuyến trước, chọn **Chia sẻ tuyến với Zepp** hoặc **Lưu GPX** rồi nhập trong Zepp và gửi sang thiết bị nếu được hỗ trợ.
-- **Thử ứng dụng Zepp OS**. Bản thử có nét tuyến, vị trí GPS, hướng và zoom. Sau khi cài bằng Zeus, chọn **Sao chép WB2 và mở Zepp**, dán mã vào cài đặt WristBridge rồi mở lại ứng dụng trên đồng hồ. Bản thử chưa có nền vệ tinh trực tiếp.
+- **Thử ứng dụng Zepp OS**. Cài bản 0.23.0 bằng Zeus. Chọn **Sao chép WB3 và mở Zepp**, dán mã vào cài đặt WristBridge trong Zepp, bật **Vệ tinh EOX** rồi mở lại ứng dụng trên đồng hồ. Bật thêm **Mô phỏng** để thử tại chỗ. Hai tùy chọn mặc định tắt. Zepp cần Internet và Bluetooth để tải ảnh theo vị trí. Chế độ GPX và thông báo giữ nguyên giao diện của Zepp.
 
 [Hướng dẫn Amazfit và bản thử Zepp OS](cheetah/README.md)
 
@@ -60,12 +60,13 @@ Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên
 
 | Xiaomi · Hướng rẽ | Xiaomi · Thu phóng | Amazfit · Bản thử |
 | --- | --- | --- |
-| <img src="docs/setup/s5-turn.png" width="255" alt="S5 báo vòng xuyến sau 130 m và lối ra số 2" /> | <img src="docs/setup/s5-zoom.png" width="255" alt="Đổi hướng và thu phóng trên S5" /> | <img src="docs/setup/cheetah.png" width="255" alt="Cheetah Round hiển thị nét tuyến và khoảng cách tới lần rẽ" /> |
+| <img src="docs/setup/s5-turn.png" width="255" alt="S5 báo vòng xuyến sau 130 m và lối ra số 2" /> | <img src="docs/setup/s5-zoom.png" width="255" alt="Đổi hướng và thu phóng trên S5" /> | <img src="docs/setup/cheetah.png" width="255" alt="Cheetah Round mô phỏng vòng xuyến trên nền vệ tinh EOX" /> |
 
-*Hình mô phỏng. Mẫu S5 dùng nền EOX và dữ liệu đường OpenStreetMap. Xem [nguồn dữ liệu, giới hạn và quyền riêng tư](docs/dan-duong.md). Chưa kiểm chứng đầy đủ các thao tác trên hai đồng hồ thật.*
+*Hình mô phỏng. Cả hai mẫu dùng nền EOX và dữ liệu đường OpenStreetMap. Xem [nguồn dữ liệu, giới hạn và quyền riêng tư](docs/dan-duong.md). Chưa kiểm chứng đầy đủ các thao tác trên hai đồng hồ thật.*
 
 ## Thay đổi gần đây
 
+- **0.23.0** khôi phục khung ảnh cố định và dải chỉ dẫn gọn của S5 0.20.0. Điện thoại xử lý góc xoay trước khi gửi ảnh. Bản thử Cheetah Round có lớp vệ tinh EOX tùy chọn, mô phỏng riêng và mã WB3 cho tên đường, lối ra và thời gian ước tính.
 - **0.22.0** phát hành APK, RPK và ZAB cùng nhau trên GitHub Releases. S5 dùng bảng đen cao hơn, tách số khỏi đơn vị, giữ mũi tên hướng lên khi dẫn đường và cập nhật ảnh sớm khi đổi hướng mạnh. Cheetah Round hiển thị chỉ dẫn và khoảng cách trên hai dòng lớn.
 
 - **0.21.2 · Android** thêm hướng dẫn cài ngoại tuyến trong **Tiện ích** và **Bản đồ → Đồng hồ**. Mục **Tiện ích → WristKit** có liên kết tải RPK.

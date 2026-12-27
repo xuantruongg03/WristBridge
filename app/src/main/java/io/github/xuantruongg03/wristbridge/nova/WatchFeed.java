@@ -127,44 +127,17 @@ final class WatchFeed {
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "WristNova:WatchMap");
     awake.setReferenceCounted(false);
 
-    // A previous north-up preview must never change the next navigation session.
-    // WristKit 0.22 handles previews locally. Keep supporting the old control packet.
-    link.north = false;
     link.setNorth =
         value -> {
-          WatchPlan.Frame current = plan == null ? null : plan.current(now());
-          if (route == null || current == null) return;
-          link.north = value == 1;
-          // Reproject the displayed image on the watch without waiting for a new transfer.
-          if (pinned != null && ids != null) {
-            for (int i = 0; i < ids.length; i++)
-              if (pinned.equals(ids[i])) {
-                WatchPlan.Frame frame = sheets[i];
-                Route.Point fix = current.center;
-                link.position(
-                    pinned,
-                    frame.watchX(fix),
-                    frame.watchY(fix),
-                    0,
-                    travel,
-                    route.roads.markers(route, frame, roadAt));
-                return;
-              }
-          }
-          lastPin = -1;
-          pin(now());
+          if (plan == null || route == null || plan.current(now()) == null || preparing) return;
+          boolean changed = plan.setNorth(value == 1);
+          if (changed || pinned != null) refreshMap();
         };
     link.setLevel =
         value -> {
           if (plan == null || route == null || plan.current(now()) == null || preparing) return;
-          if (plan.setLevel(value)) {
-            // Keep the last sheet visible until the live image and matching pin arrive.
-            cached = null;
-            pinned = null;
-            sheets = null;
-            ids = null;
-            pump();
-          } else {
+          if (plan.setLevel(value)) refreshMap();
+          else {
             lastPin = -1;
             pin(now());
           }
@@ -181,6 +154,15 @@ final class WatchFeed {
             plan.delivered(null);
           }
         };
+  }
+
+  private void refreshMap() {
+    // Keep displaying the last acknowledged pair while rendering a live view.
+    cached = null;
+    pinned = null;
+    sheets = null;
+    ids = null;
+    pump();
   }
 
   int seconds() {
@@ -246,7 +228,8 @@ final class WatchFeed {
         travel,
         route.roads.markers(route, view, roadAt),
         shownCredit,
-        view.level);
+        view.level,
+        view.north);
   }
 
   private void pump() {
@@ -314,7 +297,6 @@ final class WatchFeed {
   }
 
   void pause() {
-    link.north = false;
     revision++;
     shownCredit = null;
     if (route != null && cached == null && !preparing) link.purge();
