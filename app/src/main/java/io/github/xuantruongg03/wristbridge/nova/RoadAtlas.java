@@ -111,6 +111,23 @@ final class RoadAtlas {
     if (at >= 0) marks.merge(at, kind, Math::min);
   }
 
+  // [screen x, screen y, type, meters ahead]. The positions are projections of the
+  // matched route offsets, never the location of a camera on the side of the road.
+  org.json.JSONArray markers(Route route, WatchPlan.Frame frame, double at) {
+    org.json.JSONArray out = new org.json.JSONArray();
+    if (!(at >= 0 && at < route.length)) return out;
+    for (var e : marks.tailMap((int) Math.ceil(at), true).entrySet()) {
+      int meters = (int) Math.round(e.getKey() - at);
+      if (meters > 900 || out.length() == 8) break;
+      Route.Point p = route.pointAt(e.getKey());
+      int x = (int) Math.round(frame.x(p) * 480 / WatchPlan.SIZE);
+      int y = (int) Math.round(frame.y(p) * 480 / WatchPlan.SIZE);
+      if (Math.hypot(x - 240, y - 240) > 230 || y < 50 || y > 308) continue;
+      out.put(new org.json.JSONArray().put(x).put(y).put(e.getValue()).put(meters));
+    }
+    return out;
+  }
+
   int limit(Route route, double at) {
     Route.Point p = route.pointAt(at), a = route.pointAt(at - 8), b = route.pointAt(at + 8);
     double cos = Math.cos(Math.toRadians(p.lat)), ux = (b.lon - a.lon) * cos, uy = b.lat - a.lat;

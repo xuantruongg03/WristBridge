@@ -33,6 +33,15 @@ final class WatchPlan {
       world = 512 * Math.pow(2, zoom);
     }
 
+    // The phone renders a shifted viewport. Reuse it for GPS and hazard projections,
+    // including while a new snapshot is in flight. Preloaded north-up sheets stay centered.
+    Frame lookAhead() {
+      double offset = 27 / world;
+      double lat = Math.toDegrees(Math.atan(Math.sinh(2 * Math.PI * (centerY + cos * offset))));
+      double lon = Math.IEEEremainder(center.lon + sin * offset * 360, 360);
+      return new Frame(new Route.Point(lat, lon), time, heading, zoom, approach);
+    }
+
     private static double mercator(double lat) {
       double bounded = Math.max(-85.05112878, Math.min(85.05112878, lat));
       return Math.log(Math.tan(Math.PI / 4 + Math.toRadians(bounded) / 2)) / (2 * Math.PI);

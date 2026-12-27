@@ -68,6 +68,15 @@ internal class Planner {
     var route by mutableStateOf<Route?>(null)
     var guidance by mutableStateOf("")
     var remaining by mutableStateOf("")
+    var satellite by mutableStateOf(true)
+    var simulating by mutableStateOf(false)
+    var paused by mutableStateOf(false)
+    var fraction by mutableFloatStateOf(0f)
+    var multiplier by mutableIntStateOf(1)
+    var trialCue by mutableStateOf("")
+    var trialRoad by mutableStateOf("")
+    var trialRemaining by mutableStateOf("")
+    var compass by mutableStateOf("")
     var active by mutableStateOf(false)
     var locating by mutableStateOf(false)
     var busy by mutableStateOf("")
@@ -117,6 +126,7 @@ internal class Planner {
 
     private fun back() {
         when {
+            simulating -> host.stopPreview()
             pickingOrigin -> close()
             !active && target.isNotEmpty() -> host.reset()
             else -> host.finish()
@@ -143,6 +153,21 @@ internal class Planner {
                 Spacer(Modifier.width(8.dp))
                 Floating(Icons.Default.MoreVert, "Tùy chọn tuyến", { pane = Pane.Tools })
             }
+            if (compass.isNotEmpty() && (active || simulating)) {
+                Surface(modifier = Modifier.align(Alignment.TopCenter).padding(top = 70.dp),
+                    color = Color(0xff0d1b2a), shape = CircleShape, shadowElevation = 3.dp) {
+                    Text(compass, color = Color(0xff96f5cd), fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp))
+                }
+            }
+            Surface(host::toggleSatellite, modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 34.dp),
+                shape = RoundedCornerShape(16.dp), shadowElevation = 3.dp) {
+                Row(Modifier.heightIn(min = 46.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(14.dp).background(if (satellite) Color(0xff278d65) else colors.primary,CircleShape))
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (satellite) "Vệ tinh" else "Đường phố", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                }
+            }
             if (mapError || pickingOrigin) {
                 Surface(onClick = { if (mapError) host.load() else close() }, shape = CircleShape,
                     color = colors.inverseSurface, modifier = Modifier.align(Alignment.Center)) {
@@ -152,20 +177,63 @@ internal class Planner {
             }
             Surface(host::info, modifier = Modifier.align(Alignment.BottomStart), color = colors.surface.copy(.90f),
                 shape = RoundedCornerShape(topEnd = 10.dp)) {
-                Text("© OpenStreetMap · OpenFreeMap", fontSize = 10.sp,
+                Text(if (satellite) "© EOX · OSM · OpenFreeMap" else "© OpenStreetMap · OpenFreeMap", fontSize = 10.sp,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
             }
             Row(Modifier.align(Alignment.BottomEnd).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (route != null) Floating(null, "Xem toàn tuyến", host::overview, "overview")
-                Floating(null, if (active) "Theo vị trí của bạn" else "Dùng GPS làm điểm đi", host::locate, "gps")
+                Floating(null, if (simulating) "Theo điểm mô phỏng" else if (active) "Theo vị trí của bạn" else "Dùng GPS làm điểm đi", host::locate, "gps")
+            }
+        }
+    }
+
+    @Composable
+    private fun Playback() {
+        var scrubbing by remember { mutableStateOf<Float?>(null) }
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(color = Color(0xFFFFD886), shape = RoundedCornerShape(9.dp)) {
+                    Text("MÔ PHỎNG", Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF432700))
+                }
+                Spacer(Modifier.width(10.dp))
+                Text("Còn $trialRemaining", color = colors.onSurfaceVariant,
+                    modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                TextButton(host::stopPreview) { Text("Thoát", color = colors.error) }
+            }
+            Text(trialCue, fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 26.sp, maxLines = 2,
+                overflow = TextOverflow.Ellipsis)
+            Text(trialRoad.ifEmpty { "Đang thử hiển thị" }, color = colors.primary,
+                fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Slider(value = scrubbing ?: fraction, onValueChange = { scrubbing = it },
+                onValueChangeFinished = { scrubbing?.let { host.previewSeek(it) }; scrubbing = null },
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Tua theo tuyến mô phỏng" })
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(host::previewToggle, Modifier.weight(1.2f).heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp)) {
+                    Text(if (fraction >= 1f) "Phát lại" else if (paused) "Tiếp tục" else "Tạm dừng",fontSize = 14.sp)
+                }
+                FilledTonalButton(host::previewSpeed, Modifier.widthIn(min = 54.dp).heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp)) { Text("$multiplier×") }
+                FilledTonalButton(host::previewNext, Modifier.weight(1f).heightIn(min = 48.dp),
+                    enabled = fraction < 1f, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                    Text("Tới chỗ rẽ", fontSize = 14.sp)
+                }
             }
         }
     }
 
     @Composable
     private fun Controls(modifier: Modifier) {
-        Surface(modifier, color = colors.surface, shadowElevation = 10.dp) {
+        Surface(modifier, color = colors.surface, shadowElevation = 10.dp,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                if (simulating) {
+                    Playback()
+                    return@Column
+                }
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     if (mirroring) {
                         TextButton(host::mirror) { Text("Google Maps → S5   ·   Dừng chuyển chỉ dẫn") }
@@ -188,6 +256,13 @@ internal class Planner {
                         Endpoints()
                         Spacer(Modifier.height(9.dp))
                         Transport()
+                        if (target.isEmpty() && origin.isEmpty() && !mirroring && busy.isEmpty()) {
+                            TextButton(host::sample, Modifier.fillMaxWidth()) {
+                                Icon(Icons.Default.PlayArrow, null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("Thử tuyến TP.HCM · Không cần GPS")
+                            }
+                        }
                         if (busy.isNotEmpty() || error.isNotEmpty() || guidance.isNotEmpty()) {
                             Row(Modifier.padding(top = 9.dp).semantics { liveRegion = LiveRegionMode.Polite },
                                 verticalAlignment = Alignment.CenterVertically) {
@@ -216,8 +291,15 @@ internal class Planner {
                                 Icon(Icons.AutoMirrored.Filled.List, "Từng chặng")
                             }
                         }
-                        Button(host::primary, Modifier.weight(1f).heightIn(min = 54.dp), enabled = busy.isEmpty(),
-                            shape = RoundedCornerShape(18.dp),
+                        if (route != null && !active && !mirroring) {
+                            FilledTonalButton(host::simulate, Modifier.weight(1f).heightIn(min = 54.dp),
+                                shape = RoundedCornerShape(18.dp), enabled = !preparing,
+                                contentPadding = PaddingValues(horizontal = 4.dp)) {
+                                Text("Mô phỏng", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                            }
+                        }
+                        Button(host::primary, Modifier.weight(1f).heightIn(min = 54.dp), enabled = busy.isEmpty() && !preparing,
+                            contentPadding = PaddingValues(horizontal = 6.dp), shape = RoundedCornerShape(18.dp),
                             colors = if (active) ButtonDefaults.buttonColors(colors.error, colors.onError)
                                 else ButtonDefaults.buttonColors()) {
                             if (active) Box(Modifier.size(15.dp).background(colors.onError, RoundedCornerShape(3.dp)))
@@ -241,7 +323,7 @@ internal class Planner {
     private fun Endpoints() {
         if (target.isEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Đi đâu?", fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.7).sp)
+                Text("Bản đồ", fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.7).sp)
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                     TextButton({ pane = Pane.Start }) {
                         Icon(Icons.Default.LocationOn, null, Modifier.size(18.dp))
@@ -254,7 +336,7 @@ internal class Planner {
                     verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Search, null, tint = colors.primary)
                     Spacer(Modifier.width(10.dp))
-                    Text("Tìm địa điểm hoặc tọa độ", fontSize = 16.sp, color = colors.onSurfaceVariant,
+                    Text("Tìm điểm đến, dán link hoặc tọa độ", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 16.sp, color = colors.onSurfaceVariant,
                         modifier = Modifier.weight(1f))
                     IconButton({ host.saved(false) }) { Icon(Icons.Default.Star, "Địa điểm đã lưu", tint = colors.primary) }
                 }
@@ -323,7 +405,7 @@ internal class Planner {
 
     @Composable
     private fun MapStyle(prefs: android.content.SharedPreferences, name: String, entries: List<String>) {
-        var selected by remember { mutableIntStateOf(prefs.getInt(name, 0)) }
+        var selected by remember { mutableIntStateOf(prefs.getInt(name, if (name == "mapTime") 2 else 0)) }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             entries.forEachIndexed { i, text ->
                 FilterChip(selected == i, {
@@ -399,7 +481,7 @@ internal class Planner {
                         if (!zepp) {
                             Text(device, color = colors.primary, fontWeight = FontWeight.Medium)
                             if (connected) {
-                                if (!active) {
+                                if (!active && !simulating) {
                                     FilledTonalButton(host::mirror, Modifier.fillMaxWidth()) {
                                         Text(if (mirroring) "Dừng Google Maps" else "Theo chỉ dẫn Google Maps")
                                     }
@@ -417,9 +499,15 @@ internal class Planner {
                                     }
                                     Text("Vị trí khoảng 2 giây/lần. Ảnh tùy tốc độ kết nối. Cập nhật nhanh tốn pin hơn.",
                                         color = colors.onSurfaceVariant, fontSize = 13.sp)
-                                    MapStyle(prefs, "mapLayer", listOf("Đường", "Đầy đủ", "Chỉ tuyến"))
-                                    MapStyle(prefs, "mapTime", listOf("Tự động", "Ngày", "Đêm"))
-                                    if (!active && route != null) {
+                                    TextButton(host::toggleSatellite) {
+                                        Text(if (satellite) "Vệ tinh · Chuyển sang đường phố" else "Đổi sang nền vệ tinh")
+                                    }
+                                    if (!satellite) {
+                                        MapStyle(prefs, "mapLayer", listOf("Đường", "Đầy đủ", "Chỉ tuyến"))
+                                        MapStyle(prefs, "mapTime", listOf("Tự động", "Ngày", "Đêm"))
+                                    } else Text("Ảnh Sentinel-2 năm 2025 · EOX · CC BY-NC-SA 4.0. Chỉ dùng phi thương mại.",
+                                        color = colors.onSurfaceVariant, fontSize = 13.sp)
+                                    if (!active && !simulating && route != null) {
                                         FilledTonalButton(host::preload, Modifier.fillMaxWidth()) {
                                             Text(if (preparing) "Hủy tải trước" else "Tải trước bản đồ lên S5")
                                         }
@@ -428,8 +516,8 @@ internal class Planner {
                                     }
                                 }
                                 Option("Mở bản đồ trên S5", Icons.Default.LocationOn, host::openMap)
-                                if (!mirroring && !preparing) Option("Gửi ảnh giữa bản đồ", Icons.AutoMirrored.Filled.Send) { close(); host.snapshot() }
-                                if (!active && !mirroring && !preparing) Option("Thử rung và mũi tên", Icons.Default.Notifications, host::testTurn)
+                                if (!satellite && !simulating && !mirroring && !preparing) Option("Gửi ảnh giữa bản đồ", Icons.AutoMirrored.Filled.Send) { close(); host.snapshot() }
+                                if (!simulating && !active && !mirroring && !preparing) Option("Thử rung và mũi tên", Icons.Default.Notifications, host::testTurn)
                             } else {
                                 Text("Mở WristKit → Bản đồ trên S5, sau đó kết nối qua Mi Fitness.",
                                     color = colors.onSurfaceVariant)
@@ -463,7 +551,7 @@ internal class Planner {
                         HorizontalDivider(color = colors.outlineVariant)
                     }
                     else -> item {
-                        if (!active) {
+                        if (!active && !simulating) {
                             Provider()
                             if (target.isNotEmpty()) {
                                 Option("Ghi hoặc xóa cảnh báo tại đích", Icons.Default.Notifications) { close(); host.markHere() }
@@ -474,7 +562,7 @@ internal class Planner {
                             Option("Từng chặng từ điểm đi", Icons.AutoMirrored.Filled.List) { pane = Pane.Steps }
                         }
                         if (target.isNotEmpty()) Option("Lưu điểm đến", Icons.Default.Star) { close(); host.saved(true) }
-                        if (!active) {
+                        if (!active && !simulating) {
                             Option("Quản lý địa điểm đã lưu", Icons.Default.Edit) { close(); host.saved(false) }
                             if (origin.isNotEmpty() || target.isNotEmpty())
                                 Option("Xóa tuyến và hai điểm", Icons.Default.Delete) { close(); host.reset() }

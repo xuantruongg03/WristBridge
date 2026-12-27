@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 internal enum class Section(val label: String) {
-    WATCH("Đồng hồ"), FACES("Mặt số"), JOURNEY("Hành trình"), N5("Nhắc N5"), TOOLS("Tiện ích")
+    WATCH("Đồng hồ"), FACES("Mặt số"), MAP("Bản đồ"), N5("Nhắc N5"), TOOLS("Tiện ích")
 }
 internal enum class Detail { DEVICES, KIT, LOG, PERSONAL, ALERTS }
 
@@ -39,7 +39,7 @@ internal fun compactWindow(height: Int): Boolean {
 }
 
 @Composable
-internal fun BridgeNavigation(active: Section, busy: Boolean, recording: Boolean, go: (Section) -> Unit) {
+internal fun BridgeNavigation(active: Section, busy: Boolean, go: (Section) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val compact = compactWindow(520)
     Surface(color = colors.surface) {
@@ -48,14 +48,15 @@ internal fun BridgeNavigation(active: Section, busy: Boolean, recording: Boolean
             Row(Modifier.fillMaxWidth().selectableGroup()) {
                 Section.entries.forEach { tab ->
                     val chosen = tab == active
-                    val tint = if (chosen) colors.primary else colors.onSurfaceVariant
+                    val map = tab == Section.MAP
+                    val tint = if (chosen || map) colors.primary else colors.onSurfaceVariant
                     Column(Modifier.weight(1f).selectable(chosen, role = Role.Tab, onClick = { go(tab) })
                         .padding(vertical = if (compact) 2.dp else 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.size(56.dp, 30.dp)
-                            .background(if (chosen) colors.primaryContainer else Color.Transparent, CircleShape),
+                            .background(if (map) colors.primary else if (chosen) colors.primaryContainer else Color.Transparent, CircleShape),
                             contentAlignment = Alignment.Center) {
-                            TabGlyph(tab, tint)
-                            if (tab == Section.WATCH && busy || tab == Section.JOURNEY && recording) {
+                            TabGlyph(tab, if (map) colors.onPrimary else tint)
+                            if (tab == Section.WATCH && busy) {
                                 Box(Modifier.align(Alignment.TopEnd).size(7.dp).background(colors.primary, CircleShape))
                             }
                         }
@@ -90,7 +91,7 @@ private fun TabGlyph(tab: Section, tint: Color) {
                         moveTo(12f,17f); lineTo(12f,19f)
                     }
                 }
-                Section.JOURNEY -> {
+                Section.MAP -> {
                     contour {
                         moveTo(2f,6f); lineTo(8.5f,3f); lineTo(15.5f,6f); lineTo(22f,3f)
                         lineTo(22f,18f); lineTo(15.5f,21f); lineTo(8.5f,18f); lineTo(2f,21f); close()

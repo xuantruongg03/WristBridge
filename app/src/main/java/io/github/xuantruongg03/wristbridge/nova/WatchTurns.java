@@ -39,16 +39,28 @@ final class WatchTurns {
       announced[index] = (byte) level;
       pulses = level;
     }
-    return new Prompt(
-        guidance,
-        routeId + "-" + index,
-        cue.direction,
-        cue.instruction,
-        left,
-        guide.route.length - guide.progress,
-        turn && level == 2,
-        pulses,
-        false);
+    Prompt result =
+        new Prompt(
+            guidance,
+            routeId + "-" + index,
+            cue.direction,
+            cue.instruction,
+            left,
+            guide.route.length - guide.progress,
+            turn && level == 2,
+            pulses,
+            false);
+    if (guide.route.minutes > 0 && guide.route.length > 0)
+      result.minutes =
+          Math.max(
+              1, (int) Math.round(guide.route.minutes * result.remaining / guide.route.length));
+    if (index + 1 < guide.route.cues.size()) {
+      Route.Cue following = guide.route.cues.get(index + 1);
+      if (following.offset - cue.offset <= 400
+          && !following.direction.equals("straight")
+          && !following.direction.equals("finish")) result.after = following.direction;
+    }
+    return result;
   }
 
   // Put the action first so short Zepp notification previews retain the turn.
@@ -104,6 +116,9 @@ final class WatchTurns {
     final String text, id, direction, label;
     final int pulses;
     RoadAtlas.State road;
+    int minutes;
+    String after;
+    boolean simulation;
     final double meters, remaining;
     final boolean near, demo;
 
@@ -136,6 +151,7 @@ final class WatchTurns {
                 .put("v", 1)
                 .put("seq", sequence)
                 .put("turn", text.substring(0, Math.min(text.length(), 86)));
+        if (simulation) m.put("sim", true);
         if (receipt != null) m.put("turnId", receipt);
         if (id != null) {
           m.put("cue", id)
@@ -145,6 +161,8 @@ final class WatchTurns {
               .put("remaining", Math.round(remaining))
               .put("near", near)
               .put("pulse", pulses);
+          if (minutes > 0) m.put("mins", minutes);
+          if (after != null) m.put("after", after);
           if (road != null) road.write(m);
           if (demo) m.put("demo", true);
         }

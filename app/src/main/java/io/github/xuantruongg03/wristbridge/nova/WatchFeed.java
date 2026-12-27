@@ -19,6 +19,7 @@ final class WatchFeed {
   private String shownId;
   private long lastPin;
   private Route route;
+  private double roadAt = -1, travel = Double.NaN;
   private WatchPlan.Frame[] sheets;
   private String[] ids;
   private Route cached;
@@ -28,6 +29,7 @@ final class WatchFeed {
 
   void invalidate() {
     batch++;
+    if (preparing || cached != null || pinned != null) link.purge();
     cached = null;
     ids = null;
     sheets = null;
@@ -147,11 +149,15 @@ final class WatchFeed {
       float speed,
       double heading,
       double left,
-      double progress) {
+      double progress,
+      boolean showMarkers,
+      boolean hasHeading) {
     if (plan == null || !link.connected()) return;
     long now = now();
     if (!plan.fix(fix, measured, speed, now, heading, left)) return;
     route = path;
+    roadAt = showMarkers ? progress : -1;
+    travel = hasHeading ? heading : Double.NaN;
     main.removeCallbacks(expiry);
     main.postDelayed(expiry, WatchPlan.MAX_AGE - (now - measured));
     if (cached == path && progress >= 0) {
@@ -161,7 +167,7 @@ final class WatchFeed {
       if (Math.hypot(x - 240, y - 240) < 145) {
         pinned = ids[i];
         awake.acquire(1200);
-        link.position(pinned, x, y, 0);
+        link.position(pinned, x, y, 0, travel, route.roads.markers(route, frame, roadAt));
         return;
       }
     }
@@ -176,7 +182,14 @@ final class WatchFeed {
     // Short wake period for a position-only message. Never shorten the image transfer lock.
     if (!rendering && !link.busy()) awake.acquire(1200);
     lastPin = fix.time;
-    link.position(shownId, shown.watchX(fix.center), shown.watchY(fix.center), shown.heading);
+    WatchPlan.Frame view = shown.lookAhead();
+    link.position(
+        shownId,
+        view.watchX(fix.center),
+        view.watchY(fix.center),
+        view.heading,
+        travel,
+        route.roads.markers(route, view, roadAt));
   }
 
   private void pump() {
@@ -188,7 +201,7 @@ final class WatchFeed {
     WatchPlan request = plan;
     renderer.render(
         route,
-        frame,
+        frame.lookAhead(),
         (jpeg, fallback) -> {
           if (request != plan) return;
           rendering = false;
@@ -222,6 +235,7 @@ final class WatchFeed {
   }
 
   void pause() {
+    if (route != null && cached == null && !preparing) link.purge();
     invalidate();
     main.removeCallbacks(expiry);
     route = null;

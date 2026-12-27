@@ -17,13 +17,11 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 class MainActivity : ComponentActivity() {
-    private val journeyRequest = androidx.compose.runtime.mutableIntStateOf(0)
     private val model by viewModels<BridgeModel>()
     private val client by viewModels<WristKitClient>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (intent.action == OPEN_JOURNEY) journeyRequest.intValue++
         enableEdgeToEdge()
         setContent {
             val state by model.state.collectAsStateWithLifecycle()
@@ -33,7 +31,6 @@ class MainActivity : ComponentActivity() {
             val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), model::selectRpk)
             val zip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), model::selectZip)
             BridgeScreen(
-                journeyRequest = journeyRequest.intValue,
                 client = client,
                 pickZip = {
                     if (model.beginZip()) {
@@ -80,11 +77,6 @@ class MainActivity : ComponentActivity() {
                 }
             )
         }
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        if (intent.action == OPEN_JOURNEY) journeyRequest.intValue++
     }
 
     override fun onResume() {

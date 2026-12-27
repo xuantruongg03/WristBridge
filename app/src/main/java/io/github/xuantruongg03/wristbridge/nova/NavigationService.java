@@ -110,6 +110,10 @@ public final class NavigationService extends Service implements LocationListener
         new NotificationChannel(CHANNEL, "Chỉ đường", NotificationManager.IMPORTANCE_DEFAULT));
   }
 
+  double direction() {
+    return course.hasCourse() && latest != null && accuracy <= 25 ? heading : Double.NaN;
+  }
+
   boolean active() {
     return guide != null;
   }
@@ -172,7 +176,7 @@ public final class NavigationService extends Service implements LocationListener
     timer.removeCallbacks(stale);
     if (active()) {
       gps.removeUpdates(this);
-      if (!guide.arrived) link.turn("Đã dừng chỉ đường");
+      link.turn(guide.arrived ? "Đã đến đích" : "Đã dừng chỉ đường");
     }
     guide = null;
     trip = null;
@@ -324,7 +328,9 @@ public final class NavigationService extends Service implements LocationListener
           speed,
           heading,
           guide.off ? Double.POSITIVE_INFINITY : left,
-          guide.off ? -1 : guide.progress);
+          guide.off ? -1 : guide.progress,
+          status == null && accuracy <= 25 && guide.deviation <= 18 && now - measured <= 8000,
+          course.hasCourse() && accuracy <= 25 && now - measured <= 8000);
     if (callback != null) callback.accept(latest);
     if (guide != null && guide.arrived) end();
   }

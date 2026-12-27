@@ -38,6 +38,10 @@ final class TravelHeading {
     return value();
   }
 
+  boolean hasCourse() {
+    return Double.isFinite(degrees);
+  }
+
   private double value() {
     return Double.isFinite(degrees) ? degrees : 0;
   }

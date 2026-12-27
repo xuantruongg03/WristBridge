@@ -70,7 +70,11 @@ public final class MapActivity extends ComponentActivity implements LocationList
             invalidatePlan();
             syncTrip();
             draw(true);
-          } else if (destination != null && route == null && pendingRoute == null && !waitingGps) {
+          } else if (destination != null
+              && route == null
+              && pendingRoute == null
+              && !waitingGps
+              && simulation == null) {
             plan();
           }
           refresh();
@@ -123,7 +127,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
           map.addOnCameraMoveStartedListener(
               reason -> {
                 rendered = false;
-                if (active() && reason == 1) following = false;
+                if ((active() || simulation != null) && reason == 1) following = false;
               });
           map.getUiSettings().setAttributionEnabled(false);
           map.getUiSettings().setLogoEnabled(false);
@@ -134,10 +138,15 @@ public final class MapActivity extends ComponentActivity implements LocationList
                     && b > t
                     && (r - l != or - ol || b - t != ob - ot)
                     && route != null
-                    && !active())
+                    && !active()
+                    && simulation == null)
                   view.post(
                       () -> {
-                        if (!isDestroyed() && ready && !active() && route != null) fitRoute();
+                        if (!isDestroyed()
+                            && ready
+                            && !active()
+                            && simulation == null
+                            && route != null) fitRoute();
                       });
               });
           if (state == null)
@@ -160,10 +169,14 @@ public final class MapActivity extends ComponentActivity implements LocationList
     ready = false;
     rendered = false;
     map.setStyle(
-        WatchRenderer.STYLE,
+        satellite()
+            ? new Style.Builder().fromJson(SatelliteStyle.JSON)
+            : new Style.Builder().fromUri(WatchRenderer.STYLE),
         s -> {
           ready = true;
-          draw(true);
+          draw(!active() && simulation == null);
+          if (visible && simulation != null)
+            showPosition(simulation.location(), simulation.course(), true);
           refresh();
         });
   }
@@ -226,6 +239,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
 
   @Override
   protected void onStop() {
+    stopPreview();
     cancelGps();
     view.onStop();
     super.onStop();
@@ -239,6 +253,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
 
   @Override
   protected void onDestroy() {
+    stopPreview();
     generation++;
     worker.shutdownNow();
     main.removeCallbacksAndMessages(null);
@@ -263,6 +278,10 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   private boolean canChange() {
+    if (simulation != null) {
+      toast("Dừng mô phỏng trước khi đổi tuyến");
+      return false;
+    }
     if (active()) {
       toast("Dừng chỉ đường trước khi đổi tuyến");
       return false;
@@ -271,6 +290,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   private void invalidatePlan() {
+    sampleRequested = false;
     generation++;
     if (pendingRoute != null) pendingRoute.cancel(true);
     pendingRoute = null;
@@ -296,6 +316,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   private void refresh() {
+    planner.setSatellite(satellite());
     planner.setActive(active());
     planner.setRoadText(active() ? nav.roadText : "");
     planner.setMirroring(nav != null && nav.mirroring);
@@ -434,8 +455,12 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void plan() {
-    if (active() || destination == null || !serviceReady || waitingGps || pendingRoute != null)
-      return;
+    if (simulation != null
+        || active()
+        || destination == null
+        || !serviceReady
+        || waitingGps
+        || pendingRoute != null) return;
     planner.setError("");
     if (origin == null || (gpsFixTime > 0 && SystemClock.elapsedRealtime() - gpsFixTime > 90000)) {
       locate();
@@ -461,12 +486,17 @@ public final class MapActivity extends ComponentActivity implements LocationList
                       route = result;
                       draw(true);
                       refresh();
+                      if (sampleRequested) {
+                        sampleRequested = false;
+                        simulate();
+                      }
                     });
               } catch (Exception e) {
                 main.post(
                     () -> {
                       if (token != generation || isFinishing()) return;
                       pendingRoute = null;
+                      sampleRequested = false;
                       planner.setError(
                           !key.isEmpty()
                               ? "VIETMAP chưa trả tuyến. Kiểm tra khóa hoặc đổi nguồn trong Tùy"
@@ -481,6 +511,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void primary() {
+    if (simulation != null) return;
     if (active()) {
       nav.end();
       draw(true);
@@ -489,7 +520,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   private void begin() {
-    if (nav == null || route == null) return;
+    if (nav == null || route == null || simulation != null) return;
     cancelGps();
     try {
       generation++;
@@ -543,6 +574,11 @@ public final class MapActivity extends ComponentActivity implements LocationList
 
   @SuppressLint("MissingPermission")
   void locate() {
+    if (simulation != null) {
+      following = true;
+      previewTick();
+      return;
+    }
     if (active()) {
       following = true;
       if (ready && current != null)
@@ -634,13 +670,192 @@ public final class MapActivity extends ComponentActivity implements LocationList
     }
     refresh();
     if (!active() && "Đã đến đích".equals(nav.guidance)) planner.setGuidance(nav.guidance);
+    if (active() && fix != null) showPosition(fix, nav.direction(), false);
+    else if (simulation == null) planner.setCompass("");
+  }
+
+  private RouteSimulation simulation;
+  private final Runnable playback = this::previewTick;
+  private boolean sampleRequested;
+  private final Icon[] directions = new Icon[16];
+
+  private Icon directionPin(double heading) {
+    if (!Double.isFinite(heading)) return pin(0xff155ce3);
+    int slot =
+        Math.floorMod((int) Math.round((heading - map.getCameraPosition().bearing) / 22.5), 16);
+    if (directions[slot] != null) return directions[slot];
+    int size = dp(44);
+    Bitmap icon = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+    Canvas c = new Canvas(icon);
+    c.scale(size / 44f, size / 44f);
+    c.rotate(slot * 22.5f, 22, 22);
+    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    android.graphics.Path arrow = new android.graphics.Path();
+    arrow.moveTo(22, 3);
+    arrow.lineTo(36, 36);
+    arrow.lineTo(22, 30);
+    arrow.lineTo(8, 36);
+    arrow.close();
+    p.setColor(0xff0968ef);
+    c.drawPath(arrow, p);
+    p.setStyle(Paint.Style.STROKE);
+    p.setStrokeWidth(3f);
+    p.setStrokeJoin(Paint.Join.ROUND);
+    p.setColor(Color.WHITE);
+    c.drawPath(arrow, p);
+    return directions[slot] = IconFactory.getInstance(this).fromBitmap(icon);
+  }
+
+  private static String courseLabel(double bearing) {
+    if (!Double.isFinite(bearing)) return "";
+    return new String[] {"Bắc", "Đông Bắc", "Đông", "Đông Nam", "Nam", "Tây Nam", "Tây", "Tây Bắc"}
+            [(int) Math.round(bearing / 45) % 8]
+        + " · "
+        + (Math.round(bearing) % 360)
+        + "°";
+  }
+
+  private void showPosition(Point fix, double bearing, boolean trial) {
     if (!visible || fix == null || !ready) return;
+    planner.setCompass(courseLabel(bearing));
+    Icon icon = directionPin(bearing);
     if (current == null)
       current =
           map.addMarker(
-              new MarkerOptions().position(latLng(fix)).icon(pin(0xff155ce3)).title("Bạn"));
-    else current.setPosition(latLng(fix));
-    if (following) map.moveCamera(CameraUpdateFactory.newLatLngZoom(latLng(fix), 16));
+              new MarkerOptions()
+                  .position(latLng(fix))
+                  .icon(icon)
+                  .title(trial ? "Mô phỏng" : "Bạn"));
+    else {
+      current.setPosition(latLng(fix));
+      if (current.getIcon() != icon) current.setIcon(icon);
+    }
+    if (following)
+      map.moveCamera(CameraUpdateFactory.newLatLngZoom(latLng(fix), trial ? 15.5 : 16));
+  }
+
+  boolean satellite() {
+    return getSharedPreferences("planner", MODE_PRIVATE).getBoolean("satellite", true);
+  }
+
+  void toggleSatellite() {
+    boolean enable = !satellite();
+    var prefs =
+        getSharedPreferences("planner", MODE_PRIVATE).edit().putBoolean("satellite", enable);
+    if (enable) prefs.putInt("mapLayer", 0);
+    prefs.apply();
+    styleChanged();
+    load();
+  }
+
+  void sample() {
+    if (!canChange() || nav == null || nav.mirroring || waitingGps || pendingRoute != null) return;
+    if (route != null) {
+      simulate();
+      return;
+    }
+    // Explicit city pair. Neither endpoint nor playback consults LocationManager.
+    origin = new Point(10.7721, 106.6980);
+    fromLabel = "Chợ Bến Thành";
+    destination = new Point(10.7867, 106.7056);
+    target = "Thảo Cầm Viên";
+    gpsFixTime = 0;
+    changed();
+    sampleRequested = true;
+  }
+
+  void simulate() {
+    if (nav == null
+        || active()
+        || simulation != null
+        || route == null
+        || nav.mirroring
+        || nav.maps.preparing()
+        || !visible) return;
+    following = true;
+    simulation = new RouteSimulation(route, profile, SystemClock.elapsedRealtime());
+    nav.maps.begin(route);
+    planner.setSimulating(true);
+    previewTick();
+  }
+
+  void previewToggle() {
+    if (simulation == null) return;
+    simulation.toggle(SystemClock.elapsedRealtime());
+    previewTick();
+  }
+
+  void previewSpeed() {
+    if (simulation == null) return;
+    simulation.speedUp(SystemClock.elapsedRealtime());
+    previewTick();
+  }
+
+  void previewSeek(float fraction) {
+    if (simulation == null) return;
+    simulation.seek(simulation.route.length * fraction, SystemClock.elapsedRealtime());
+    resyncPreview();
+  }
+
+  void previewNext() {
+    if (simulation == null) return;
+    simulation.approach(SystemClock.elapsedRealtime());
+    resyncPreview();
+  }
+
+  private void resyncPreview() {
+    following = true;
+    if (nav != null && !active()) nav.maps.pause();
+    previewTick();
+  }
+
+  private void previewTick() {
+    main.removeCallbacks(playback);
+    RouteSimulation s = simulation;
+    if (s == null) return;
+    if (!visible || nav == null || active() || nav.mirroring) {
+      stopPreview();
+      return;
+    }
+    long now = SystemClock.elapsedRealtime();
+    s.tick(now);
+    Point pos = s.location();
+    double bearing = s.course();
+    WatchTurns.Prompt prompt = s.prompt();
+    planner.setFraction((float) (s.cursor.progress / s.route.length));
+    planner.setPaused(s.paused);
+    planner.setMultiplier(s.rate);
+    planner.setTrialCue(s.text());
+    planner.setTrialRoad(prompt.road.display());
+    planner.setTrialRemaining(Route.distance(s.route.length - s.cursor.progress));
+    showPosition(pos, bearing, true);
+    if (s.cursor.arrived) {
+      nav.maps.pause();
+      if (nav.link.connected()) nav.link.turn("Mô phỏng · Đã đến đích");
+      return;
+    }
+    if (nav.link.connected()) {
+      nav.link.turn(prompt, false);
+      nav.maps.fix(
+          s.route, pos, now, (float) s.speed, bearing, s.left(), s.cursor.progress, true, true);
+    }
+    main.postDelayed(playback, s.paused ? 2500 : 1000);
+  }
+
+  void stopPreview() {
+    sampleRequested = false;
+    main.removeCallbacks(playback);
+    if (simulation == null) return;
+    simulation = null;
+    planner.setSimulating(false);
+    planner.setCompass("");
+    if (nav != null && !active() && !nav.mirroring) {
+      nav.maps.pause();
+      nav.link.turn("Đã dừng mô phỏng");
+    }
+    following = true;
+    draw(true);
+    refresh();
   }
 
   void markHere() {
@@ -697,7 +912,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void mirror() {
-    if (active() || nav == null || !nav.link.connected()) return;
+    if (simulation != null || active() || nav == null || !nav.link.connected()) return;
     if (nav.mirroring) {
       nav.end();
       refresh();
@@ -745,7 +960,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void preload() {
-    if (active() || nav == null || nav.mirroring || route == null) return;
+    if (simulation != null || active() || nav == null || nav.mirroring || route == null) return;
     nav.maps.preload(route);
     deviceStatus(nav.link.status);
   }
@@ -822,6 +1037,10 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void snapshot() {
+    if (satellite()) {
+      toast("Chuyển sang nền đường phố để lưu ảnh thủ công.");
+      return;
+    }
     if (nav == null || !nav.link.connected()) {
       if (nav != null) nav.link.connect(this);
       return;
@@ -883,18 +1102,34 @@ public final class MapActivity extends ComponentActivity implements LocationList
     new AlertDialog.Builder(this)
         .setTitle("Bản đồ WristBridge")
         .setMessage(
-            "MapLibre · OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors (ODbL). Tải bản"
-                + " đồ trực tuyến theo vùng bạn xem. Từ khóa tìm kiếm được gửi đến Photon. Hai điểm"
-                + " được gửi đến Valhalla cho xe máy hoặc OSRM cho phương tiện khác.\n\n"
+            SatelliteStyle.ATTRIBUTION
+                + "\n"
+                + "https://maps.eox.at · CC BY-NC-SA 4.0. Ảnh năm 2025 đã phủ đường phố và chỉ dẫn,"
+                + " chỉ dùng phi thương mại. Nền vệ tinh gửi vùng bản đồ tới EOX.\n\n"
+                + "MapLibre · OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors (ODbL)."
+                + " Tải bản đồ trực tuyến theo vùng bạn xem. Từ khóa tìm kiếm được gửi đến Photon."
+                + " Hai điểm được gửi đến Valhalla cho xe máy hoặc OSRM cho phương tiện khác.\n\n"
                 + "Khi lệch tuyến, vị trí GPS và điểm đến được gửi lại để tìm đường, cả khi khóa"
-                + " màn hình. XMS chỉ gửi cho đồng hồ bạn chọn. Ảnh đã gửi được lưu trên đồng hồ."
-                + " GPX chứa toàn bộ tọa độ tuyến.\n\n"
+                + " màn hình. XMS chỉ gửi cho đồng hồ bạn chọn. Ảnh tự động được dọn sau phiên. Ảnh"
+                + " lưu thủ công vẫn giữ lại. GPX chứa toàn bộ tọa độ tuyến.\n\n"
                 + "Giới hạn tốc độ và cảnh báo Việt Nam từ OSM qua Geofabrik, ODbL 1.0. Dữ liệu"
                 + " chưa đầy đủ. Nếu chọn VIETMAP, tọa độ và khóa tạm thời được gửi đến dịch vụ"
                 + " Route v4 của VIETMAP. Google Maps chỉ chuyển điểm đến hoặc nội dung chỉ dẫn qua"
                 + " thông báo trong phiên bạn bật.\n\n"
                 + "Hãy tuân theo biển báo và dừng xe trước khi thao tác.")
         .setPositiveButton("Đóng", null)
+        .setNegativeButton(
+            "Giấy phép ảnh",
+            (d, i) -> {
+              try {
+                startActivity(
+                    new Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse("https://cloudless.eox.at/license-non-commercial")));
+              } catch (ActivityNotFoundException e) {
+                toast("cloudless.eox.at");
+              }
+            })
         .setNeutralButton(
             "Bản quyền",
             (d, i) -> {

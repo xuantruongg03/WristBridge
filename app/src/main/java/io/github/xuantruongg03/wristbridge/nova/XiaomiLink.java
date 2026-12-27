@@ -37,7 +37,7 @@ final class XiaomiLink {
   Runnable disconnected, onReady;
   Consumer<String> missingMap;
   private Consumer<String> receipt;
-  private boolean schematic;
+  private boolean schematic, satellite;
   private final Runnable liveTimeout = () -> finishImage(false);
 
   String status = "Chưa kết nối S5";
@@ -263,6 +263,11 @@ final class XiaomiLink {
   }
 
   void position(String imageId, int x, int y, double heading) {
+    position(imageId, x, y, heading, Double.NaN, new org.json.JSONArray());
+  }
+
+  void position(
+      String imageId, int x, int y, double heading, double course, org.json.JSONArray marks) {
     if (!ready) return;
     if (x < 60 || y < 60 || x > 420 || y > 420) x = y = -1;
     String data =
@@ -274,8 +279,19 @@ final class XiaomiLink {
             + y
             + ",\"top\":"
             + Math.round(heading) % 360
+            + ",\"rot\":"
+            + (Double.isFinite(course) ? Math.round((course - heading + 360) / 22.5) % 16 : -1)
+            + ",\"marks\":"
+            + marks
             + "}";
     api.sendMessage(node, data.getBytes(StandardCharsets.UTF_8));
+  }
+
+  void purge() {
+    if (!ready) return;
+    sequence = Math.max(sequence + 1, android.os.SystemClock.elapsedRealtime());
+    api.sendMessage(
+        node, ("{\"v\":1,\"purge\":1,\"seq\":" + sequence + "}").getBytes(StandardCharsets.UTF_8));
   }
 
   void cancelLive() {
@@ -330,6 +346,10 @@ final class XiaomiLink {
       state("Ảnh quá lớn");
       return;
     }
+    satellite =
+        receipt != null
+            && !schematic
+            && app.getSharedPreferences("planner", 0).getBoolean("satellite", true);
     frameId =
         slot < 0
             ? UUID.randomUUID().toString().substring(0, 16)
@@ -361,6 +381,7 @@ final class XiaomiLink {
             + ",\"n\":"
             + count()
             + (receipt == null ? "" : ",\"live\":1")
+            + (satellite ? ",\"sat\":1" : "")
             + ",\"d\":\""
             + piece
             + "\"}";

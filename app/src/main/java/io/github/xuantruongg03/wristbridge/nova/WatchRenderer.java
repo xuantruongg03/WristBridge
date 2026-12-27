@@ -31,8 +31,9 @@ final class WatchRenderer {
     android.content.SharedPreferences prefs =
         app.getSharedPreferences("planner", Context.MODE_PRIVATE);
     int map = prefs.getInt("mapLayer", 0);
+    if (prefs.getBoolean("satellite", true)) return SatelliteStyle.JSON;
     if (map == 2) return "";
-    int time = prefs.getInt("mapTime", 0), hour = java.time.LocalTime.now().getHour();
+    int time = prefs.getInt("mapTime", 2), hour = java.time.LocalTime.now().getHour();
     boolean dark = time == 2 || time == 0 && (hour < 6 || hour >= 18);
     return dark
         ? "https://tiles.openfreemap.org/styles/dark"
@@ -83,7 +84,10 @@ final class WatchRenderer {
                     .withPixelRatio(1f)
                     .withCameraPosition(camera)
                     .withLogo(false)
-                    .withStyleBuilder(new Style.Builder().fromUri(uri)));
+                    .withStyleBuilder(
+                        uri.equals(SatelliteStyle.JSON)
+                            ? new Style.Builder().fromJson(uri)
+                            : new Style.Builder().fromUri(uri)));
       } else engine.setCameraPosition(camera);
       engine.start(
           snapshot -> {
@@ -134,7 +138,7 @@ final class WatchRenderer {
       Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
       if (background != null)
         canvas.drawBitmap(background, null, new Rect(0, 0, size, size), paint);
-      else canvas.drawColor(0xff112934);
+      else canvas.drawColor(0xff060a0f);
       // Project into the same heading-up, pitch-zero Web Mercator plane as the snapshot.
       Path path = new Path();
       float lastX = 0, lastY = 0;
@@ -154,11 +158,11 @@ final class WatchRenderer {
       paint.setStyle(Paint.Style.STROKE);
       paint.setStrokeCap(Paint.Cap.ROUND);
       paint.setStrokeJoin(Paint.Join.ROUND);
-      paint.setStrokeWidth(8);
-      paint.setColor(Color.WHITE);
+      paint.setStrokeWidth(11);
+      paint.setColor(0xff0b213d);
       canvas.drawPath(path, paint);
-      paint.setStrokeWidth(5);
-      paint.setColor(0xff1354dc);
+      paint.setStrokeWidth(8);
+      paint.setColor(0xff3284ff);
       canvas.drawPath(path, paint);
       paint.setStyle(Paint.Style.FILL);
       paint.setColor(0xffeb532d);
@@ -167,13 +171,13 @@ final class WatchRenderer {
         paint.setColor(Color.WHITE);
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setTextSize(14);
-        canvas.drawText("Chỉ tuyến · Không có nền", size / 2f, 42, paint);
+        canvas.drawText("Chỉ tuyến · Không có nền", size / 2f, 74, paint);
       }
       ByteArrayOutputStream bytes = new ByteArrayOutputStream();
       for (int quality : new int[] {73, 60, 46, 34}) {
         bytes.reset();
         if (!image.compress(Bitmap.CompressFormat.JPEG, quality, bytes)) return null;
-        if (bytes.size() <= 14 * 672) break;
+        if (bytes.size() <= 16 * 672) break;
       }
       return bytes.size() > 64 * 672 ? null : bytes.toByteArray();
     } finally {

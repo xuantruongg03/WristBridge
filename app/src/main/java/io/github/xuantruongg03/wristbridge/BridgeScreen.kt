@@ -79,18 +79,22 @@ internal fun BridgeScreen(
     refresh: () -> Unit,
     permission: () -> Unit,
     openSettings: () -> Unit,
-    journeyRequest: Int
 ) {
-    val app = LocalContext.current.applicationContext as BridgeApp
-    val recorder by app.journeys.recording.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val xms by client.status.collectAsStateWithLifecycle()
-    var section by rememberSaveable(journeyRequest) {
-        mutableStateOf(if (journeyRequest > 0) Section.JOURNEY else Section.WATCH)
-    }
-    var detail by rememberSaveable(journeyRequest) { mutableStateOf<Detail?>(null) }
+    var section by rememberSaveable { mutableStateOf(Section.WATCH) }
+    var detail by rememberSaveable { mutableStateOf<Detail?>(null) }
     val pages = rememberSaveableStateHolder()
     var editing by remember(state.selection, state.keyStatus) { mutableStateOf(false) }
-    fun go(target: Section) { section = target; detail = null }
+    fun go(target: Section) {
+        if (target == Section.MAP) {
+            context.startActivity(android.content.Intent(context, io.github.xuantruongg03.wristbridge.nova.MapActivity::class.java)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+            return
+        }
+        section = target
+        detail = null
+    }
     fun back() { if (detail != null) detail = null else go(Section.WATCH) }
     BackHandler(detail != null || section != Section.WATCH) { back() }
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Night else Day) {
@@ -128,14 +132,14 @@ internal fun BridgeScreen(
                                             true
                                         } else false
                                     }
-                                    Section.JOURNEY -> JourneyScreen(journeyRequest, client, xms, state.busy)
+                                    Section.MAP -> Unit
                                     Section.N5 -> ReminderScreen(state, ::back) { detail = Detail.KIT }
                                     Section.TOOLS -> ToolsScreen(xms.running) { detail = it }
                                 }
                             }
                         }
                     }
-                    BridgeNavigation(section, state.busy, recorder.active, ::go)
+                    BridgeNavigation(section, state.busy, ::go)
                 }
             }
         }
@@ -206,7 +210,6 @@ private fun WatchScreen(
     val colors = MaterialTheme.colorScheme
     val device = state.selected
     val access = state.devices?.access
-    val context = LocalContext.current
     val listState = rememberLazyListState()
     LaunchedEffect(state.busy) { if (state.busy) listState.scrollToItem(0) }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -221,29 +224,12 @@ private fun WatchScreen(
         }
         LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item {
-                Surface(
-                    onClick = {
-                        context.startActivity(android.content.Intent(context, io.github.xuantruongg03.wristbridge.nova.MapActivity::class.java)
-                            .putExtra("search", true))
-                    },
-                    shape = RoundedCornerShape(20.dp), color = colors.primaryContainer
-                ) {
-                    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Search, null, tint = colors.onPrimaryContainer)
-                        Spacer(Modifier.width(12.dp))
-                        Text("Tìm đường", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Icon(Icons.Default.LocationOn, null, tint = colors.primary)
-                    }
-                }
-            }
             item { Hero(state) }
             if (state.busy && !state.ready) item { SessionProgress(state) }
             if (!state.busy && (state.issue != null || state.completed)) item { Result(state) }
             if (state.installed && BundledKit.matches(state.rpk)) {
                 item { InfoCard("WristKit đã sẵn sàng",
-                    "Giữ bản mới nhất trên S5. Chờ Mi Fitness kết nối lại, mở biểu tượng bản đồ trong WristKit rồi chọn Bản đồ bên dưới.") }
+                    "Giữ bản mới nhất trên S5. Chờ Mi Fitness kết nối lại, mở biểu tượng bản đồ trong WristKit rồi chọn thẻ Bản đồ ở thanh dưới.") }
             } else if (state.installed) {
                 item { InfoCard("Cài đặt thành công", if (state.rpk?.isFace == true)
                     when (val revision = state.rpk?.versionName) {
@@ -314,7 +300,7 @@ private fun WatchScreen(
                         null -> CircularProgressIndicator()
                         Access.NEED_PERMISSION -> InfoCard(
                             "Cho phép kết nối Bluetooth",
-                            "WristBridge cần quyền Thiết bị ở gần để hiển thị đồng hồ đã ghép đôi và thử kết nối. Mục Hành trình hoạt động độc lập."
+                            "WristBridge cần quyền Thiết bị ở gần để hiển thị đồng hồ đã ghép đôi và thử kết nối. Bản đồ hoạt động độc lập."
                         )
                         Access.DISABLED -> InfoCard("Bluetooth đang tắt", "Bật Bluetooth trên điện thoại rồi quay lại đây.")
                         Access.UNAVAILABLE -> InfoCard("Không hỗ trợ Bluetooth", "Cần điện thoại Android hỗ trợ Bluetooth Classic.")

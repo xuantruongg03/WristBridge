@@ -1,6 +1,5 @@
 package io.github.xuantruongg03.wristbridge
 
-import android.content.Intent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -9,16 +8,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import io.github.xuantruongg03.wristbridge.nova.MapActivity
 
 @Composable
 internal fun CompanionCard(state: ProbeState, install: (String) -> Unit) {
-    val context = LocalContext.current
     val device = state.selected
     val action = state.installAction(false)
     val canInstall = device != null && !state.importing && action.canConfirm
@@ -33,27 +29,24 @@ internal fun CompanionCard(state: ProbeState, install: (String) -> Unit) {
             }
             Text(when {
                 state.ready -> "Ngắt kết nối trực tiếp trước khi mở bản đồ qua Mi Fitness."
-                device == null -> "Bản đồ dùng được ngay. Chọn đồng hồ để cài WristKit."
+                device == null -> "Chọn đồng hồ đã ghép đôi để cài WristKit."
                 state.importing -> "Đang kiểm tra tệp…"
                 !canInstall -> action.hint
-                else -> "Bản đồ trên S5, chỉ dẫn và rung trước khi rẽ. Đã kèm ứng dụng đồng hồ."
+                else -> "Sẵn sàng cài đặt. WristBridge tự kiểm tra phiên bản trên đồng hồ."
             }, color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { context.startActivity(Intent(context, MapActivity::class.java)) },
-                    colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Ink),
-                    contentPadding = PaddingValues(horizontal = 16.dp)) { Text("Bản đồ") }
                 if (device != null) {
-                    TextButton(onClick = { confirm = true }, enabled = canInstall,
-                        colors = ButtonDefaults.textButtonColors(contentColor = Mint,
+                    Button(onClick = { confirm = true }, enabled = canInstall, modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Ink,
                             disabledContentColor = Mint.copy(alpha = .52f))) {
-                        Text("Cài / cập nhật")
+                        Text("Cài / cập nhật WristKit")
                     }
                 }
             }
         }
     }
-    if (confirm && canInstall && device != null) {
+    if (confirm && canInstall) {
         AlertDialog(onDismissRequest = { confirm = false },
             title = { Text("Cài hoặc cập nhật WristKit?") },
             text = { Text("${device.name} · …${device.id.takeLast(5)}\n\nWristBridge sẽ đọc danh sách ứng dụng rồi cài WristKit ${BundledKit.VERSION} nếu chưa có, hoặc cập nhật bản cũ tại chỗ. Bản bằng hoặc mới hơn được giữ nguyên.\n\nKênh XMS sẽ dừng khi dùng Bluetooth trực tiếp. Sau khi xong, chờ Mi Fitness kết nối lại.") },
