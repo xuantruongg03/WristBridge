@@ -31,7 +31,7 @@ final class Services {
     limiter.await();
     HttpURLConnection c = (HttpURLConnection) new URL(endpoint).openConnection();
     c.setRequestProperty(
-        "User-Agent", "WristBridge/0.20 (+https://github.com/xuantruongg03/WristBridge)");
+        "User-Agent", "WristBridge/0.21 (+https://github.com/xuantruongg03/WristBridge)");
     c.setConnectTimeout(10000);
     c.setReadTimeout(15000);
     c.setInstanceFollowRedirects(false);
@@ -72,7 +72,15 @@ final class Services {
   }
 
   static Route route(Route.Point a, Route.Point b, String mode) throws Exception {
-    return Route.parse(get(endpoint(a, b, mode), ROUTING), "motorcycle".equals(mode));
+    String body;
+    try {
+      body = get(endpoint(a, b, mode), ROUTING);
+    } catch (IOException e) {
+      // Some deployments disallow alternatives on long trips.
+      if (!"HTTP 400".equals(e.getMessage()) && !"HTTP 422".equals(e.getMessage())) throw e;
+      body = get(endpoint(a, b, mode, false), ROUTING);
+    }
+    return Route.parse(body, "motorcycle".equals(mode));
   }
 
   static String vietEndpoint(Route.Point a, Route.Point b, String profile, String key)
@@ -95,11 +103,19 @@ final class Services {
       android.content.Context context, Route.Point a, Route.Point b, String profile, String key)
       throws Exception {
     Route r;
-    if (key.isEmpty()) r = route(a, b, profile);
-    else {
+    if (key.isEmpty()) {
+      r = route(a, b, profile);
+      if (!context.getSharedPreferences("planner", 0).getBoolean("preferDistance", true))
+        r = r.fastest;
+    } else {
       r = Route.viet(get(vietEndpoint(a, b, profile, key), ROUTING));
       r.vietKey = key;
     }
+    return prepare(context, r, profile);
+  }
+
+  static Route prepare(android.content.Context context, Route r, String profile)
+      throws IOException {
     if (profile.equals("car") || profile.equals("motorcycle")) {
       try (InputStream data = context.getAssets().open("roads.pack")) {
         r.roads = RoadAtlas.read(data, r, profile.equals("motorcycle"));
@@ -118,6 +134,11 @@ final class Services {
   }
 
   static String endpoint(Route.Point a, Route.Point b, String mode) throws Exception {
+    return endpoint(a, b, mode, true);
+  }
+
+  private static String endpoint(Route.Point a, Route.Point b, String mode, boolean alternatives)
+      throws Exception {
     if ("motorcycle".equals(mode)) {
       JSONObject options = new JSONObject().put("use_highways", 0).put("use_trails", 0);
       JSONObject request =
@@ -128,6 +149,7 @@ final class Services {
               .put("format", "osrm")
               .put("shape_format", "geojson")
               .put("units", "kilometers");
+      if (alternatives) request.put("alternates", 2);
       return "https://valhalla1.openstreetmap.de/route?json="
           + URLEncoder.encode(request.toString(), "UTF-8");
     }
@@ -139,6 +161,7 @@ final class Services {
         + a.query()
         + ";"
         + b.query()
-        + "?steps=true&overview=false&geometries=geojson";
+        + "?steps=true&overview=false&geometries=geojson"
+        + (alternatives ? "&alternatives=2" : "");
   }
 }

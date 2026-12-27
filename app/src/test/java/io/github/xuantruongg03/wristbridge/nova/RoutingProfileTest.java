@@ -24,6 +24,7 @@ public class RoutingProfileTest {
     assertTrue(url.startsWith("https://valhalla1.openstreetmap.de/route?json="));
     JSONObject body =
         new JSONObject(URLDecoder.decode(url.substring(url.indexOf('=') + 1), "UTF-8"));
+    assertEquals(2, body.getInt("alternates"));
     assertEquals("motorcycle", body.getString("costing"));
     assertEquals(
         0,
@@ -41,6 +42,7 @@ public class RoutingProfileTest {
     for (String mode : new String[] {"car", "bike", "foot"}) {
       String url = Services.endpoint(START, END, mode);
       assertTrue(url.startsWith("https://routing.openstreetmap.de/routed-" + mode + "/"));
+      assertTrue(url.contains("alternatives=2"));
       assertTrue(url.contains(START.query() + ";" + END.query()));
     }
     assertNotNull(Route.parse(BODY.replace("toll", "motorway")));
@@ -59,5 +61,40 @@ public class RoutingProfileTest {
   @Test(expected = IllegalArgumentException.class)
   public void unknownProfileRejected() throws Exception {
     Services.endpoint(START, END, "moto");
+  }
+
+  @Test
+  public void compareDistanceAndExactDurationIndependently() throws Exception {
+    JSONObject data = new JSONObject(BODY);
+    JSONArray rows = data.getJSONArray("routes");
+    JSONObject detour = new JSONObject(rows.getJSONObject(0).toString()).put("duration", 115);
+    detour
+        .getJSONArray("legs")
+        .getJSONObject(0)
+        .getJSONArray("steps")
+        .getJSONObject(0)
+        .getJSONObject("geometry")
+        .put(
+            "coordinates",
+            new JSONArray("[[105.85081,21.02821],[105.8600,21.035],[105.842,21.034]]"));
+    rows.put(1, rows.getJSONObject(0));
+    rows.put(0, detour);
+    rows.put(new JSONObject().put("weight_name", "auto"));
+    Route route = Route.parse(data.toString(), true);
+    assertEquals(2, route.choices);
+    assertSame(route, route.shortest);
+    assertTrue(route.length < route.fastest.length);
+    assertEquals(2, route.fastest.minutes);
+    assertSame(route, route.fastest.shortest);
+    assertEquals(2, route.fastest.choices);
+  }
+
+  @Test
+  public void preferValidMotorcycleAlternative() throws Exception {
+    JSONObject data = new JSONObject(BODY.replace("toll", "motorway"));
+    data.getJSONArray("routes").put(new JSONObject(BODY).getJSONArray("routes").getJSONObject(0));
+    Route route = Route.parse(data.toString(), true);
+    assertEquals(1, route.choices);
+    assertSame(route, route.fastest);
   }
 }

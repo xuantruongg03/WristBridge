@@ -40,7 +40,7 @@ final class XiaomiLink {
     if (ready && !modern && android.os.SystemClock.elapsedRealtime() - lastProbe > 4000) {
       lastProbe = android.os.SystemClock.elapsedRealtime();
       api.sendMessage(node, "{\"v\":1,\"probe\":20}".getBytes(StandardCharsets.UTF_8));
-      state("Mở Bản đồ trong WristKit 0.20 để xem nền Google Maps");
+      state("Mở Bản đồ trong WristKit 0.20 trở lên để xem nền Google Maps");
     }
     return ready && modern;
   }
@@ -56,6 +56,9 @@ final class XiaomiLink {
   Consumer<String> listener;
   Runnable disconnected, onReady;
   Consumer<String> missingMap;
+  java.util.function.IntConsumer setLevel, setNorth;
+  boolean north;
+  private boolean launchAfterConnect;
   private Consumer<String> receipt;
   private boolean schematic, satellite;
   private final Runnable liveTimeout = () -> finishImage(false);
@@ -136,12 +139,17 @@ final class XiaomiLink {
   }
 
   void connect(Activity activity) {
+    connect(activity, false);
+  }
+
+  void connect(Activity activity, boolean launch) {
     close();
     if (!app.reserveXms(this, this::close)) {
       state("Ngắt Bluetooth trực tiếp trong WristBridge và chờ Mi Fitness kết nối S5");
       return;
     }
     int session = epoch;
+    launchAfterConnect = launch;
     state("Đang tìm qua Mi Fitness…");
     handler.postDelayed(
         () -> {
@@ -159,6 +167,15 @@ final class XiaomiLink {
           if (nodes.isEmpty()) {
             close();
             state("Không tìm thấy đồng hồ trong Mi Fitness");
+            return;
+          }
+          if (launch
+              && nodes.size() == 1
+              && nodes
+                  .get(0)
+                  .id
+                  .equals(app.getSharedPreferences("planner", 0).getString("lastMapNode", ""))) {
+            authorize(nodes.get(0), session, true);
             return;
           }
           String[] names = new String[nodes.size()];
@@ -217,7 +234,12 @@ final class XiaomiLink {
                     ignored -> {
                       ready = true;
                       if (onReady != null) onReady.run();
-                      state("XMS · " + selected.name + " · Mở bản đồ trong WristKit");
+                      app.getSharedPreferences("planner", 0)
+                          .edit()
+                          .putString("lastMapNode", node)
+                          .apply();
+                      state("XMS · " + selected.name);
+                      if (launchAfterConnect) openMap();
                     });
               });
         });
@@ -230,6 +252,16 @@ final class XiaomiLink {
       if (m.optInt("v") != 1) return;
       if (m.optInt("liveVersion") == 20) {
         modern = true;
+        return;
+      }
+      if (m.has("level") || m.has("north")) {
+        if (m.length() != 2) return;
+        if (m.opt("level") instanceof Integer level
+            && Math.abs((long) level) <= 2
+            && setLevel != null) setLevel.accept(level);
+        if (m.opt("north") instanceof Integer direction
+            && (direction == 0 || direction == 1)
+            && setNorth != null) setNorth.accept(direction);
         return;
       }
       if (m.has("missing") && missingMap != null) {
@@ -296,7 +328,7 @@ final class XiaomiLink {
 
   void position(
       String imageId, int x, int y, double heading, double course, org.json.JSONArray marks) {
-    position(imageId, x, y, heading, course, marks, null);
+    position(imageId, x, y, heading, course, marks, null, 0);
   }
 
   void position(
@@ -306,7 +338,8 @@ final class XiaomiLink {
       double heading,
       double course,
       org.json.JSONArray marks,
-      GoogleTiles.Credit credit) {
+      GoogleTiles.Credit credit,
+      int level) {
     if (!ready) return;
     if (x < 60 || y < 60 || x > 420 || y > 420) x = y = -1;
     String data =
@@ -320,6 +353,12 @@ final class XiaomiLink {
             + Math.round(heading) % 360
             + ",\"rot\":"
             + (Double.isFinite(course) ? Math.round((course - heading + 360) / 22.5) % 16 : -1)
+            + ",\"face\":"
+            + (Double.isFinite(course) ? Math.floorMod(Math.round(course), 360L) : -1)
+            + ",\"north\":"
+            + (north ? 1 : 0)
+            + ",\"level\":"
+            + level
             + ",\"marks\":"
             + marks
             + ",\"stamp\":"

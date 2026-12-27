@@ -127,6 +127,48 @@ final class WatchFeed {
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "WristNova:WatchMap");
     awake.setReferenceCounted(false);
 
+    var prefs = context.getSharedPreferences("planner", 0);
+    link.north = prefs.getBoolean("watchNorth", false);
+    link.setNorth =
+        value -> {
+          WatchPlan.Frame current = plan == null ? null : plan.current(now());
+          if (route == null || current == null) return;
+          link.north = value == 1;
+          prefs.edit().putBoolean("watchNorth", link.north).apply();
+          // Reproject the displayed image on the watch without waiting for a new transfer.
+          if (pinned != null && ids != null) {
+            for (int i = 0; i < ids.length; i++)
+              if (pinned.equals(ids[i])) {
+                WatchPlan.Frame frame = sheets[i];
+                Route.Point fix = current.center;
+                link.position(
+                    pinned,
+                    frame.watchX(fix),
+                    frame.watchY(fix),
+                    0,
+                    travel,
+                    route.roads.markers(route, frame, roadAt));
+                return;
+              }
+          }
+          lastPin = -1;
+          pin(now());
+        };
+    link.setLevel =
+        value -> {
+          if (plan == null || route == null || plan.current(now()) == null || preparing) return;
+          if (plan.setLevel(value)) {
+            // Keep the last sheet visible until the live image and matching pin arrive.
+            cached = null;
+            pinned = null;
+            sheets = null;
+            ids = null;
+            pump();
+          } else {
+            lastPin = -1;
+            pin(now());
+          }
+        };
     link.missingMap =
         id -> {
           if (id.equals(pinned)) {
@@ -167,7 +209,7 @@ final class WatchFeed {
       boolean hasHeading) {
     if (plan == null || !link.connected()) return;
     long now = now();
-    if (!plan.fix(fix, measured, speed, now, heading, left)) return;
+    if (!plan.fix(fix, measured, speed, now, link.north ? 0 : heading, left)) return;
     route = path;
     roadAt = showMarkers ? progress : -1;
     travel = hasHeading ? heading : Double.NaN;
@@ -203,7 +245,8 @@ final class WatchFeed {
         view.heading,
         travel,
         route.roads.markers(route, view, roadAt),
-        shownCredit);
+        shownCredit,
+        view.level);
   }
 
   private void pump() {

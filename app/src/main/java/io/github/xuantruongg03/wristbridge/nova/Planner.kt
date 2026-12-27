@@ -64,6 +64,14 @@ internal class Planner {
     }
     var origin by mutableStateOf("")
     var target by mutableStateOf("")
+    var preferDistance by mutableStateOf(true)
+    private var zepp by mutableStateOf(false)
+    fun openWatch() {
+        zepp = false
+        host.getSharedPreferences("planner",0).edit().putBoolean("zepp",false).apply()
+        pane=Pane.Watch
+    }
+
     var profile by mutableStateOf("motorcycle")
     var route by mutableStateOf<Route?>(null)
     var guidance by mutableStateOf("")
@@ -93,6 +101,7 @@ internal class Planner {
 
     fun mount(activity: MapActivity, view: MapView) {
         host = activity
+        zepp = host.getSharedPreferences("planner", 0).getBoolean("zepp", false)
         activity.enableEdgeToEdge()
         activity.setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Night else Day) {
@@ -283,6 +292,7 @@ internal class Planner {
                             }
                         }
                         route?.let { trip ->
+                            if (trip.vietKey.isEmpty() && !simulating) Priority(trip)
                             Summary(trip)
                             val provider = if (trip.vietKey.isNotEmpty()) "VIETMAP" else if (profile == "motorcycle") "Valhalla" else "OSRM"
                             Text("Khi đi lệch, GPS và đích được gửi tới $provider để tính lại, cả khi khóa màn hình." +
@@ -397,6 +407,35 @@ internal class Planner {
     }
 
     @Composable
+    private fun Priority(trip: Route) {
+        val same = trip.shortest === trip.fastest
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(true, false).forEach { distance ->
+                val selected = preferDistance == distance
+                val choice = if (distance) trip.shortest else trip.fastest
+                val tint = if (selected) colors.onPrimary else colors.onSurfaceVariant
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(15.dp))
+                    .background(if (selected) colors.primary else colors.surfaceVariant)
+                    .selectable(selected, role = Role.RadioButton) { host.priority(distance) }
+                    .heightIn(min = 48.dp).padding(vertical = 7.dp, horizontal = 3.dp),
+                    verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(if (distance) "Ưu tiên ngắn" else "Ưu tiên nhanh", color = tint,
+                        fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp)
+                    if (!same) Text("${Route.distance(choice.length).replace('.', ',')} · ${choice.minutes} phút",
+                        color = tint, fontSize = 12.sp, lineHeight = 16.sp)
+                }
+            }
+        }
+        Text(when {
+            trip.choices == 1 -> "Máy chủ trả về một tuyến phù hợp"
+            same -> "Trong ${trip.choices} tuyến, tuyến ngắn nhất cũng nhanh nhất"
+            else -> "Đã so sánh ${trip.choices} tuyến phù hợp"
+        }, fontSize = 12.sp, lineHeight = 16.sp, color = colors.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp))
+    }
+
+    @Composable
     private fun Summary(trip: Route) {
         val minutes = trip.minutes
         var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -439,7 +478,7 @@ internal class Planner {
             TextButton({entry=!entry;secret=""}) {Text(if(entry)"Đóng" else "Google Maps · Dùng khóa riêng")}
             if(entry){
                 Text("Cần dự án Google Cloud đã bật thanh toán và Map Tiles API. Phí theo lượt tải ảnh. Khi di chuyển, cả hai màn hình có thể phát sinh yêu cầu liên tục, kể cả lúc khóa điện thoại. Nên đặt hạn mức trước khi thử.",fontSize=14.sp)
-                Text("Google nhận vùng bản đồ đang xem. Khóa chỉ ở bộ nhớ điện thoại trong phiên. Nền ảnh và nhãn của Google, còn tuyến và cảnh báo do WristBridge cung cấp. Bản S5 cần WristKit 0.20.",fontSize=13.sp,color=colors.onSurfaceVariant)
+                Text("Google nhận vùng bản đồ đang xem. Khóa chỉ ở bộ nhớ điện thoại trong phiên. Nền ảnh và nhãn của Google, còn tuyến và cảnh báo do WristBridge cung cấp. Bản S5 cần WristKit 0.20 trở lên.",fontSize=13.sp,color=colors.onSurfaceVariant)
                 OutlinedTextField(secret,{secret=it.trim().take(100)},singleLine=true,
                     label={Text("Khóa Map Tiles API")},modifier=Modifier.fillMaxWidth(),
                     visualTransformation=androidx.compose.ui.text.input.PasswordVisualTransformation(),
@@ -481,7 +520,6 @@ internal class Planner {
     @Composable
     private fun Options() {
         val prefs = remember { host.getSharedPreferences("planner", Context.MODE_PRIVATE) }
-        var zepp by remember { mutableStateOf(prefs.getBoolean("zepp", false) && !connected) }
         ModalBottomSheet(onDismissRequest = ::close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = colors.surface) {
             LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
@@ -572,18 +610,20 @@ internal class Planner {
                                         FilledTonalButton(host::preload, Modifier.fillMaxWidth()) {
                                             Text(if (preparing) "Hủy tải trước" else "Tải trước bản đồ lên S5")
                                         }
-                                        Text("Tối đa 6 ảnh hướng Bắc. Chờ S5 nhận đủ rồi bắt đầu. Đổi kiểu hoặc nhịp cập nhật để quay lại bản đồ xoay trực tiếp.",
+                                        Text("Tối đa 6 ảnh. Chờ S5 nhận đủ rồi bắt đầu. Đổi mức thu phóng trên đồng hồ để trở lại bản đồ trực tiếp.",
                                             fontSize = 13.sp, color = colors.onSurfaceVariant)
                                     }
                                 }
+                                Text("Chạm bản đồ trên S5 để chỉnh + / − hoặc đổi hướng. Chạm hệ số để về tự động.",
+                                    fontSize = 13.sp, color = colors.onSurfaceVariant)
                                 Option("Mở bản đồ trên S5", Icons.Default.LocationOn, host::openMap)
                                 if (!google && !satellite && !simulating && !mirroring && !preparing) Option("Gửi ảnh giữa bản đồ", Icons.AutoMirrored.Filled.Send) { close(); host.snapshot() }
                             } else {
-                                Text("Mở WristKit → Bản đồ trên S5, sau đó kết nối qua Mi Fitness.",
+                                Text("Đã cài WristKit? Giữ Mi Fitness kết nối. WristBridge sẽ mở bản đồ trên S5.",
                                     color = colors.onSurfaceVariant)
                             }
                             Button(host::watchLink, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
-                                Text(if (connected) "Ngắt kết nối S5" else "Kết nối qua Mi Fitness")
+                                Text(if (connected) "Ngắt kết nối S5" else "Mở trên S5 qua Mi Fitness")
                             }
                         } else {
                             Text("Cheetah Round · 454 × 454", fontWeight = FontWeight.SemiBold)
@@ -593,10 +633,10 @@ internal class Planner {
                                 Button({ close(); host.export(true) }, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
                                     Text("Chia sẻ tuyến với Zepp")
                                 }
-                                Text("Bản thử Zepp OS cài riêng hiển thị nét tuyến và GPS. Dán mã chứa tọa độ vào cài đặt WristBridge trong Zepp.",
+                                Text("Bản thử Zepp OS cài riêng hiển thị nét tuyến và GPS. Dán mã có tọa độ vào cài đặt WristBridge trong Zepp rồi mở lại ứng dụng trên đồng hồ. Chạm thanh trên để đổi hướng, dùng + / − để thu phóng.",
                                     fontSize = 13.sp, color = colors.onSurfaceVariant)
-                                Option("Sao chép tuyến và cảnh báo WB2", Icons.Default.Share) { host.copyRoute(true) }
-                                Option("Mã WB1 cho bản cũ", Icons.Default.Share) { host.copyRoute(false) }
+                                Option("Sao chép WB2 và mở Zepp", Icons.Default.Share) { host.copyRoute(true, true) }
+                                Option("Mã WB1 cho bản cũ", Icons.Default.Share) { host.copyRoute(false, false) }
                             } else Text("Chọn điểm đến trước khi chuyển tuyến.", color = colors.primary)
                             if (connected) Text("S5 vẫn đang kết nối qua XMS.", color = colors.primary)
                         }

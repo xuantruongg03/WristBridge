@@ -55,7 +55,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   private String shared = "", vietKey = "";
   private String fromLabel = "";
   private boolean following = true, serviceReady;
-  private boolean quickSearch;
+  private boolean quickSearch, openS5;
   private long gpsFixTime;
   private Future<?> pendingRoute;
   private static final int FROM_GPS = 18, START = 19, EXPORT = 20;
@@ -82,6 +82,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
           nav.link.listener = MapActivity.this::deviceStatus;
           deviceStatus(nav.link.status);
           serviceReady = true;
+          if (openS5) connectMap();
           if (google() != null && map != null) load();
           if (quickSearch && !active() && destination == null) planner.openSearch();
           quickSearch = false;
@@ -215,6 +216,11 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   private void readIntent(Intent intent) {
+    if (intent.getBooleanExtra("openS5", false)) {
+      openS5 = true;
+      if (serviceReady) connectMap();
+      return;
+    }
     String text = intent.getStringExtra("shared");
     if (text != null && canChange()) {
       if (serviceReady) planner.shared(text);
@@ -364,6 +370,8 @@ public final class MapActivity extends ComponentActivity implements LocationList
     planner.setOrigin(origin == null ? "" : fromLabel.isEmpty() ? origin.display() : fromLabel);
     planner.setTarget(destination == null ? "" : target);
     planner.setProfile(profile);
+    planner.setPreferDistance(
+        getSharedPreferences("planner", 0).getBoolean("preferDistance", true));
     planner.setRoute(route);
     planner.setGuidance(active() ? nav.guidance : "");
     planner.setRemaining(
@@ -492,7 +500,26 @@ public final class MapActivity extends ComponentActivity implements LocationList
     startActivity(intent);
   }
 
+  void priority(boolean distance) {
+    if (!canChange() || route == null || !route.vietKey.isEmpty() || pendingRoute != null) return;
+    getSharedPreferences("planner", 0).edit().putBoolean("preferDistance", distance).apply();
+    Route next = distance ? route.shortest : route.fastest;
+    if (next == route) {
+      refresh();
+      return;
+    }
+    if (nav != null) nav.maps.invalidate();
+    invalidatePlan();
+    route = null;
+    draw(true);
+    plan(next);
+  }
+
   void plan() {
+    plan(null);
+  }
+
+  private void plan(Route candidate) {
     if (simulation != null
         || active()
         || destination == null
@@ -516,7 +543,10 @@ public final class MapActivity extends ComponentActivity implements LocationList
         worker.submit(
             () -> {
               try {
-                Route result = Services.plan(getApplicationContext(), a, b, selected, key);
+                Route result =
+                    candidate == null
+                        ? Services.plan(getApplicationContext(), a, b, selected, key)
+                        : Services.prepare(getApplicationContext(), candidate, selected);
                 main.post(
                     () -> {
                       if (token != generation || isFinishing() || active()) return;
@@ -1021,11 +1051,20 @@ public final class MapActivity extends ComponentActivity implements LocationList
     refresh();
   }
 
+  private void connectMap() {
+    if (nav == null) return;
+    openS5 = false;
+    planner.openWatch();
+    if (nav.link.connected()) nav.link.openMap();
+    else nav.link.connect(this, true);
+    deviceStatus(nav.link.status);
+  }
+
   void watchLink() {
     if (nav == null) return;
     if (nav.link.connected()) {
       nav.link.close();
-    } else nav.link.connect(this);
+    } else nav.link.connect(this, true);
     deviceStatus(nav.link.status);
   }
 
@@ -1217,7 +1256,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
         .show();
   }
 
-  void copyRoute(boolean cues) {
+  void copyRoute(boolean cues, boolean openZepp) {
     Route selected = route;
     if (selected == null) return;
     worker.execute(
@@ -1234,6 +1273,16 @@ public final class MapActivity extends ComponentActivity implements LocationList
                 }
                 getSystemService(ClipboardManager.class).setPrimaryClip(clip);
                 toast("Đã sao chép tọa độ. Dán vào cài đặt WristBridge trong Zepp.");
+                if (openZepp) {
+                  Intent zepp =
+                      getPackageManager()
+                          .getLaunchIntentForPackage("com.huami.watch.hmwatchmanager");
+                  if (zepp != null)
+                    try {
+                      startActivity(zepp);
+                    } catch (android.content.ActivityNotFoundException ignored) {
+                    }
+                }
               });
         });
   }

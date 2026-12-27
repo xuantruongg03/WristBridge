@@ -1,12 +1,14 @@
 <img src="docs/wristbridge.svg" width="96" height="96" alt="Biểu tượng WristBridge" />
 
-# WristBridge 0.20.0
+# WristBridge 0.21.0
 
 WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem ứng dụng và cài RPK từ Android. Xác nhận tệp **trước khi kết nối** một lần. Nếu đường truyền bị ngắt sớm, WristBridge có thể tự mở lại kênh và tiếp tục cùng tệp trên cùng đồng hồ.
 
 ## Tìm đường
 
 Chạm **Bản đồ** ở giữa thanh điều hướng để mở màn hình riêng. Nhập tên hoặc dán tọa độ, chọn kết quả để tự lấy vị trí và tính tuyến. Chạm **Bắt đầu** sau khi xem quãng đường, thời gian và giờ đến. Lần đầu mặc định là xe máy, lần sau dùng phương tiện đã chọn gần nhất. Chạm điểm đi để dùng vị trí khác, nhấn giữ bản đồ để chọn điểm đến. Hai mũi tên đảo chiều tuyến. Mở danh sách chặng để kiểm tra từng lần rẽ.
+
+**Ưu tiên ngắn** được chọn ban đầu. **Ưu tiên nhanh** so sánh thời gian dự kiến trước khi làm tròn số phút. Với Valhalla cho xe máy và OSRM cho các chế độ còn lại, ứng dụng yêu cầu thêm tối đa hai phương án, loại tuyến không phù hợp rồi so sánh. Có thể chuyển tiêu chí trước khi bắt đầu mà không tải lại cùng hành trình. Ứng dụng ghi nhớ lựa chọn khi tính lại tuyến. Nếu máy chủ từ chối yêu cầu nhiều phương án, ứng dụng thử lại với một tuyến. VIETMAP vẫn dùng kết quả mặc định. Dữ liệu đường, hạn chế xe và thời gian ước tính có thể khác Google Maps.
 
 Trên đồng hồ tròn Amazfit, dùng **Đồng hồ → Amazfit Cheetah Round** trong bản đồ để chia sẻ tuyến GPX hoặc thử [ứng dụng Zepp OS riêng](cheetah/README.md). Phần xem tuyến thử nghiệm hiển thị nét tuyến và GPS trên mặt 454 px, không thay đổi giao diện bản đồ do Zepp quản lý.
 
@@ -21,10 +23,17 @@ Trên đồng hồ tròn Amazfit, dùng **Đồng hồ → Amazfit Cheetah Round
 
 Mặc định vẫn dùng EOX. Tùy chọn Google Maps dùng [Map Tiles API](https://developers.google.com/maps/documentation/tile/satellite) trực tuyến, có thể phát sinh phí. Độ nét phụ thuộc vùng phủ ảnh của Google, mức zoom, kích thước mặt đồng hồ và thời gian truyền. Nền vệ tinh này độc lập với việc chuyển thông báo chỉ đường Google Maps. Tuyến do WristBridge tính bằng nguồn định tuyến bạn chọn.
 
-1. Cài APK và cập nhật **WristKit 0.20.0** trong tab Đồng hồ. Mở **Bản đồ** trên S5 rồi kết nối qua Mi Fitness. Chọn chu kỳ ảnh 3, 5 hoặc 10 giây để nhận bản đồ trực tiếp.
+1. Cài APK và cập nhật **WristKit 0.21.0** trong tab Đồng hồ. Mở **Bản đồ** trên S5 rồi kết nối qua Mi Fitness. Chọn chu kỳ ảnh 3, 5 hoặc 10 giây để nhận bản đồ trực tiếp.
 2. Trên [Google Cloud Console](https://console.cloud.google.com/), dùng dự án của bạn đã bật tài khoản thanh toán và Map Tiles API. Đọc [giá và hạn mức](https://developers.google.com/maps/documentation/tile/usage-and-billing). Đặt hạn mức trước khi bật, đặc biệt khi di chuyển liên tục hoặc phát thử nhanh. Giới hạn khóa cho Map Tiles API. Ứng dụng gửi tên gói `io.github.xuantruongg03.wristbridge` và SHA-1 chứng thư đang ký theo các yêu cầu tới Google. Không gửi khóa cho người khác hoặc đưa khóa vào mã nguồn.
 3. Trong **Bản đồ → ⋮ → Nền vệ tinh → Google Maps · Dùng khóa riêng**, nhập khóa và chọn **Bật Google Maps cho phiên này**. Cả hai màn hình cần mạng từ điện thoại. Google nhận vùng bản đồ, có thể gồm vị trí của bạn ngay cả khi màn hình điện thoại khóa trong lúc chỉ đường. Chỉ giữ khóa trong bộ nhớ dịch vụ. Chạm **Tắt Google** để trở về nền trước và kết thúc phiên.
-4. **Google Maps · Nguồn ảnh** hiển thị bản quyền theo vùng ảnh. Chạm bản đồ S5 để xem nguồn. Quyền sử dụng và lưu ảnh theo [chính sách của Google](https://developers.google.com/maps/documentation/tile/policies). Không hỗ trợ tải trước, lưu ảnh thủ công hoặc bản đồ ngoại tuyến cho nền này. Ảnh S5 chỉ được gửi khi đã nhận xác nhận phiên bản, nguồn và thời hạn lưu tạm hợp lệ. Khi thiếu dữ liệu, S5 có thể chỉ hiển thị nét tuyến. Kiểm tra khóa, hạn mức, mạng và phiên bản nếu không thấy ảnh.
+4. **Google Maps · Nguồn ảnh** hiển thị bản quyền theo vùng ảnh. Chạm bản đồ S5 rồi chọn **Xem nguồn ảnh**. Quyền sử dụng và lưu ảnh theo [chính sách của Google](https://developers.google.com/maps/documentation/tile/policies). Không hỗ trợ tải trước, lưu ảnh thủ công hoặc bản đồ ngoại tuyến cho nền này. Ảnh S5 chỉ được gửi khi đã nhận xác nhận phiên bản, nguồn và thời hạn lưu tạm hợp lệ. Khi thiếu dữ liệu, S5 có thể chỉ hiển thị nét tuyến. Kiểm tra khóa, hạn mức, mạng và phiên bản nếu không thấy ảnh.
+
+## Hướng bản đồ và thu phóng trên S5
+
+- Mặc định **Theo hướng đi**. Khi có hướng GPS, mũi tên trắng hướng lên. Ảnh, vị trí và cảnh báo cùng xoay ngay cả giữa hai lần nhận ảnh. Dừng đèn đỏ giữ hướng gần nhất khi GPS còn hợp lệ. Mũi tên vàng ở dải dưới chỉ thao tác sắp tới.
+- Chạm vùng bản đồ rồi chạm **Theo hướng đi** để chuyển sang **Cố định Bắc** hoặc chạm lại để đổi về. Điện thoại ghi nhớ chế độ này. Khi cố định Bắc, mũi tên trắng xoay theo hướng đi.
+- Chạm **+** hoặc **−** trên S5 để đổi tỉ lệ so với mức tự động. Chạm hệ số giữa hai nút để trở lại **Tự động**. Chạm vùng trống để đóng. Thay đổi này chỉ áp dụng cho ảnh S5 trong phiên hiện tại. Đợi điện thoại gửi ảnh mới qua Mi Fitness. Đổi mức khi đang dùng ảnh tải trước sẽ chuyển sang truyền trực tiếp.
+- Cần cập nhật cả APK và RPK 0.21.0 rồi chạy dẫn đường hoặc mô phỏng. Chế độ chỉ nhận thông báo Google Maps và ảnh tĩnh không có các nút này.
 
 ## Chỉ dẫn và rung trên S5
 
@@ -49,7 +58,7 @@ Số mét trắng trên nền đen chuyển vàng khi tới mốc gần. Mỗi �
 
 **Chọn nguồn cho phương án A hoặc tuyến tạo trong ứng dụng.** Mở **⋮ → Nguồn tuyến xe máy và ô tô**. Nguồn mặc định là Valhalla cho xe máy và OSRM cho ô tô. Tùy chọn thử nghiệm [VIETMAP Route v4](https://maps.vietmap.vn/docs/map-api/route-version/route-v4/) cần khóa cá nhân có quyền truy cập. Khóa chỉ ở bộ nhớ cho phiên bản đồ, gửi qua HTTPS đến VIETMAP cùng hai tọa độ, chế độ xe và thời điểm xuất phát cho cả lần tìm đầu và các lần tính lại. Chi phí tùy gói VIETMAP. Chuyển về Mặc định để bỏ khóa. Đi bộ và xe đạp luôn dùng OSRM. Lớp đường phố dùng OpenFreeMap. Không có dữ liệu camera thương mại kèm khóa định tuyến.
 
-## Bản đồ và cảnh báo 0.20
+## Bản đồ và cảnh báo 0.21
 
 - Chạm **Vệ tinh** hoặc **Đường phố** trên bản đồ để đổi nền cho điện thoại và S5. Mặc định dùng ảnh ghép Sentinel-2 năm 2025, độ phân giải khoảng 10 m, phủ thêm đường và tên phố. Phóng to không tạo thêm chi tiết. Đây là ảnh theo năm. Nếu tải chậm, có thể chuyển về đường phố.
 - EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025). [EOX Maps](https://maps.eox.at), ảnh có thêm lớp tuyến và đường phố, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), chỉ dùng phi thương mại. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), OpenMapTiles, OpenFreeMap.
@@ -65,8 +74,8 @@ Số mét trắng trên nền đen chuyển vàng khi tới mốc gần. Mỗi �
 ## Một APK cho điện thoại và Xiaomi Watch S5
 
 1. Cập nhật WristBridge trên điện thoại bằng APK chính đã ký. Giữ dữ liệu ứng dụng và liên kết Mi Fitness. Trong **Đồng hồ**, chọn S5 đã ghép đôi, cấp quyền Bluetooth và nhập AuthKey của chính đồng hồ nếu chưa lưu.
-2. Chọn **WristKit → Cài / cập nhật → Kiểm tra và cài**. Ứng dụng kiểm tra bản ký đi kèm, kết nối trực tiếp, đọc danh sách và cài nếu thiếu hoặc cập nhật tại chỗ khi bản cũ hơn. Nếu đang có bản 0.20.0 (mã 24) hoặc mới hơn, WristBridge giữ nguyên. Nếu thông tin không rõ hoặc cài lỗi, quy trình dừng để tránh mất dữ liệu. Không tự gỡ bất kỳ ứng dụng nào. Có thể cần xác nhận hệ thống trên S5.
-3. Sau khi xác nhận thành công, WristBridge đóng kết nối trực tiếp. Chờ S5 kết nối lại với Mi Fitness. Chạm **Bản đồ → Đồng hồ → Xiaomi Watch S5 → Kết nối qua Mi Fitness** và chọn thiết bị. Trên S5 mở WristKit và chạm **Bản đồ** cạnh **Lịch âm**, hoặc chọn **Mở bản đồ trên S5** từ menu Đồng hồ trong bản đồ điện thoại.
+2. Chọn **WristKit → Cài / cập nhật → Kiểm tra và cài**. Ứng dụng kiểm tra bản ký đi kèm, kết nối trực tiếp, đọc danh sách và cài nếu thiếu hoặc cập nhật tại chỗ khi bản cũ hơn. Nếu đang có bản 0.21.0 (mã 24) hoặc mới hơn, WristBridge giữ nguyên. Nếu thông tin không rõ hoặc cài lỗi, quy trình dừng để tránh mất dữ liệu. Không tự gỡ bất kỳ ứng dụng nào. Có thể cần xác nhận hệ thống trên S5.
+3. Sau khi xác nhận thành công, WristBridge đóng kết nối trực tiếp. Chờ S5 kết nối lại với Mi Fitness. Chạm **Đồng hồ → Mở bản đồ S5 qua Mi Fitness**. Lần đầu chọn thiết bị. Khi chỉ có đúng đồng hồ đã chọn trước đó, WristBridge mở thẳng bản đồ. SDK XMS hiện chỉ kiểm tra và mở ứng dụng đã cài. Cài đặt hoặc cập nhật RPK vẫn cần Bluetooth trực tiếp. Trên S5 mở WristKit và chạm **Bản đồ** cạnh **Lịch âm**, hoặc chọn **Mở bản đồ trên S5** từ menu Đồng hồ trong bản đồ điện thoại.
 4. Để thử trước chuyến đi, chọn **Thử từng kiểu rung trên S5**. Chọn chu kỳ ảnh 3, 5 hoặc 10 giây. Chọn điểm đến và nhấn **Bắt đầu**. Giữ WristKit mở ở trang bản đồ, chờ chấm GPS trước khi khóa màn hình điện thoại. Chọn **Dừng** trên thông báo để kết thúc.
 
 WristKit dùng cùng mã gói và chứng thư với WristBridge. WristNova độc lập có mã gói khác, dữ liệu và địa điểm đã lưu vẫn nằm trong ứng dụng cũ. Bản hợp nhất không gỡ hoặc tự chuyển dữ liệu của WristNova. Các chức năng cài RPK thủ công, mặt số, học N5, ví và thông báo vẫn có trong các tab cũ. Khi chuyển kênh nhận XMS giữa bản đồ và đồng bộ WristKit, kết nối đang lắng nghe sẽ nhường kênh. Hãy đồng bộ xong trước khi đổi kênh.
@@ -197,7 +206,7 @@ Bản 0.19 bỏ giao diện ghi hành trình và dịch vụ ghi GPS trên đi�
 ## Cài trên điện thoại
 
 1. Chủ repo [thiết lập khóa ký APK một lần](docs/signing.md). GitHub Actions chỉ xuất APK khi đã đối chiếu thành công chứng chỉ ký cố định.
-2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.20.0-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
+2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.21.0-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
 3. Chọn **Cập nhật** trên cùng điện thoại và hồ sơ Android để giữ AuthKey. Nếu Android đòi gỡ ứng dụng, dừng lại và [kiểm tra chữ ký](docs/signing.md#chuyển-từ-apk-cũ). Gỡ hoặc xóa dữ liệu WristBridge sẽ làm mất khóa.
 4. Bật Bluetooth và cấp quyền **Thiết bị ở gần** trên Android 12 trở lên. Chọn đúng Watch S5 đã ghép đôi, đối chiếu phần cuối địa chỉ. Giữ nguyên Mi Fitness, Notify, dữ liệu và ghép đôi hiện tại.
 

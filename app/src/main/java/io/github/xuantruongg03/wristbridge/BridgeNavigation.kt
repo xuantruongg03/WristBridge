@@ -17,6 +17,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -42,28 +44,40 @@ internal fun compactWindow(height: Int): Boolean {
 internal fun BridgeNavigation(active: Section, busy: Boolean, go: (Section) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val compact = compactWindow(520)
-    Surface(color = colors.surface) {
-        Column {
-            HorizontalDivider(color = colors.outlineVariant)
-            Row(Modifier.fillMaxWidth().selectableGroup()) {
-                Section.entries.forEach { tab ->
-                    val chosen = tab == active
-                    val map = tab == Section.MAP
-                    val tint = if (chosen || map) colors.primary else colors.onSurfaceVariant
-                    Column(Modifier.weight(1f).selectable(chosen, role = Role.Tab, onClick = { go(tab) })
-                        .padding(vertical = if (compact) 2.dp else 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.size(56.dp, 30.dp)
-                            .background(if (map) colors.primary else if (chosen) colors.primaryContainer else Color.Transparent, CircleShape),
-                            contentAlignment = Alignment.Center) {
-                            TabGlyph(tab, if (map) colors.onPrimary else tint)
-                            if (tab == Section.WATCH && busy) {
-                                Box(Modifier.align(Alignment.TopEnd).size(7.dp).background(colors.primary, CircleShape))
+    val top = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    Surface(color = colors.surface, shape = top, shadowElevation = 9.dp) {
+        Row(Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 4.dp, vertical = if (compact) 2.dp else 7.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Section.entries.forEach { tab ->
+                val chosen = tab == active
+                val map = tab == Section.MAP
+                val tint = if (chosen || map) colors.primary else colors.onSurfaceVariant
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
+                    .selectable(chosen, role = Role.Tab, onClick = { go(tab) })
+                    .heightIn(min = 48.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center) {
+                    val diameter = if (compact) 34.dp else 44.dp
+                    Box(Modifier.size(52.dp, diameter), contentAlignment = Alignment.Center) {
+                        if (map) {
+                            Box(Modifier.size(diameter).background(
+                                Brush.linearGradient(listOf(Color(0xff079380), Color(0xff005b61))), CircleShape),
+                                contentAlignment = Alignment.Center) {
+                                TabGlyph(tab, Color.White)
+                            }
+                        } else {
+                            Box(Modifier.size(48.dp, 32.dp)
+                                .background(if (chosen) colors.primaryContainer else Color.Transparent, CircleShape),
+                                contentAlignment = Alignment.Center) {
+                                TabGlyph(tab, if (chosen) colors.onPrimaryContainer else tint)
+                                if (tab == Section.WATCH && busy) {
+                                    Box(Modifier.align(Alignment.TopEnd).size(8.dp).background(colors.primary, CircleShape))
+                                }
                             }
                         }
-                        Text(tab.label, fontSize = 12.sp, lineHeight = 18.sp, color = tint,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium)
                     }
+                    Text(tab.label, fontSize = 12.sp, lineHeight = 17.sp, color = tint,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        fontWeight = if (chosen || map) FontWeight.Bold else FontWeight.Medium)
                 }
             }
         }
@@ -72,7 +86,7 @@ internal fun BridgeNavigation(active: Section, busy: Boolean, go: (Section) -> U
 
 @Composable
 private fun TabGlyph(tab: Section, tint: Color) {
-    Canvas(Modifier.size(22.dp)) {
+    Canvas(Modifier.size(if (tab == Section.MAP) 26.dp else 22.dp)) {
         scale(size.width / 24f, pivot = Offset.Zero) {
             val line = Stroke(1.85f, cap = StrokeCap.Round, join = StrokeJoin.Round)
             fun contour(path: Path.() -> Unit) = drawPath(Path().apply(path), tint, style = line)
@@ -92,11 +106,17 @@ private fun TabGlyph(tab: Section, tint: Color) {
                     }
                 }
                 Section.MAP -> {
-                    contour {
-                        moveTo(2f,6f); lineTo(8.5f,3f); lineTo(15.5f,6f); lineTo(22f,3f)
-                        lineTo(22f,18f); lineTo(15.5f,21f); lineTo(8.5f,18f); lineTo(2f,21f); close()
-                        moveTo(8.5f,3f); lineTo(8.5f,18f); moveTo(15.5f,6f); lineTo(15.5f,21f)
-                    }
+                    // Rounded navigation arrow with a cut-in tail.
+                    drawPath(Path().apply {
+                        moveTo(20.1f, 2.9f)
+                        quadraticTo(22f, 2f, 21.1f, 3.9f)
+                        lineTo(14.1f, 20.6f)
+                        quadraticTo(13.3f, 22.6f, 12.4f, 20.5f)
+                        lineTo(10f, 14f)
+                        lineTo(3.5f, 11.6f)
+                        quadraticTo(1.4f, 10.7f, 3.4f, 9.9f)
+                        close()
+                    }, tint)
                 }
                 Section.N5 -> {
                     contour {

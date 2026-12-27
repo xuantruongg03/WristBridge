@@ -127,4 +127,32 @@ public class WatchPlanTest {
   public void rejectUnboundedSends() {
     new WatchPlan(0);
   }
+
+  @Test
+  public void manualZoomUsesSameFreshFixAndDiscardsStaleScale() {
+    WatchPlan p = plan(10);
+    WatchPlan.Frame initial = p.visibleFrame();
+    assertFalse(p.setLevel(3));
+    assertTrue(p.setLevel(2));
+    assertNull(p.take(5, true));
+    assertFalse(p.coversLatest(initial, 6));
+    WatchPlan.Frame zoom = p.take(7, false);
+    assertEquals(2, zoom.lookAhead().level);
+    assertEquals(initial.world * 2, zoom.world, 0.001);
+    assertEquals(initial.time, zoom.time);
+    assertEquals(267, zoom.lookAhead().watchY(START));
+    p.delivered(zoom);
+    assertTrue(p.fix(START, 10, 15, 10, 90, 35));
+    assertEquals(WatchPlan.zoom(15, 35) + 1, p.current(10).zoom, 0.001);
+    assertFalse(p.setLevel(2));
+    assertTrue(p.setLevel(-2));
+    assertEquals(WatchPlan.zoom(15, 35) - 1, p.take(11, false).zoom, 0.001);
+    assertTrue(p.setLevel(0));
+    assertEquals(WatchPlan.zoom(15, 35), p.current(15).zoom, 0.001);
+    assertTrue(p.setLevel(1));
+    assertNull(p.take(15000, false));
+    p.reset();
+    p.fix(START, 20000, 15, 20000);
+    assertEquals(0, p.take(20000, false).level);
+  }
 }

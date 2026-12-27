@@ -52,6 +52,9 @@ final class Route {
   final List<Double> along = new ArrayList<>();
   double length;
   int minutes;
+  private double seconds;
+  int choices = 1;
+  Route shortest = this, fastest = this;
   String vietKey = "";
   RoadAtlas roads = new RoadAtlas();
 
@@ -118,11 +121,42 @@ final class Route {
   static Route parse(String body, boolean motorcycle) throws JSONException {
     JSONObject root = new JSONObject(body);
     if (!"Ok".equals(root.optString("code"))) throw new JSONException("No route");
-    JSONObject path = root.getJSONArray("routes").getJSONObject(0);
+    JSONArray routes = root.getJSONArray("routes");
+    Route shortest = null, fastest = null;
+    int valid = 0;
+    JSONException error = new JSONException("Empty routes");
+    // One primary plus at most two alternatives. Validate every candidate independently.
+    for (int i = 0; i < Math.min(3, routes.length()); i++) {
+      try {
+        Route r = readPath(routes.getJSONObject(i), motorcycle);
+        if (shortest == null
+            || r.length < shortest.length
+            || (r.length == shortest.length && r.seconds < shortest.seconds)) shortest = r;
+        if (fastest == null
+            || r.seconds < fastest.seconds
+            || (r.seconds == fastest.seconds && r.length < fastest.length)) fastest = r;
+        valid++;
+      } catch (IllegalArgumentException invalidPoint) {
+        if (!(error instanceof Motorway)) error = new JSONException("Invalid coordinates");
+      } catch (JSONException invalid) {
+        if (!(error instanceof Motorway)) error = invalid;
+      }
+    }
+    if (shortest == null) throw error;
+    shortest.fastest = fastest;
+    fastest.shortest = shortest;
+    shortest.choices = fastest.choices = valid;
+    return shortest;
+  }
+
+  private static Route readPath(JSONObject path, boolean motorcycle) throws JSONException {
     if (motorcycle && !"motorcycle".equals(path.optString("weight_name")))
       throw new JSONException("Wrong routing profile");
     Route r = new Route();
-    r.minutes = Math.max(1, (int) Math.round(path.getDouble("duration") / 60));
+    r.seconds = path.getDouble("duration");
+    if (!Double.isFinite(r.seconds) || r.seconds < 0 || path.getJSONArray("legs").length() != 1)
+      throw new JSONException("Invalid route");
+    r.minutes = Math.max(1, (int) Math.round(r.seconds / 60));
     JSONArray steps = path.getJSONArray("legs").getJSONObject(0).getJSONArray("steps");
     for (int i = 0; i < steps.length(); i++) {
       JSONObject step = steps.getJSONObject(i);

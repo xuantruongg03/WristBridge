@@ -1,7 +1,7 @@
 import { BasePage } from '@zeppos/zml/base-page'
 import { createWidget, widget, align, prop } from '@zos/ui'
 import { Geolocation } from '@zos/sensor'
-import { readTrack, project, upcoming, focus, speed } from './track'
+import { readTrack, project, upcoming, focus, speed, course, radius } from './track'
 
 const sea = 0x081820
 const mint = 0x69f4cd
@@ -17,9 +17,29 @@ Page(BasePage({
       x: (454-w)/2, y, w, h, text, text_size:size, color,
       align_h:align.CENTER_H, align_v:align.CENTER_V
     })
-    this.top = label(36,232,42,22,mint,'WristBridge')
+    this.north=false
+    this.level=0
+    this.bearing=null
+    const button=(x,y,w,h,text,size,click)=>createWidget(widget.BUTTON,{
+      x,y,w,h,text,text_size:size,color:mint,radius:Math.floor(h/2),
+      normal_color:0x153541,press_color:0x245466,click_func:click
+    })
+    this.top=button(107,36,240,50,'WristBridge',20,()=>{
+      if (!this.fix) return
+      this.north=!this.north
+      this.renderRoute(this.fix)
+    })
+    const zoom=step=>{
+      if (!this.fix) return
+      this.level=step ? Math.max(-2,Math.min(2,this.level+step)) : 0
+      this.renderRoute(this.fix)
+    }
+    this.minus=button(17,196,62,62,'−',38,()=>zoom(-1))
+    this.plus=button(375,196,62,62,'+',38,()=>zoom(1))
+    this.auto=button(28,270,66,46,'Auto',19,()=>zoom(0))
+    this.controls(false)
     this.center = label(182,400,90,25,white,'Đang nhận tuyến…')
-    this.bottom = label(368,246,46,25,white,'')
+    this.bottom = label(364,268,44,25,white,'')
     this.request({ method:'route' }).then(data => {
       if (!this.live) return
       const track = readTrack(data.track)
@@ -46,16 +66,22 @@ Page(BasePage({
       if (this.live) this.center.setProperty(prop.TEXT,'Kiểm tra kết nối Zepp')
     })
   },
+  controls(show) {
+    for(const control of [this.minus,this.plus,this.auto]) control.setProperty(prop.VISIBLE,show)
+  },
   renderRoute(fix) {
+    this.fix=fix
     const map = project(this.points,fix)
     const off = fix && map.deviation>50
     const cue = upcoming(this.events, map)
     if (!fix) {
       this.sample = null
       this.speed = null
+      this.bearing=null
     } else {
       const now = {p:fix,time:Date.now()}
       if (!this.sample || now.time-this.sample.time >= 4000) {
+        this.bearing=course(this.sample,now,this.bearing)
         this.speed = speed(this.sample,now)
         this.sample = now
       }
@@ -64,9 +90,13 @@ Page(BasePage({
     c.clear()
     c.drawRect({x:0,y:0,w:454,h:454,color:sea})
     const path = map.path
-    const line = (a,b) => c.drawLine({x1:a[0],y1:a[1],x2:b[0],y2:b[1],color:mint,line_width:6})
-    const close = fix && !off && map.length>550
-    const window = close && focus(this.points,fix,cue && cue.meters<120 ? 160 : this.speed>45 ? 500 : 290)
+    const line = (a,b,color=mint) => c.drawLine({x1:a[0],y1:a[1],x2:b[0],y2:b[1],color,line_width:6})
+    const close = !!fix && !off
+    const top=(!this.north && this.bearing!=null) ? this.bearing : 0
+    const extent=radius(map.length,cue && cue.meters<120,this.speed,this.level)
+    const window = close && focus(this.points,fix,extent,top)
+    this.controls(close)
+    this.auto.setProperty(prop.TEXT,['0,5×','0,7×','Auto','1,4×','2×'][this.level+2])
     if (window) {
       for (const pair of window.segments) line(pair[0],pair[1])
     } else {
@@ -79,13 +109,20 @@ Page(BasePage({
     if (window) {
       if (window.finish) dot(window.finish,0xff6840)
       dot([227,227],0x1960fb)
+      if (this.bearing!=null) {
+        const a=(this.bearing-top)*Math.PI/180
+        const offset=(side,forward)=>[Math.round(227+side*Math.cos(a)+forward*Math.sin(a)),
+          Math.round(227+side*Math.sin(a)-forward*Math.cos(a))]
+        line(offset(-10,11),offset(0,22),white)
+        line(offset(10,11),offset(0,22),white)
+      }
     } else {
       dot(path[0],0x0d8b74)
       dot(path[path.length-1],0xff6840)
       if (map.pin) dot(map.pin,0x1960fb)
     }
     const status = this.speed == null ? 'GPS' : '~'+this.speed+' km/h'
-    this.top.setProperty(prop.TEXT, !fix ? '↑ Bắc · Chờ GPS' : off ? 'Lệch tuyến' : '↑ Bắc · '+status)
+    this.top.setProperty(prop.TEXT, !fix ? '↑ Bắc · Chờ GPS' : off ? 'Lệch tuyến · Bắc ↑' : (this.north?'Bắc ↑':this.bearing==null?'Chờ hướng':'Hướng đi')+' · '+status)
     this.bottom.setProperty(prop.TEXT, cue ? cue.label+' '+cue.meters+' m' : off ? 'Cách '+fmt(map.deviation) : (fix?'Còn ':'Tuyến ')+fmt(map.remaining))
   },
   onDestroy() {

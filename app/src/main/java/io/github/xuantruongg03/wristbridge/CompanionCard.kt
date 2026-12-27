@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 
 @Composable
 internal fun CompanionCard(state: ProbeState, install: (String) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val device = state.selected
     val action = state.installAction(false)
     val canInstall = device != null && !state.importing && action.canConfirm
@@ -27,18 +28,27 @@ internal fun CompanionCard(state: ProbeState, install: (String) -> Unit) {
                 Spacer(Modifier.width(8.dp))
                 Text("WristKit · ${BundledKit.VERSION}", fontWeight = FontWeight.Bold, color = Mint)
             }
+            if (!state.ready) {
+                Button(onClick = {
+                    context.startActivity(android.content.Intent(context, io.github.xuantruongg03.wristbridge.nova.MapActivity::class.java)
+                        .putExtra("openS5", true).addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+                }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !state.busy && !state.importing,
+                    colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Ink)) {
+                    Text("Mở bản đồ S5 qua Mi Fitness")
+                }
+            }
             Text(when {
                 state.ready -> "Ngắt kết nối trực tiếp trước khi mở bản đồ qua Mi Fitness."
-                device == null -> "Chọn đồng hồ đã ghép đôi để cài WristKit."
+                device == null -> "Nếu đã cài WristKit, giữ Mi Fitness kết nối. Chỉ chọn thiết bị bên dưới khi cần cài hoặc cập nhật."
                 state.importing -> "Đang kiểm tra tệp…"
                 !canInstall -> action.hint
-                else -> "Sẵn sàng cài đặt. WristBridge tự kiểm tra phiên bản trên đồng hồ."
+                else -> "Dùng Mi Fitness hằng ngày. Chỉ chuyển sang Bluetooth trực tiếp khi cài hoặc cập nhật."
             }, color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (device != null) {
-                    Button(onClick = { confirm = true }, enabled = canInstall, modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Ink,
+                    OutlinedButton(onClick = { confirm = true }, enabled = canInstall, modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Mint,
                             disabledContentColor = Mint.copy(alpha = .52f))) {
                         Text("Cài / cập nhật WristKit")
                     }

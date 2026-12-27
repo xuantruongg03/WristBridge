@@ -11,6 +11,7 @@ final class WatchPlan {
     final double zoom, world, heading;
     private final double sin, cos, centerY;
     private final int approach;
+    final int level;
 
     Frame(Route.Point center, long time, double speed) {
       this(center, time, speed, 0);
@@ -21,6 +22,12 @@ final class WatchPlan {
     }
 
     private Frame(Route.Point center, long time, double heading, double scale, int approach) {
+      this(center, time, heading, scale, approach, 0);
+    }
+
+    private Frame(
+        Route.Point center, long time, double heading, double scale, int approach, int level) {
+      this.level = level;
       this.approach = approach;
       this.center = center;
       this.heading = heading;
@@ -33,13 +40,19 @@ final class WatchPlan {
       world = 512 * Math.pow(2, zoom);
     }
 
+    Frame atLevel(int value) {
+      return value == level
+          ? this
+          : new Frame(center, time, heading, zoom + (value - level) * .5, approach, value);
+    }
+
     // The phone renders a shifted viewport. Reuse it for GPS and hazard projections,
     // including while a new snapshot is in flight. Preloaded north-up sheets stay centered.
     Frame lookAhead() {
       double offset = 27 / world;
       double lat = Math.toDegrees(Math.atan(Math.sinh(2 * Math.PI * (centerY + cos * offset))));
       double lon = Math.IEEEremainder(center.lon + sin * offset * 360, 360);
-      return new Frame(new Route.Point(lat, lon), time, heading, zoom, approach);
+      return new Frame(new Route.Point(lat, lon), time, heading, zoom, approach, level);
     }
 
     private static double mercator(double lat) {
@@ -112,7 +125,10 @@ final class WatchPlan {
   // Never promote a delayed snapshot after the rider has already left its dial.
   boolean coversLatest(Frame pending, long now) {
     Frame position = current(now);
-    if (position == null || pending == null || pending.time > position.time) return false;
+    if (position == null
+        || pending == null
+        || pending.level != level
+        || pending.time > position.time) return false;
     Frame viewport = pending.lookAhead();
     return Math.hypot(
             viewport.watchX(position.center) - 240, viewport.watchY(position.center) - 240)
@@ -123,6 +139,16 @@ final class WatchPlan {
   private long earliest;
   private boolean retryBackground;
   private final int period;
+  private int level;
+
+  // An explicit zoom is allowed to refresh a stationary fix immediately.
+  boolean setLevel(int value) {
+    if (value < -2 || value > 2 || value == level) return false;
+    level = value;
+    if (latest != null) latest = latest.atLevel(level);
+    earliest = 0;
+    return true;
+  }
 
   WatchPlan(int seconds) {
     if (seconds != 3 && seconds != 5 && seconds != 10) throw new IllegalArgumentException("period");
@@ -143,7 +169,8 @@ final class WatchPlan {
         || now - timestamp > MAX_AGE
         || (latest != null && timestamp <= latest.time)) return false;
     latest =
-        new Frame(p, timestamp, heading, zoom(speed, left), left <= 55 ? 2 : left <= 140 ? 1 : 0);
+        new Frame(p, timestamp, heading, zoom(speed, left), left <= 55 ? 2 : left <= 140 ? 1 : 0)
+            .atLevel(level);
     return true;
   }
 
@@ -158,6 +185,7 @@ final class WatchPlan {
   Frame take(long now, boolean busy) {
     if (busy || current(now) == null || now < earliest) return null;
     if (shown != null
+        && shown.level == level
         && shown.approach == latest.approach
         && shown.center.distance(latest.center) < 12
         && Math.abs(Math.IEEEremainder(latest.heading - shown.heading, 360)) < 15
@@ -181,6 +209,7 @@ final class WatchPlan {
 
   void reset() {
     retryBackground = false;
+    level = 0;
     latest = shown = null;
     earliest = 0;
   }
