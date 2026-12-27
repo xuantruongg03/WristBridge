@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 
-private val Day = lightColorScheme(
+internal val Day = lightColorScheme(
     secondaryContainer = Color(0xFFD7F6ED), onSecondaryContainer = Color(0xFF005848),
     primary = Color(0xFF006B60), onPrimary = Color.White,
     primaryContainer = Color(0xFFD7F6ED), onPrimaryContainer = Color(0xFF005848),
@@ -50,7 +50,7 @@ private val Day = lightColorScheme(
     surface = Color.White, onSurface = Ink, onSurfaceVariant = Color(0xFF52647A),
     outlineVariant = Color(0xFFDDE5EB)
 )
-private val Night = darkColorScheme(
+internal val Night = darkColorScheme(
     secondaryContainer = Color(0xFF143F3C), onSecondaryContainer = Mint,
     primary = Mint, onPrimary = Color(0xFF013E37),
     primaryContainer = Color(0xFF143F3C), onPrimaryContainer = Mint,
@@ -206,6 +206,7 @@ private fun WatchScreen(
     val colors = MaterialTheme.colorScheme
     val device = state.selected
     val access = state.devices?.access
+    val context = LocalContext.current
     val listState = rememberLazyListState()
     LaunchedEffect(state.busy) { if (state.busy) listState.scrollToItem(0) }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -220,6 +221,23 @@ private fun WatchScreen(
         }
         LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                Surface(
+                    onClick = {
+                        context.startActivity(android.content.Intent(context, io.github.xuantruongg03.wristbridge.nova.MapActivity::class.java)
+                            .putExtra("search", true))
+                    },
+                    shape = RoundedCornerShape(20.dp), color = colors.primaryContainer
+                ) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Search, null, tint = colors.onPrimaryContainer)
+                        Spacer(Modifier.width(12.dp))
+                        Text("Tìm đường", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Icon(Icons.Default.LocationOn, null, tint = colors.primary)
+                    }
+                }
+            }
             item { Hero(state) }
             if (state.busy && !state.ready) item { SessionProgress(state) }
             if (!state.busy && (state.issue != null || state.completed)) item { Result(state) }

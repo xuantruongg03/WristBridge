@@ -153,4 +153,32 @@ public class WatchTurnsTest {
     assertFalse(plain.has("pulse"));
     assertEquals(text, plain.getString("turn"));
   }
+
+  @Test
+  public void roundWatchAlertStartsWithActualTurn() {
+    at(150);
+    assertEquals("↱ 150 m · Rẽ phải", WatchTurns.alertTitle(guide, null));
+    assertTrue(WatchTurns.alertBody(guide, null, "").startsWith("Đường bên trái · Còn "));
+    guide.off = true;
+    assertEquals("WristBridge", WatchTurns.alertTitle(guide, null));
+    assertEquals("Lệch tuyến", WatchTurns.alertBody(guide, null, "Lệch tuyến"));
+  }
+
+  @Test
+  public void cheetahKeepsCornersAndBoundsTransfer() {
+    assertEquals(
+        "WB1.0.0.0.2s.2s.0",
+        ZeppTrack.encode(
+            java.util.List.of(
+                new Route.Point(0, 0),
+                new Route.Point(0, .0005),
+                new Route.Point(0, .001),
+                new Route.Point(.001, .001))));
+    java.util.List<Route.Point> points = new java.util.ArrayList<>();
+    for (int i = 0; i < 5000; i++)
+      points.add(new Route.Point(21 + (i % 2) * 0.01, 105 + i * .0001));
+    String encoded = ZeppTrack.encode(points);
+    assertTrue(encoded.length() < 2048);
+    assertTrue(encoded.split("[.]").length <= 225);
+  }
 }

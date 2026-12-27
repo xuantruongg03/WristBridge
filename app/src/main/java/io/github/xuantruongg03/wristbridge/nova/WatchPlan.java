@@ -2,7 +2,7 @@ package io.github.xuantruongg03.wristbridge.nova;
 
 /** Latest-only queue. All timestamps are elapsed realtime in milliseconds. */
 final class WatchPlan {
-  static final int SIZE = 288;
+  static final int SIZE = 360;
   static final long MAX_AGE = 12000;
 
   static final class Frame {
@@ -49,7 +49,7 @@ final class WatchPlan {
       return SIZE / 2.0 - east(p) * sin + south(p) * cos;
     }
 
-    // S5 Vela uses a 480-unit design canvas. The square JPEG fits a centered 360-unit area.
+    // XMS v1 always sends coordinates in [60,420]. WristKit 0.12 expands both axes to [0,480].
     int watchX(Route.Point p) {
       return (int) Math.round(60 + 360 * x(p) / SIZE);
     }

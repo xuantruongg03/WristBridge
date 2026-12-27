@@ -51,6 +51,36 @@ final class WatchTurns {
         false);
   }
 
+  // Put the action first so short Zepp notification previews retain the turn.
+  static String alertTitle(Route.Guide guide, String status) {
+    if (status != null || guide.off || guide.arrived || guide.progress < 0) return "WristBridge";
+    Route.Cue cue = guide.route.cues.get(guide.next);
+    String arrow =
+        switch (cue.direction) {
+          case "left" -> "↰";
+          case "right" -> "↱";
+          case "slight-left" -> "↖";
+          case "slight-right" -> "↗";
+          case "roundabout" -> "↻";
+          case "uturn" -> "↶";
+          case "finish" -> "⚑";
+          default -> "↑";
+        };
+    return arrow
+        + " "
+        + Route.distance(Math.max(0, cue.offset - guide.progress))
+        + " · "
+        + cue.instruction.split(" · ", 2)[0];
+  }
+
+  static String alertBody(Route.Guide guide, String status, String guidance) {
+    if (status != null || guide.off || guide.arrived || guide.progress < 0) return guidance;
+    String[] parts = guide.route.cues.get(guide.next).instruction.split(" · ", 2);
+    return (parts.length > 1 ? parts[1] + " · " : "")
+        + "Còn "
+        + Route.distance(guide.route.length - guide.progress);
+  }
+
   static Prompt plain(String text) {
     return new Prompt(text, null, null, null, 0, 0, false, 0, false);
   }

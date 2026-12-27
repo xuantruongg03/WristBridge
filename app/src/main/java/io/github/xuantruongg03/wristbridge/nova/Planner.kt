@@ -1,0 +1,569 @@
+package io.github.xuantruongg03.wristbridge.nova
+
+import android.content.Context
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.*
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import io.github.xuantruongg03.wristbridge.Day
+import io.github.xuantruongg03.wristbridge.Night
+import kotlinx.coroutines.*
+import org.json.JSONArray
+import org.maplibre.android.maps.MapView
+import java.text.SimpleDateFormat
+import java.util.*
+
+private val modes = linkedMapOf("motorcycle" to "Xe máy", "car" to "Ô tô", "bike" to "Xe đạp", "foot" to "Đi bộ")
+private val colors @Composable get() = MaterialTheme.colorScheme
+private enum class Pane { Map, Start, Destination, Watch, Tools, Steps }
+
+/** The MapView stays mounted during search and sheet changes. Location belongs to the service. */
+internal class Planner {
+    var origin by mutableStateOf("")
+    var target by mutableStateOf("")
+    var profile by mutableStateOf("motorcycle")
+    var route by mutableStateOf<Route?>(null)
+    var guidance by mutableStateOf("")
+    var remaining by mutableStateOf("")
+    var active by mutableStateOf(false)
+    var locating by mutableStateOf(false)
+    var busy by mutableStateOf("")
+    var error by mutableStateOf("")
+    var device by mutableStateOf("")
+    var connected by mutableStateOf(false)
+    var seconds by mutableIntStateOf(0)
+    var mapError by mutableStateOf(false)
+    var pickingOrigin by mutableStateOf(false)
+    private var pane by mutableStateOf(Pane.Map)
+    private lateinit var host: MapActivity
+
+    fun mount(activity: MapActivity, view: MapView) {
+        host = activity
+        activity.enableEdgeToEdge()
+        activity.setContent {
+            MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Night else Day) {
+                Surface(Modifier.fillMaxSize(), color = colors.background) {
+                    BoxWithConstraints(Modifier.safeDrawingPadding()) {
+                        val side = maxWidth > maxHeight && maxWidth >= 540.dp
+                        val panel = if (side) minOf(404.dp, maxWidth * .49f) else maxWidth
+                        val maxPanel = if (side) maxHeight else maxHeight * .58f
+                        Row {
+                            Column(Modifier.weight(1f)) {
+                                MapArea(view, Modifier.weight(1f).fillMaxWidth())
+                                if (!side) Controls(Modifier.fillMaxWidth().heightIn(max = maxPanel))
+                            }
+                            if (side) Controls(Modifier.width(panel).fillMaxHeight())
+                        }
+                    }
+                }
+                when (pane) {
+                    Pane.Map -> BackHandler(pickingOrigin || (!active && target.isNotEmpty())) { back() }
+                    Pane.Start, Pane.Destination -> Search(host, pane == Pane.Start, ::close) { point, name, from ->
+                        close()
+                        host.select(point, name, from)
+                    }
+                    else -> Options()
+                }
+            }
+        }
+    }
+
+    fun openSearch() { pane = Pane.Destination }
+
+    private fun close() { pane = Pane.Map; pickingOrigin = false }
+
+    private fun back() {
+        when {
+            pickingOrigin -> close()
+            !active && target.isNotEmpty() -> host.reset()
+            else -> host.finish()
+        }
+    }
+
+    @Composable
+    private fun MapArea(view: MapView, modifier: Modifier) {
+        Box(modifier) {
+            AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
+            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Floating(Icons.AutoMirrored.Filled.ArrowBack, "Quay lại", ::back)
+                Spacer(Modifier.weight(1f))
+                Surface({ pane = Pane.Watch }, shape = CircleShape, shadowElevation = 3.dp) {
+                    Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 15.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Glyph("watch", colors.primary)
+                        Spacer(Modifier.width(5.dp))
+                        Text(if (connected) if (seconds > 0) "S5 · ${seconds}s" else "S5" else "Đồng hồ",
+                            fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        if (connected) Box(Modifier.padding(start = 7.dp).size(8.dp).background(Color(0xff10b981), CircleShape))
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Floating(Icons.Default.MoreVert, "Tùy chọn tuyến", { pane = Pane.Tools })
+            }
+            if (mapError || pickingOrigin) {
+                Surface(onClick = { if (mapError) host.load() else close() }, shape = CircleShape,
+                    color = colors.inverseSurface, modifier = Modifier.align(Alignment.Center)) {
+                    Text(if (mapError) "Không tải được bản đồ · Thử lại" else "Giữ trên bản đồ để đặt điểm đi  ×",
+                        modifier = Modifier.padding(14.dp), fontSize = 14.sp)
+                }
+            }
+            Surface(host::info, modifier = Modifier.align(Alignment.BottomStart), color = colors.surface.copy(.90f),
+                shape = RoundedCornerShape(topEnd = 10.dp)) {
+                Text("© OpenStreetMap · OpenFreeMap", fontSize = 10.sp,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+            }
+            Row(Modifier.align(Alignment.BottomEnd).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (route != null) Floating(null, "Xem toàn tuyến", host::overview, "overview")
+                Floating(null, if (active) "Theo vị trí của bạn" else "Dùng GPS làm điểm đi", host::locate, "gps")
+            }
+        }
+    }
+
+    @Composable
+    private fun Controls(modifier: Modifier) {
+        Surface(modifier, color = colors.surface, shadowElevation = 10.dp) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    if (active) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Glyph("go", colors.primary, 38)
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text(guidance, fontSize = 23.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp)
+                                Text("Còn $remaining · $target", color = colors.onSurfaceVariant, maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis, fontSize = 14.sp)
+                            }
+                        }
+                    } else {
+                        Endpoints()
+                        Spacer(Modifier.height(9.dp))
+                        Transport()
+                        if (busy.isNotEmpty() || error.isNotEmpty() || guidance.isNotEmpty()) {
+                            Row(Modifier.padding(top = 9.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                                verticalAlignment = Alignment.CenterVertically) {
+                                if (busy.isNotEmpty()) {
+                                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                                    Spacer(Modifier.width(10.dp))
+                                }
+                                Text(busy.ifEmpty { error.ifEmpty { guidance } }, fontSize = 14.sp,
+                                    color = if (error.isNotEmpty()) colors.error else colors.primary)
+                            }
+                        }
+                        route?.let { trip ->
+                            Summary(trip)
+                            val provider = if (profile == "motorcycle") "Valhalla" else "OSRM"
+                            Text("Khi đi lệch, GPS và đích được gửi tới $provider để tính lại, cả khi khóa màn hình." +
+                                if (profile == "motorcycle") " Tuân theo biển cấm xe máy." else "",
+                                fontSize = 12.sp, lineHeight = 16.sp, color = colors.onSurfaceVariant,
+                                modifier = Modifier.clickable(onClick = host::info))
+                        }
+                    }
+                }
+                if (active || target.isNotEmpty()) {
+                    Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (route != null) {
+                            FilledTonalIconButton({ pane = Pane.Steps }, Modifier.size(54.dp)) {
+                                Icon(Icons.AutoMirrored.Filled.List, "Từng chặng")
+                            }
+                        }
+                        Button(host::primary, Modifier.weight(1f).heightIn(min = 54.dp), enabled = busy.isEmpty(),
+                            shape = RoundedCornerShape(18.dp),
+                            colors = if (active) ButtonDefaults.buttonColors(colors.error, colors.onError)
+                                else ButtonDefaults.buttonColors()) {
+                            if (active) Box(Modifier.size(15.dp).background(colors.onError, RoundedCornerShape(3.dp)))
+                            else Glyph("go", LocalContentColor.current)
+                            Spacer(Modifier.width(8.dp))
+                            Text(when {
+                                active -> "Dừng chỉ đường"
+                                route != null -> "Bắt đầu"
+                                busy.isNotEmpty() -> "Đang chuẩn bị"
+                                origin.isEmpty() -> "Lấy lại GPS"
+                                else -> "Tính lại tuyến"
+                            }, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun Endpoints() {
+        if (target.isEmpty()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Đi đâu?", fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.7).sp)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    TextButton({ pane = Pane.Start }) {
+                        Icon(Icons.Default.LocationOn, null, Modifier.size(18.dp))
+                        Text(origin.ifEmpty { "Vị trí của bạn" }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            Surface({ pane = Pane.Destination }, color = colors.background, shape = RoundedCornerShape(18.dp)) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Search, null, tint = colors.primary)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Tìm địa điểm hoặc tọa độ", fontSize = 16.sp, color = colors.onSurfaceVariant,
+                        modifier = Modifier.weight(1f))
+                    IconButton({ host.saved(false) }) { Icon(Icons.Default.Star, "Địa điểm đã lưu", tint = colors.primary) }
+                }
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Endpoint(origin.ifEmpty { "Vị trí của bạn" }, true)
+                    HorizontalDivider(Modifier.padding(start = 32.dp), color = colors.outlineVariant)
+                    Endpoint(target, false)
+                }
+                IconButton(host::swap, enabled = origin.isNotEmpty() && !locating) {
+                    Glyph("swap", LocalContentColor.current, description = "Đảo chiều")
+                }
+                IconButton(host::reset) { Icon(Icons.Default.Close, "Xóa tuyến") }
+            }
+        }
+    }
+
+    @Composable
+    private fun Endpoint(label: String, from: Boolean) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
+            .clickable { pane = if (from) Pane.Start else Pane.Destination }
+            .semantics { contentDescription = if (from) "Đổi điểm đi" else "Đổi điểm đến" },
+            verticalAlignment = Alignment.CenterVertically) {
+            if (from) Glyph("gps", colors.primary, 22)
+            else Icon(Icons.Default.LocationOn, null, Modifier.size(22.dp), tint = Color(0xffe86444))
+            Spacer(Modifier.width(10.dp))
+            Text(label, fontWeight = if (from) FontWeight.Medium else FontWeight.Bold,
+                fontSize = if (from) 15.sp else 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+
+    @Composable
+    private fun Transport() {
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            modes.forEach { (id, label) ->
+                val selected = id == profile
+                val tint = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
+                    .background(if (selected) colors.primaryContainer else Color.Transparent)
+                    .selectable(selected, role = Role.RadioButton) { host.mode(id) }
+                    .padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Glyph(id, tint)
+                    Text(label, fontSize = 13.sp, lineHeight = 18.sp, color = tint,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun Summary(trip: Route) {
+        val minutes = trip.minutes
+        var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+        LaunchedEffect(trip) { while (true) { now = System.currentTimeMillis(); delay(30000) } }
+        val eta = SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(now + minutes * 60000L))
+        Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(if (minutes < 60) "$minutes phút" else "${minutes / 60} g ${minutes % 60} p",
+                color = colors.primary, fontWeight = FontWeight.Bold, fontSize = 21.sp)
+            Text(Route.distance(trip.length).replace('.', ','), fontWeight = FontWeight.SemiBold)
+            Text("Đến $eta", fontSize = 14.sp, color = colors.onSurfaceVariant)
+        }
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Composable
+    private fun Options() {
+        val prefs = remember { host.getSharedPreferences("planner", Context.MODE_PRIVATE) }
+        var zepp by remember { mutableStateOf(prefs.getBoolean("zepp", false) && !connected) }
+        ModalBottomSheet(onDismissRequest = ::close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = colors.surface) {
+            LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
+                item {
+                    Text(when (pane) {
+                        Pane.Watch -> "Đồng hồ"
+                        Pane.Steps -> "Từng chặng"
+                        else -> "Tùy chọn tuyến"
+                    }, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(12.dp))
+                }
+                when (pane) {
+                    Pane.Watch -> item {
+                        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("Xiaomi\nWatch S5","Amazfit\nCheetah Round").forEachIndexed { i, name ->
+                                val selected = zepp == (i == 1)
+                                Surface(selected = selected, onClick = {
+                                    zepp = i == 1
+                                    prefs.edit().putBoolean("zepp", zepp).apply()
+                                }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp),
+                                    color = if (selected) colors.primaryContainer else colors.background) {
+                                    Column(Modifier.padding(14.dp)) {
+                                        Glyph("watch", colors.primary, 26)
+                                        Text(name, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 20.sp)
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        if (!zepp) {
+                            Text(device, color = colors.primary, fontWeight = FontWeight.Medium)
+                            if (connected) {
+                                Text("Cập nhật bản đồ khi chỉ đường", modifier = Modifier.padding(top = 14.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf(3,5,10,0).forEach { s ->
+                                        FilterChip(seconds == s, { host.interval(s) }, {
+                                            Text(if (s == 0) "Tắt" else "$s s")
+                                        })
+                                    }
+                                }
+                                Text("Vị trí khoảng 2 giây/lần. Ảnh tùy tốc độ kết nối. Cập nhật nhanh tốn pin hơn.",
+                                    color = colors.onSurfaceVariant, fontSize = 13.sp)
+                                Option("Mở bản đồ trên S5", Icons.Default.LocationOn, host::openMap)
+                                Option("Gửi ảnh giữa bản đồ", Icons.AutoMirrored.Filled.Send) { close(); host.snapshot() }
+                                if (!active) Option("Thử rung và mũi tên", Icons.Default.Notifications, host::testTurn)
+                            } else {
+                                Text("Mở WristKit → Bản đồ trên S5, sau đó kết nối qua Mi Fitness.",
+                                    color = colors.onSurfaceVariant)
+                            }
+                            Button(host::watchLink, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
+                                Text(if (connected) "Ngắt kết nối S5" else "Kết nối qua Mi Fitness")
+                            }
+                        } else {
+                            Text("Cheetah Round · 454 × 454", fontWeight = FontWeight.SemiBold)
+                            Text("Trong Zepp, bật thông báo ứng dụng cho WristBridge để nhận hướng rẽ. Nhập GPX để dùng bản đồ gốc của Zepp.",
+                                color = colors.onSurfaceVariant)
+                            if (route != null) {
+                                Button({ close(); host.export(true) }, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
+                                    Text("Chia sẻ tuyến với Zepp")
+                                }
+                                Text("Bản thử Zepp OS cài riêng hiển thị nét tuyến và GPS. Dán mã chứa tọa độ vào cài đặt WristBridge trong Zepp.",
+                                    fontSize = 13.sp, color = colors.onSurfaceVariant)
+                                Option("Sao chép mã tuyến WB1", Icons.Default.Share) { host.copyRoute() }
+                            } else Text("Chọn điểm đến trước khi chuyển tuyến.", color = colors.primary)
+                            if (connected) Text("S5 vẫn đang kết nối qua XMS.", color = colors.primary)
+                        }
+                        Option("Thử thông báo đồng hồ", Icons.Default.Notifications, host::testAlert)
+                        if (route != null) Option("Lưu GPX", Icons.Default.Share) { close(); host.export(false) }
+                    }
+                    Pane.Steps -> items(route?.cues.orEmpty()) { cue ->
+                        Row(Modifier.padding(vertical = 14.dp)) {
+                            Text(Route.distance(cue.offset), Modifier.width(94.dp), color = colors.primary, fontWeight = FontWeight.SemiBold)
+                            Text(cue.instruction, Modifier.weight(1f))
+                        }
+                        HorizontalDivider(color = colors.outlineVariant)
+                    }
+                    else -> item {
+                        if (route != null) {
+                            Option("Xem toàn tuyến", Icons.Default.LocationOn) { close(); host.overview() }
+                            Option("Từng chặng từ điểm đi", Icons.AutoMirrored.Filled.List) { pane = Pane.Steps }
+                        }
+                        if (target.isNotEmpty()) Option("Lưu điểm đến", Icons.Default.Star) { close(); host.saved(true) }
+                        if (!active) {
+                            Option("Quản lý địa điểm đã lưu", Icons.Default.Edit) { close(); host.saved(false) }
+                            if (origin.isNotEmpty() || target.isNotEmpty())
+                                Option("Xóa tuyến và hai điểm", Icons.Default.Delete) { close(); host.reset() }
+                        }
+                        Option("Tải lại bản đồ", Icons.Default.Refresh) { close(); host.load() }
+                        Option("Dữ liệu và quyền riêng tư", Icons.Default.Info, host::info)
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun Search(activity: MapActivity, from: Boolean, dismiss: () -> Unit, select: (String,String,Boolean) -> Unit) {
+        var query by remember { mutableStateOf("") }
+        val saved = remember {
+            runCatching {
+                val data = JSONArray(activity.getSharedPreferences("places", Context.MODE_PRIVATE).getString("saved","[]"))
+                List(data.length()) { n ->
+                    val item = data.getJSONObject(n)
+                    val coord = item.getString("point")
+                    item.optString("name").ifBlank { coord } to coord
+                }
+            }.getOrDefault(emptyList())
+        }
+        var results by remember { mutableStateOf(emptyList<Pair<String,String>>()) }
+        var message by remember { mutableStateOf("") }
+        var submitted by remember { mutableIntStateOf(0) }
+        val term = query.trim()
+        val coord = remember(term) { Coordinates.parse(term) }
+        LaunchedEffect(term, submitted) {
+            results = emptyList()
+            message = ""
+            if (term.isEmpty()) return@LaunchedEffect
+            if (coord != null) {
+                results = listOf(coord to coord)
+                return@LaunchedEffect
+            }
+            if (term.contains("://") || term.startsWith("geo:") || term.matches(Regex("[-+., 0-9]+"))) {
+                message = "Cần tọa độ hợp lệ, ví dụ 21.0285, 105.8542."
+                return@LaunchedEffect
+            }
+            if (term.length < 2) return@LaunchedEffect
+            message = "Đang tìm…"
+            if (submitted == 0) delay(550)
+            try {
+                results = runInterruptible(Dispatchers.IO) {
+                    Services.search(term).map { it.name to it.point.display() }.distinct()
+                }
+                message = if (results.isEmpty()) "Không tìm thấy. Thử thêm tên quận hoặc tỉnh." else ""
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { message = "Không thể tìm. Kiểm tra mạng rồi bấm Tìm để thử lại." }
+        }
+        Dialog(dismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            val focus = remember { FocusRequester() }
+            val keyboard = LocalSoftwareKeyboardController.current
+            LaunchedEffect(Unit) { focus.requestFocus() }
+            Surface(Modifier.fillMaxSize(), color = colors.surface) {
+                Column(Modifier.safeDrawingPadding().imePadding().padding(horizontal = 12.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp).background(colors.background, RoundedCornerShape(20.dp)),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(dismiss) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Quay lại") }
+                        val hint = if (from) "Tìm điểm đi" else "Bạn muốn đến đâu?"
+                        BasicTextField(query, { query = it.take(500); submitted = 0 },
+                            Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = hint },
+                            singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = {
+                                keyboard?.hide()
+                                if (coord != null) select(coord, coord, from) else submitted++
+                            }), cursorBrush = SolidColor(colors.primary),
+                            decorationBox = { input -> Box { if (query.isEmpty()) Text(hint, color = colors.onSurfaceVariant); input() } })
+                        if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Default.Close,"Xóa chữ") }
+                        else Spacer(Modifier.width(12.dp))
+                    }
+                    LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+                        if (term.isEmpty()) item {
+                            if (from) Option("Dùng vị trí của bạn", Icons.Default.LocationOn) { dismiss(); host.locate() }
+                            Option(if (from) "Chọn điểm đi trên bản đồ" else "Nhấn giữ bản đồ để đặt đích", Icons.Default.LocationOn) {
+                                dismiss(); pickingOrigin = from
+                            }
+                        }
+                        val matches = saved.filter { it.first.contains(term,true) }
+                        if (matches.isNotEmpty()) item { Text("Đã lưu", Modifier.padding(10.dp), color = colors.primary) }
+                        items(matches) { (title, point) -> Option(title, Icons.Default.Star) { select(point,title,from) } }
+                        if (message.isNotEmpty()) item { Text(message, Modifier.padding(14.dp), color = colors.onSurfaceVariant) }
+                        items(results) { (name, point) ->
+                            Row(Modifier.fillMaxWidth().clickable { select(point,name,from) }.padding(horizontal = 10.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.LocationOn, null, tint = colors.primary)
+                                Spacer(Modifier.width(14.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(if (name == point) name else name.substringBefore(", "), fontWeight = FontWeight.Bold)
+                                    if (name != point) Text(name.substringAfter(", ",point), fontSize = 14.sp, color = colors.onSurfaceVariant)
+                                }
+                            }
+                            HorizontalDivider(color = colors.outlineVariant)
+                        }
+                        item {
+                            Text("Gợi ý từ Photon. Chọn đích để tự lấy GPS và tính tuyến qua Valhalla hoặc OSRM.",
+                                Modifier.padding(12.dp).clickable(onClick = host::info), color = colors.onSurfaceVariant, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Option(title: String, icon: ImageVector, action: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable(onClick = action).padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = colors.primary)
+        Spacer(Modifier.width(14.dp))
+        Text(title, fontSize = 16.sp)
+    }
+}
+
+@Composable
+private fun Floating(icon: ImageVector?, label: String, action: () -> Unit, symbol: String = "") {
+    Surface(action, Modifier.size(48.dp), shape = CircleShape, shadowElevation = 3.dp) {
+        Box(contentAlignment = Alignment.Center) {
+            if (icon != null) Icon(icon, label)
+            else Glyph(symbol, colors.primary, description = label)
+        }
+    }
+}
+
+@Composable
+private fun Glyph(id: String, tint: Color, dpSize: Int = 24, description: String? = null) {
+    Canvas(Modifier.size(dpSize.dp).semantics { if (description != null) contentDescription = description }) {
+        scale(size.width / 24f, pivot = Offset.Zero) {
+            val line = Stroke(1.9f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            fun stroke(vararg points: Int) {
+                val path = Path()
+                path.moveTo(points[0].toFloat(), points[1].toFloat())
+                for (i in 2 until points.size step 2) path.lineTo(points[i].toFloat(), points[i+1].toFloat())
+                drawPath(path, tint, style = line)
+            }
+            fun ring(x: Int,y: Int,r: Float) = drawCircle(tint,r,Offset(x.toFloat(),y.toFloat()),style = line)
+            when (id) {
+                "gps" -> {
+                    ring(12,12,8f); drawCircle(tint,3.6f)
+                    stroke(12,1,12,4); stroke(12,20,12,23); stroke(1,12,4,12); stroke(20,12,23,12)
+                }
+                "watch" -> {
+                    ring(12,12,7.5f); stroke(8,5,9,1,15,1,16,5); stroke(8,19,9,23,15,23,16,19)
+                    stroke(12,8,12,12,15,14)
+                }
+                "swap" -> { stroke(4,8,8,4,12,8); stroke(8,4,8,17); stroke(12,16,16,20,20,16); stroke(16,20,16,7) }
+                "go" -> drawPath(Path().apply { moveTo(12f,1f); lineTo(22f,22f); lineTo(12f,17f); lineTo(2f,22f); close() }, tint)
+                "car" -> {
+                    stroke(3,17,3,12,6,6,18,6,21,12,21,17,3,17)
+                    stroke(4,11,20,11); stroke(5,17,5,19); stroke(19,17,19,19); stroke(6,14,8,14); stroke(16,14,18,14)
+                }
+                "bike" -> {
+                    ring(5,16,3.6f); ring(19,16,3.6f)
+                    stroke(5,16,9,9,16,9,12,16,5,16); stroke(12,16,8,6,6,6); stroke(19,16,15,4,18,4)
+                }
+                "motorcycle" -> {
+                    ring(5,16,3.4f); ring(19,16,3.4f)
+                    stroke(2,9,8,11,12,9,16,9); stroke(19,16,15,5,12,5)
+                    stroke(5,16,9,11,12,16,16,9); stroke(5,16,12,16)
+                }
+                "foot" -> {
+                    drawCircle(tint,2.2f,Offset(14f,3f))
+                    stroke(5,13,7,9,12,7,16,11,20,11); stroke(12,7,10,14,15,17,16,22); stroke(10,14,8,19,4,22)
+                }
+                else -> { ring(5,18,3f); ring(19,6,3f); stroke(8,18,18,18,20,15,18,12,6,12,4,9,6,6,16,6) }
+            }
+        }
+    }
+}

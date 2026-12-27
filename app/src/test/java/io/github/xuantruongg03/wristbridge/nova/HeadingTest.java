@@ -12,8 +12,8 @@ public class HeadingTest {
   @Test
   public void eastUpRotatesRouteAndWatchPin() {
     WatchPlan.Frame f = new WatchPlan.Frame(ORIGIN, 0, 9, 90);
-    assertEquals(144, f.x(EAST), 1e-6);
-    assertTrue(f.y(EAST) < 144);
+    assertEquals(WatchPlan.SIZE / 2.0, f.x(EAST), 1e-6);
+    assertTrue(f.y(EAST) < WatchPlan.SIZE / 2.0);
     assertTrue(f.watchY(EAST) < 240);
     assertEquals(240, f.watchX(EAST));
     assertTrue(f.watchX(NORTH) < 240);
@@ -23,12 +23,15 @@ public class HeadingTest {
   @Test
   public void diagonalAndSouthKeepCenterAndDistance() {
     WatchPlan.Frame north = new WatchPlan.Frame(ORIGIN, 0, 10, 0);
-    double offset = north.x(EAST) - 144;
+    double offset = north.x(EAST) - WatchPlan.SIZE / 2.0;
     for (int bearing = 0; bearing < 360; bearing += 15) {
       WatchPlan.Frame f = new WatchPlan.Frame(ORIGIN, 0, 10, bearing);
       assertEquals(240, f.watchX(ORIGIN));
       assertEquals(240, f.watchY(ORIGIN));
-      assertEquals(offset, Math.hypot(f.x(EAST) - 144, f.y(EAST) - 144), 1e-6);
+      assertEquals(
+          offset,
+          Math.hypot(f.x(EAST) - WatchPlan.SIZE / 2.0, f.y(EAST) - WatchPlan.SIZE / 2.0),
+          1e-6);
     }
     WatchPlan.Frame south = new WatchPlan.Frame(ORIGIN, 0, 10, 180);
     assertTrue(south.watchY(NORTH) > 240);

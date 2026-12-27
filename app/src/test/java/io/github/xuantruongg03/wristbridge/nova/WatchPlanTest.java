@@ -101,7 +101,7 @@ public class WatchPlanTest {
     WatchPlan.Frame frame = plan(3).visibleFrame();
     assertEquals(240, frame.watchX(START));
     assertEquals(240, frame.watchY(START));
-    assertEquals(365, frame.watchX(new Route.Point(21, 105 + 360.0 * 100 / (512 * 65536))));
+    assertEquals(340, frame.watchX(new Route.Point(21, 105 + 360.0 * 100 / (512 * 65536))));
     assertTrue(frame.watchY(new Route.Point(21.0001, 105)) < 240);
     assertTrue(frame.watchX(east(300)) > 420);
     assertTrue(new WatchPlan.Frame(START, 1000, 22).watchX(east(300)) < 420);

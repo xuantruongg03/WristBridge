@@ -1,0 +1,30 @@
+{
+  "configVersion": "v3",
+  "app": {
+    "appId": 1112456,
+    "appName": "WristBridge",
+    "appType": "app",
+    "version": { "code": 1, "name": "0.12.0" },
+    "icon": "icon.png",
+    "vender": "WristBridge",
+    "description": "Offline route viewer for Amazfit Cheetah Round"
+  },
+  "permissions": ["device:os.geolocation"],
+  "runtime": {
+    "apiVersion": { "compatible": "3.0", "target": "3.6", "minVersion": "3.0" }
+  },
+  "debug": false,
+  "targets": {
+    "round": {
+      "module": {
+        "page": {"pages": ["page/index"]},
+        "app-side": {"path": "app-side/index"},
+        "setting": {"path": "setting/index"}
+      },
+      "platforms": [{"deviceSource": 8192256}, {"deviceSource": 8192257}],
+      "designWidth": 454
+    }
+  },
+  "i18n": {"en-US": {"appName":"WristBridge"}, "vi-VN":{"appName":"WristBridge"}},
+  "defaultLanguage": "en-US"
+}

@@ -8,21 +8,30 @@ import org.json.*;
 
 /** Search, route planning and confirmed deviations during active navigation. */
 final class Services {
-  private static long lastRequest;
+  // A slow Photon response must not stall a route change or a live reroute.
+  private static final Pacer SEARCH = new Pacer(), ROUTING = new Pacer();
+
+  private static final class Pacer {
+    private long last;
+
+    synchronized void await() throws InterruptedException {
+      if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
+      long delay = 1100 - (System.nanoTime() / 1000000 - last);
+      if (delay > 0) Thread.sleep(Math.min(1100, delay));
+      last = System.nanoTime() / 1000000;
+    }
+  }
 
   static class Place {
     Route.Point point;
     String name;
   }
 
-  private static synchronized String get(String endpoint) throws Exception {
-    long delay = 1100 - (System.nanoTime() / 1000000 - lastRequest);
-    if (delay > 0) Thread.sleep(Math.min(1100, delay));
-    if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
-    lastRequest = System.nanoTime() / 1000000;
+  private static String get(String endpoint, Pacer limiter) throws Exception {
+    limiter.await();
     HttpURLConnection c = (HttpURLConnection) new URL(endpoint).openConnection();
     c.setRequestProperty(
-        "User-Agent", "WristBridge/0.11 (+https://github.com/xuantruongg03/WristBridge)");
+        "User-Agent", "WristBridge/0.12 (+https://github.com/xuantruongg03/WristBridge)");
     c.setConnectTimeout(10000);
     c.setReadTimeout(15000);
     c.setInstanceFollowRedirects(false);
@@ -32,6 +41,7 @@ final class Services {
           ByteArrayOutputStream out = new ByteArrayOutputStream()) {
         byte[] buf = new byte[8192];
         for (int n; (n = input.read(buf)) != -1; ) {
+          if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
           if (out.size() + n > 6000000) throw new IOException("Size");
           out.write(buf, 0, n);
         }
@@ -44,7 +54,7 @@ final class Services {
 
   static List<Place> search(String name) throws Exception {
     String url = "https://photon.komoot.io/api/?limit=6&q=" + URLEncoder.encode(name, "UTF-8");
-    JSONArray list = new JSONObject(get(url)).getJSONArray("features");
+    JSONArray list = new JSONObject(get(url, SEARCH)).getJSONArray("features");
     List<Place> places = new ArrayList<>();
     for (int i = 0; i < list.length(); i++) {
       JSONObject f = list.getJSONObject(i), d = f.getJSONObject("properties");
@@ -61,7 +71,7 @@ final class Services {
   }
 
   static Route route(Route.Point a, Route.Point b, String mode) throws Exception {
-    return Route.parse(get(endpoint(a, b, mode)), "motorcycle".equals(mode));
+    return Route.parse(get(endpoint(a, b, mode), ROUTING), "motorcycle".equals(mode));
   }
 
   private static JSONObject waypoint(Route.Point p) throws JSONException {

@@ -1,0 +1,15 @@
+{
+  "name": "wristbridge-cheetah",
+  "version": "0.12.0",
+  "private": true,
+  "scripts": {
+    "test": "node tests/track.mjs",
+    "build": "zeus build -t \"Amazfit Cheetah (Round)\""
+  },
+  "dependencies": {
+    "@zeppos/zml": "0.0.50"
+  },
+  "devDependencies": {
+    "@zeppos/zeus-cli": "1.10.3"
+  }
+}

@@ -241,8 +241,8 @@ public final class NavigationService extends Service implements LocationListener
             52,
             new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.turn)
-                .setContentTitle("WristBridge · Bản đồ")
-                .setContentText(guidance)
+                .setContentTitle(WatchTurns.alertTitle(guide, status))
+                .setContentText(WatchTurns.alertBody(guide, status, guidance))
                 .setContentIntent(openMap())
                 .setTimeoutAfter(12000)
                 .setCategory(Notification.CATEGORY_NAVIGATION)

@@ -250,7 +250,7 @@ public final class MainActivity extends Activity {
     new AlertDialog.Builder(this)
         .setTitle(point)
         .setItems(
-            new String[] {"WristNova", "Google Maps"},
+            new String[] {"WristBridge", "Google Maps"},
             (dialog, index) -> {
               if (index == 1) {
                 external(point);

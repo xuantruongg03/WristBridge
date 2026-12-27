@@ -6,15 +6,12 @@ import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.graphics.*;
-import android.graphics.drawable.GradientDrawable;
 import android.location.*;
 import android.net.Uri;
 import android.os.*;
-import android.text.InputFilter;
-import android.text.TextUtils;
 import android.view.*;
-import android.view.inputmethod.*;
 import android.widget.*;
+import androidx.activity.ComponentActivity;
 import androidx.core.content.FileProvider;
 import io.github.xuantruongg03.wristbridge.R;
 import io.github.xuantruongg03.wristbridge.nova.Route.Point;
@@ -23,7 +20,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.*;
-import java.util.function.Consumer;
 import org.maplibre.android.MapLibre;
 import org.maplibre.android.annotations.*;
 import org.maplibre.android.camera.CameraUpdateFactory;
@@ -31,11 +27,13 @@ import org.maplibre.android.geometry.*;
 import org.maplibre.android.maps.*;
 
 @SuppressWarnings("deprecation")
-public final class MapActivity extends Activity implements LocationListener {
-  private static final int NIGHT = 0xff09161f,
-      PANEL = 0xff15313c,
-      MINT = 0xff75f2ce,
-      INK = 0xffecf6fb;
+public final class MapActivity extends ComponentActivity implements LocationListener {
+  private final Planner planner = new Planner();
+  private String fromLabel = "";
+  private boolean following = true, serviceReady;
+  private boolean quickSearch;
+  private long gpsFixTime;
+  private Future<?> pendingRoute;
   private static final int FROM_GPS = 18, START = 19, EXPORT = 20;
 
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -45,26 +43,29 @@ public final class MapActivity extends Activity implements LocationListener {
   private boolean redrawRoute;
   private Point origin, destination;
   private Route route;
-  private String target = "", profile = "car", pendingGpx;
+  private String target = "", profile = "motorcycle", pendingGpx;
   private LocationManager location;
   private MapView view;
   private MapLibreMap map;
   private Marker current;
   private NavigationService nav;
-  private TextView title, detail, device;
-  private EditText field;
-  private Button action;
   private final ServiceConnection connection =
       new ServiceConnection() {
         @Override
         public void onServiceConnected(ComponentName c, IBinder binder) {
           nav = ((NavigationService.Local) binder).get();
           nav.callback = MapActivity.this::progress;
-          nav.link.listener = device::setText;
-          device.setText(nav.link.status);
+          nav.link.listener = MapActivity.this::deviceStatus;
+          deviceStatus(nav.link.status);
+          serviceReady = true;
+          if (quickSearch && !active() && destination == null) planner.openSearch();
+          quickSearch = false;
           if (active()) {
+            invalidatePlan();
             syncTrip();
             draw(true);
+          } else if (destination != null && route == null && pendingRoute == null && !waitingGps) {
+            plan();
           }
           refresh();
         }
@@ -72,6 +73,8 @@ public final class MapActivity extends Activity implements LocationListener {
         @Override
         public void onServiceDisconnected(ComponentName c) {
           nav = null;
+          serviceReady = false;
+          planner.setConnected(false);
           refresh();
         }
       };
@@ -81,87 +84,28 @@ public final class MapActivity extends Activity implements LocationListener {
     super.onCreate(state);
     MapLibre.getInstance(getApplicationContext());
     location = getSystemService(LocationManager.class);
-    LinearLayout page = column();
-    page.setFitsSystemWindows(true);
-    page.setBackgroundColor(NIGHT);
-    LinearLayout top = row();
-    top.setPadding(dp(14), dp(5), dp(10), dp(4));
-    ImageView logo = new ImageView(this);
-    logo.setImageResource(R.drawable.nova);
-    top.addView(logo, dp(34), dp(34));
-    TextView brand = text("Bản đồ", 19, MINT);
-    brand.setTypeface(Typeface.DEFAULT_BOLD);
-    brand.setPadding(dp(9), 0, 0, 0);
-    top.addView(brand, weight(1));
-    top.addView(button("Đã lưu", false, v -> places(null)));
-    top.addView(button("Đồng hồ", false, v -> wear()));
-    page.addView(top);
-    LinearLayout search = row();
-    search.setPadding(dp(12), dp(3), dp(12), dp(10));
-    field = new EditText(this);
-    field.setTextSize(16);
-    field.setHint("Địa điểm hoặc tọa độ");
-    field.setHintTextColor(0xffabc4cd);
-    field.setSingleLine();
-    field.setFilters(new InputFilter[] {new InputFilter.LengthFilter(500)});
-    field.setBackground(bg(PANEL));
-    field.setPadding(dp(12), dp(10), dp(8), dp(10));
-    field.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-    field.setOnEditorActionListener(
-        (v, id, e) -> {
-          search();
-          return true;
-        });
-    search.addView(field, new LinearLayout.LayoutParams(0, dp(48), 1));
-    search.addView(button("Tìm", true, v -> search()));
-    search.addView(button("GPS", false, v -> locate()));
-    page.addView(search);
+    quickSearch = state == null && getIntent().getBooleanExtra("search", false);
     view = new MapView(this);
-    page.addView(view, new LinearLayout.LayoutParams(-1, 0, 1));
-    TextView credit =
-        text("© OpenStreetMap contributors · OpenFreeMap · OSRM · Valhalla", 11, 0xffb4c8ce);
-    credit.setGravity(Gravity.CENTER);
-    credit.setOnClickListener(v -> info());
-    page.addView(credit, -1, dp(23));
-    LinearLayout bottom = column();
-    bottom.setPadding(dp(16), dp(4), dp(16), dp(10));
-    title = text("", 19, INK);
-    title.setTypeface(Typeface.DEFAULT_BOLD);
-    title.setMaxLines(2);
-    title.setEllipsize(TextUtils.TruncateAt.END);
-    detail = text("", 14, 0xffbfd4dc);
-    detail.setMaxLines(2);
-    device = text("Đồng hồ · Chọn thiết bị", 13, MINT);
-    device.setSingleLine();
-    device.setEllipsize(TextUtils.TruncateAt.END);
-    device.setOnClickListener(v -> wear());
-    bottom.addView(title);
-    bottom.addView(detail);
-    bottom.addView(device, -1, dp(29));
-    LinearLayout controls = row();
-    action = button("Tìm tuyến", true, v -> primary());
-    controls.addView(action, weight(1.35f));
-    controls.addView(button("Tuyến", false, v -> options()), weight(1));
-    controls.addView(button("Gửi S5", false, v -> snapshot()), weight(1));
-    bottom.addView(controls);
-    page.addView(bottom);
-    setContentView(page);
+    planner.mount(this, view);
     getWindow()
         .setSoftInputMode(
             WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+    profile = getSharedPreferences("planner", MODE_PRIVATE).getString("mode", "motorcycle");
     if (state != null) {
       origin = parse(state.getString("from"));
       destination = parse(state.getString("to"));
       target = state.getString("label", "");
-      profile = state.getString("profile", "car");
+      profile = state.getString("profile", profile);
+      fromLabel = state.getString("fromLabel", "");
+      gpsFixTime = state.getLong("gpsFixTime", 0);
     } else readIntent(getIntent());
     refresh();
     view.onCreate(state);
     view.addOnDidFailLoadingMapListener(
         error -> {
           ready = false;
-          detail.setText(R.string.load_error);
+          planner.setMapError(true);
         });
     view.addOnDidFinishRenderingFrameListener(
         (full, frame, draw) -> {
@@ -170,12 +114,33 @@ public final class MapActivity extends Activity implements LocationListener {
     view.getMapAsync(
         m -> {
           map = m;
-          map.addOnCameraMoveStartedListener(reason -> rendered = false);
+          map.addOnCameraMoveStartedListener(
+              reason -> {
+                rendered = false;
+                if (active() && reason == 1) following = false;
+              });
+          map.getUiSettings().setAttributionEnabled(false);
+          map.getUiSettings().setLogoEnabled(false);
+          map.getUiSettings().setCompassMargins(dp(12), dp(76), dp(12), 0);
+          view.addOnLayoutChangeListener(
+              (v, l, t, r, b, ol, ot, or, ob) -> {
+                if (r > l
+                    && b > t
+                    && (r - l != or - ol || b - t != ob - ot)
+                    && route != null
+                    && !active())
+                  view.post(
+                      () -> {
+                        if (!isDestroyed() && ready && !active() && route != null) fitRoute();
+                      });
+              });
           if (state == null)
             map.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(21.0285, 105.8542), 12));
           map.addOnMapLongClickListener(
               p -> {
-                choose(new Point(p.getLatitude(), p.getLongitude()), "");
+                Point pin = new Point(p.getLatitude(), p.getLongitude());
+                select(pin.display(), pin.display(), planner.getPickingOrigin());
+                planner.setPickingOrigin(false);
                 return true;
               });
           load();
@@ -183,7 +148,8 @@ public final class MapActivity extends Activity implements LocationListener {
     bindService(new Intent(this, NavigationService.class), connection, BIND_AUTO_CREATE);
   }
 
-  private void load() {
+  void load() {
+    planner.setMapError(false);
     if (map == null) return;
     ready = false;
     rendered = false;
@@ -219,6 +185,8 @@ public final class MapActivity extends Activity implements LocationListener {
     if (destination != null) b.putString("to", destination.display());
     b.putString("label", target);
     b.putString("profile", profile);
+    b.putString("fromLabel", fromLabel);
+    b.putLong("gpsFixTime", gpsFixTime);
   }
 
   @Override
@@ -233,6 +201,7 @@ public final class MapActivity extends Activity implements LocationListener {
     visible = true;
     view.onResume();
     if (redrawRoute) draw(false);
+    refresh();
   }
 
   @Override
@@ -269,7 +238,7 @@ public final class MapActivity extends Activity implements LocationListener {
     super.onDestroy();
   }
 
-  private static Point parse(String input) {
+  static Point parse(String input) {
     String point = Coordinates.parse(input);
     if (point == null) return null;
     String[] parts = point.split(",");
@@ -288,50 +257,126 @@ public final class MapActivity extends Activity implements LocationListener {
     return true;
   }
 
-  private void changed() {
+  private void invalidatePlan() {
     generation++;
+    if (pendingRoute != null) pendingRoute.cancel(true);
+    pendingRoute = null;
+    planner.setError("");
+    planner.setBusy("");
+  }
+
+  private void changed() {
+    invalidatePlan();
     route = null;
-    if (title != null) {
-      draw(true);
-      refresh();
-    }
+    draw(true);
+    refresh();
+    if (serviceReady && destination != null) plan();
+  }
+
+  private void deviceStatus(String msg) {
+    planner.setDevice(msg);
+    planner.setConnected(nav != null && nav.link.connected());
+    planner.setSeconds(nav == null ? 0 : nav.maps.seconds());
   }
 
   private void refresh() {
-    if (active()) {
-      action.setText(R.string.stop_action);
-      title.setText(nav.guidance);
-      detail.setText(
-          getString(
-              R.string.remaining,
-              Route.distance(route.length - Math.max(0, nav.guide.progress)),
-              target));
-      return;
-    }
-    action.setText(
-        route != null
-            ? "Bắt đầu"
-            : destination != null && origin == null ? "Lấy GPS" : "Tìm tuyến");
-    title.setText(route != null ? route.summary() : destination == null ? "Đi đâu tiếp?" : target);
-    detail.setText(
-        route != null
-            ? mode() + " · " + target
-            : origin == null
-                ? "Nhấn giữ bản đồ để chọn điểm hoặc tìm theo tên."
-                : "Từ " + origin.display() + " · " + mode());
+    planner.setActive(active());
+    planner.setLocating(waitingGps);
+    planner.setOrigin(origin == null ? "" : fromLabel.isEmpty() ? origin.display() : fromLabel);
+    planner.setTarget(destination == null ? "" : target);
+    planner.setProfile(profile);
+    planner.setRoute(route);
+    planner.setGuidance(active() ? nav.guidance : "");
+    planner.setRemaining(
+        active()
+            ? Route.distance(Math.max(0, route.length - Math.max(0, nav.guide.progress)))
+            : "");
+    planner.setBusy(
+        waitingGps
+            ? getString(R.string.gps_pending)
+            : pendingRoute != null ? "Đang tính tuyến…" : "");
   }
 
-  private String mode() {
-    return switch (profile) {
-      case "motorcycle" -> "Xe máy";
-      case "bike" -> "Xe đạp";
-      case "foot" -> "Đi bộ";
-      default -> "Ô tô";
-    };
+  void select(String point, String name, boolean from) {
+    if (!canChange()) return;
+    Point p = parse(point);
+    if (p == null) return;
+    cancelGps();
+    String label = name.isEmpty() ? p.display() : name;
+    if (from) {
+      fromLabel = label;
+      origin = p;
+      gpsFixTime = 0;
+    } else {
+      target = label;
+      destination = p;
+    }
+    changed();
+  }
+
+  void swap() {
+    if (!canChange() || waitingGps || origin == null || destination == null) return;
+    Point tmp = origin;
+    String label = gpsFixTime > 0 ? tmp.display() : fromLabel;
+    gpsFixTime = 0;
+    fromLabel = target;
+    origin = destination;
+    target = label.isEmpty() ? tmp.display() : label;
+    destination = tmp;
+    changed();
+  }
+
+  void reset() {
+    if (!canChange()) return;
+    cancelGps();
+    destination = origin = null;
+    fromLabel = target = "";
+    gpsFixTime = 0;
+    planner.setPickingOrigin(false);
+    changed();
+  }
+
+  void mode(String selected) {
+    if (!canChange() || profile.equals(selected)) return;
+    profile = selected;
+    getSharedPreferences("planner", MODE_PRIVATE).edit().putString("mode", profile).apply();
+    changed();
+  }
+
+  void overview() {
+    following = false;
+    if (ready && route != null) fitRoute();
+  }
+
+  private void fitRoute() {
+    if (view.getWidth() <= 0 || view.getHeight() <= 0) return;
+    LatLngBounds.Builder bounds = new LatLngBounds.Builder();
+    for (Point p : route.points) bounds.include(latLng(p));
+    if (view.getHeight() > dp(210) && view.getWidth() > dp(230))
+      map.moveCamera(
+          CameraUpdateFactory.newLatLngBounds(bounds.build(), dp(42), dp(93), dp(62), dp(46)));
+    else
+      map.moveCamera(
+          CameraUpdateFactory.newLatLngBounds(
+              bounds.build(), Math.min(dp(32), Math.min(view.getWidth(), view.getHeight()) / 5)));
   }
 
   private LatLng latLng(Point p) {
     return new LatLng(p.lat, p.lon);
+  }
+
+  private Icon pin(int color) {
+    int d = dp(26);
+    Bitmap image = Bitmap.createBitmap(d, d, Bitmap.Config.ARGB_8888);
+    Canvas c = new Canvas(image);
+    Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG);
+    brush.setColor(0x37031d36);
+    c.drawCircle(d / 2f, d / 2f, d * .49f, brush);
+    brush.setColor(Color.WHITE);
+    c.drawCircle(d / 2f, d / 2f, d * .43f, brush);
+    brush.setColor(color);
+    c.drawCircle(d / 2f, d / 2f, d * .32f, brush);
+    return IconFactory.getInstance(this).fromBitmap(image);
   }
 
   private void draw(boolean fit) {
@@ -343,44 +388,23 @@ public final class MapActivity extends Activity implements LocationListener {
       List<LatLng> line = new ArrayList<>();
       for (Point p : route.points) line.add(latLng(p));
       map.addPolyline(new PolylineOptions().addAll(line).color(0xfff8ffff).width(9));
-      map.addPolyline(new PolylineOptions().addAll(line).color(0xff1261e0).width(5));
-      if (fit)
-        map.moveCamera(
-            CameraUpdateFactory.newLatLngBounds(
-                new LatLngBounds.Builder().includes(line).build(), dp(32)));
+      map.addPolyline(new PolylineOptions().addAll(line).color(0xff165ae1).width(5));
+      if (fit) fitRoute();
     }
     if (origin != null)
-      map.addMarker(new MarkerOptions().position(latLng(origin)).title("Điểm đi"));
+      map.addMarker(
+          new MarkerOptions().position(latLng(origin)).icon(pin(0xff088d7e)).title("Điểm đi"));
     if (destination != null)
-      map.addMarker(new MarkerOptions().position(latLng(destination)).title(target));
+      map.addMarker(
+          new MarkerOptions().position(latLng(destination)).icon(pin(0xffec582e)).title(target));
     if (route == null && fit) {
       Point focus = destination != null ? destination : origin;
       if (focus != null) map.moveCamera(CameraUpdateFactory.newLatLngZoom(latLng(focus), 15));
     }
   }
 
-  private void choose(Point p, String name) {
-    if (!canChange()) return;
-    String label = name.isEmpty() ? p.display() : name;
-    new AlertDialog.Builder(this)
-        .setTitle(label)
-        .setItems(
-            new String[] {"Đặt làm điểm đến", "Đặt làm điểm đi", "Lưu địa điểm"},
-            (d, i) -> {
-              if (i == 2) {
-                places(p);
-                return;
-              }
-              if (i == 0) {
-                destination = p;
-                target = label;
-              } else {
-                cancelGps();
-                origin = p;
-              }
-              changed();
-            })
-        .show();
+  void saved(boolean save) {
+    places(save ? destination : null);
   }
 
   private void places(Point p) {
@@ -389,128 +413,55 @@ public final class MapActivity extends Activity implements LocationListener {
     startActivity(intent);
   }
 
-  private <T> void request(String loading, Callable<T> job, Consumer<T> done) {
-    int token = ++generation;
-    detail.setText(loading);
-    worker.execute(
-        () -> {
-          try {
-            T result = job.call();
-            main.post(
-                () -> {
-                  if (token != generation || isFinishing()) return;
-                  refresh();
-                  done.accept(result);
-                });
-          } catch (Exception e) {
-            main.post(
-                () -> {
-                  if (token == generation) {
-                    if (e instanceof Route.Motorway) detail.setText(R.string.motorway);
-                    else detail.setText(R.string.busy);
-                  }
-                });
-          }
-        });
-  }
-
-  private void search() {
-    if (!canChange()) return;
-    cancelGps();
-    String q = field.getText().toString().trim();
-    if (q.isEmpty()) {
-      field.requestFocus();
-      toast("Nhập tên địa điểm");
+  void plan() {
+    if (active() || destination == null || !serviceReady || waitingGps || pendingRoute != null)
       return;
-    }
-    getSystemService(InputMethodManager.class).hideSoftInputFromWindow(field.getWindowToken(), 0);
-    field.clearFocus();
-    Point p = parse(q);
-    if (p != null) {
-      choose(p, "");
-      return;
-    }
-    if (q.contains("://") || q.matches("[-+., 0-9]+")) {
-      toast(getString(R.string.invalid));
-      return;
-    }
-    request(
-        "Tìm với Photon…",
-        () -> Services.search(q),
-        results -> {
-          if (results.isEmpty()) {
-            toast("Không tìm thấy địa điểm");
-            return;
-          }
-          String[] names = new String[results.size()];
-          for (int i = 0; i < names.length; i++) names[i] = results.get(i).name;
-          new AlertDialog.Builder(this)
-              .setTitle("Kết quả tìm kiếm")
-              .setItems(names, (d, i) -> choose(results.get(i).point, names[i]))
-              .show();
-        });
-  }
-
-  private void primary() {
-    if (active()) {
-      nav.end();
-      return;
-    }
-    cancelGps();
-    if (destination == null) {
-      toast("Chọn điểm đến bằng cách tìm kiếm hoặc nhấn giữ bản đồ");
-      return;
-    }
-    if (origin == null) {
+    planner.setError("");
+    if (origin == null || (gpsFixTime > 0 && SystemClock.elapsedRealtime() - gpsFixTime > 90000)) {
       locate();
       return;
     }
-    if (route == null) {
-      if (origin.distance(destination) < 20) {
-        toast("Hai điểm quá gần nhau");
-        return;
-      }
-      String[] modes = {"Xe máy", "Ô tô", "Xe đạp", "Đi bộ"};
-      new AlertDialog.Builder(this)
-          .setTitle("Chọn phương tiện")
-          .setItems(
-              modes,
-              (d, i) -> {
-                profile = new String[] {"motorcycle", "car", "bike", "foot"}[i];
-                Point a = origin, b = destination;
-                String mode = profile;
-                request(
-                    "Đang tính tuyến…",
-                    () -> Services.route(a, b, mode),
-                    r -> {
-                      route = r;
+    if (origin.distance(destination) < 20) {
+      planner.setError("Hai điểm quá gần nhau. Chọn điểm khác.");
+      return;
+    }
+    int token = ++generation;
+    Point a = origin, b = destination;
+    String selected = profile;
+    pendingRoute =
+        worker.submit(
+            () -> {
+              try {
+                Route result = Services.route(a, b, selected);
+                main.post(
+                    () -> {
+                      if (token != generation || isFinishing() || active()) return;
+                      pendingRoute = null;
+                      route = result;
                       draw(true);
                       refresh();
                     });
-              })
-          .show();
-    } else {
-      boolean motorcycle = profile.equals("motorcycle");
-      String provider = motorcycle ? "Valhalla" : "OSRM";
-      new AlertDialog.Builder(this)
-          .setTitle(mode() + " · " + route.summary())
-          .setMessage(
-              "Khi lệch đường, WristBridge tự gửi vị trí GPS và điểm đến cho "
-                  + provider
-                  + " để tính lại tuyến, kể cả khi khóa màn hình. Cần có mạng."
-                  + (motorcycle
-                      ? "\n\n"
-                          + "Ưu tiên tránh cao tốc. Dữ liệu có thể thiếu đường cấm xe máy. Luôn"
-                          + " theo biển báo."
-                      : ""))
-          .setPositiveButton(
-              "Bắt đầu",
-              (d, i) -> {
-                if (access(START)) begin();
-              })
-          .setNegativeButton("Hủy", null)
-          .show();
-    }
+              } catch (Exception e) {
+                main.post(
+                    () -> {
+                      if (token != generation || isFinishing()) return;
+                      pendingRoute = null;
+                      planner.setError(
+                          getString(
+                              e instanceof Route.Motorway ? R.string.motorway : R.string.busy));
+                      refresh();
+                    });
+              }
+            });
+    refresh();
+  }
+
+  void primary() {
+    if (active()) {
+      nav.end();
+      draw(true);
+    } else if (route == null) plan();
+    else if (access(START)) begin();
   }
 
   private void begin() {
@@ -518,6 +469,7 @@ public final class MapActivity extends Activity implements LocationListener {
     cancelGps();
     try {
       generation++;
+      following = true;
       nav.begin(route, profile, destination);
       refresh();
     } catch (RuntimeException e) {
@@ -550,7 +502,8 @@ public final class MapActivity extends Activity implements LocationListener {
     }
     if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
         != PackageManager.PERMISSION_GRANTED) {
-      toast("Để lập tuyến thủ công, nhấn giữ bản đồ chọn điểm đi.");
+      planner.setError("Cần quyền GPS. Chạm điểm đi để nhập thủ công.");
+      refresh();
       return;
     }
     if (code == START) begin();
@@ -558,20 +511,33 @@ public final class MapActivity extends Activity implements LocationListener {
   }
 
   @SuppressLint("MissingPermission")
-  private void locate() {
+  void locate() {
     if (active()) {
+      following = true;
       if (ready && current != null)
         map.moveCamera(CameraUpdateFactory.newLatLngZoom(current.getPosition(), 16));
       return;
     }
+    if (waitingGps) return;
+    invalidatePlan();
+    refresh();
     if (!access(FROM_GPS)) return;
     if (!location.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-      toast("Bật dịch vụ vị trí trước.");
+      planner.setError("Bật GPS hoặc chạm điểm đi để nhập thủ công.");
       return;
     }
     cancelGps();
     waitingGps = true;
-    detail.setText(R.string.gps_pending);
+    route = null;
+    draw(false);
+    refresh();
+    Location recent = location.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+    if (recent != null
+        && recent.hasAccuracy()
+        && SystemClock.elapsedRealtimeNanos() - recent.getElapsedRealtimeNanos() < 10000000000L) {
+      onLocationChanged(recent);
+      if (!waitingGps) return;
+    }
     location.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, this);
     if (location.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
       location.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 1000, 0, this);
@@ -581,7 +547,8 @@ public final class MapActivity extends Activity implements LocationListener {
   private final Runnable noGps =
       () -> {
         cancelGps();
-        detail.setText(R.string.gps_missing);
+        planner.setError("Chưa có GPS. Chạm điểm đi để chọn thủ công.");
+        refresh();
       };
 
   private void cancelGps() {
@@ -599,6 +566,8 @@ public final class MapActivity extends Activity implements LocationListener {
         || SystemClock.elapsedRealtimeNanos() - location.getElapsedRealtimeNanos() > 30000000000L)
       return;
     cancelGps();
+    gpsFixTime = SystemClock.elapsedRealtime();
+    fromLabel = "Vị trí của bạn";
     origin = new Point(location.getLatitude(), location.getLongitude());
     changed();
   }
@@ -632,114 +601,36 @@ public final class MapActivity extends Activity implements LocationListener {
       if (visible) draw(false);
     }
     refresh();
-    if (!active() && "Đã đến đích".equals(nav.guidance)) title.setText(nav.guidance);
+    if (!active() && "Đã đến đích".equals(nav.guidance)) planner.setGuidance(nav.guidance);
     if (!visible || fix == null || !ready) return;
     if (current == null)
-      current = map.addMarker(new MarkerOptions().position(latLng(fix)).title("Bạn"));
+      current =
+          map.addMarker(
+              new MarkerOptions().position(latLng(fix)).icon(pin(0xff155ce3)).title("Bạn"));
     else current.setPosition(latLng(fix));
-    map.moveCamera(CameraUpdateFactory.newLatLngZoom(latLng(fix), 16));
+    if (following) map.moveCamera(CameraUpdateFactory.newLatLngZoom(latLng(fix), 16));
   }
 
-  private void chooseInterval() {
-    if (nav == null || !nav.link.connected()) {
-      toast("Kết nối S5 trước");
-      return;
-    }
-    int[] choices = {5, 3, 10, 0};
-    new AlertDialog.Builder(this)
-        .setTitle("Bản đồ GPS khi khóa màn hình")
-        .setMessage(
-            "S5 nhận vị trí khoảng 2 giây một lần. Bản đồ tự xoay theo hướng di"
-                + " chuyển, giữ hướng khi dừng. Tốc độ cập nhật tùy XMS. Chế độ nhanh tốn pin hơn.")
-        .setPositiveButton(
-            "Chọn tốc độ",
-            (d, unused) -> {
-              if (nav == null) return;
-              int session = nav.link.session();
-              new AlertDialog.Builder(this)
-                  .setTitle("Thời gian tối thiểu giữa hai ảnh")
-                  .setItems(
-                      new String[] {
-                        "5 giây · Khuyên dùng",
-                        "3 giây · Nhanh",
-                        "10 giây · Tiết kiệm pin",
-                        "Tắt gửi tự động"
-                      },
-                      (dlg, i) -> {
-                        if (nav == null || !nav.link.connected() || session != nav.link.session())
-                          return;
-                        nav.setWatchInterval(choices[i]);
-                        toast(
-                            choices[i] == 0
-                                ? "Đã tắt bản đồ GPS nền"
-                                : "Đã bật GPS nền cho S5 · " + choices[i] + " giây");
-                      })
-                  .show();
-            })
-        .setNegativeButton("Hủy", null)
-        .show();
+  void watchLink() {
+    if (nav == null) return;
+    if (nav.link.connected()) {
+      nav.setWatchInterval(0);
+      nav.link.close();
+    } else nav.link.connect(this);
+    deviceStatus(nav.link.status);
   }
 
-  private void wear() {
-    if (nav == null) {
-      toast("Đang khởi tạo");
-      return;
-    }
-    XiaomiLink link = nav.link;
-    new AlertDialog.Builder(this)
-        .setTitle("Đồng hồ")
-        .setItems(
-            new String[] {
-              link.connected() ? "Ngắt Xiaomi XMS" : "Kết nối Watch S5 qua Mi Fitness",
-              "Gửi ảnh bản đồ hiện tại lên S5",
-              "Bản đồ GPS khi khóa màn hình · "
-                  + (nav.maps.seconds() == 0 ? "Tắt" : nav.maps.seconds() + " giây"),
-              "Amazfit · Chia sẻ tuyến cho Zepp",
-              "Lưu tệp GPX",
-              "Thiết lập nhận chỉ dẫn rẽ",
-              "Thử thông báo đồng hồ",
-              "Thử rung và mũi tên S5",
-              "Mở bản đồ trên S5"
-            },
-            (d, i) -> {
-              switch (i) {
-                case 0 -> {
-                  if (link.connected()) {
-                    nav.setWatchInterval(0);
-                    link.close();
-                  } else link.connect(this);
-                }
-                case 1 -> snapshot();
-                case 2 -> chooseInterval();
-                case 3 -> export(true);
-                case 4 -> export(false);
-                case 5 ->
-                    new AlertDialog.Builder(this)
-                        .setTitle("Nhận chỉ dẫn")
-                        .setMessage(
-                            "S5 · Cài hoặc cập nhật WristKit ở tab Đồng hồ. Mở biểu tượng bản đồ"
-                                + " trong WristKit. Kết nối S5 qua Mi Fitness và chọn gửi ảnh. Bật"
-                                + " bản đồ GPS nền trong mục Đồng hồ để tự cập nhật khi chỉ đường."
-                                + " S5 hiển thị khoảng cách đến chỗ rẽ và đến đích. Xe máy và ô tô"
-                                + " rung 1 nhịp ở 200 m, 2 nhịp ở 50 m. Bật rung trong cài đặt đồng"
-                                + " hồ.\n\n"
-                                + "Amazfit · Trong Zepp, mở thiết bị → Thông báo ứng dụng và chọn"
-                                + " WristBridge. Dùng Chia sẻ tuyến hoặc nhập GPX vào Zepp nếu mẫu"
-                                + " hỗ trợ.\n\n"
-                                + "Cả hai · Cho phép thông báo trên Android. Nhấn Bắt đầu để nhận"
-                                + " chỉ dẫn rẽ. Điện thoại tự tính lại nếu đi lệch tuyến và có"
-                                + " mạng.")
-                        .setPositiveButton("Đóng", null)
-                        .show();
-                case 6 -> testAlert();
-                case 7 -> testTurn();
-                case 8 -> link.openMap();
-              }
-            })
-        .show();
+  void interval(int seconds) {
+    if (nav == null || !nav.link.connected()) return;
+    nav.setWatchInterval(seconds);
+    deviceStatus(nav.link.status);
   }
 
-  private void testTurn() {
+  void openMap() {
+    if (nav != null && nav.link.connected()) nav.link.openMap();
+  }
+
+  void testTurn() {
     if (active()) {
       toast("Dừng chỉ đường trước khi thử mũi tên");
       return;
@@ -763,7 +654,7 @@ public final class MapActivity extends Activity implements LocationListener {
   }
 
   @SuppressLint("MissingPermission")
-  private void testAlert() {
+  void testAlert() {
     if (Build.VERSION.SDK_INT >= 33
         && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED) {
@@ -778,16 +669,16 @@ public final class MapActivity extends Activity implements LocationListener {
     n.notify(
         55,
         new Notification.Builder(this, "guidance")
-            .setContentTitle("WristBridge · Thử kết nối")
+            .setContentTitle("↱ 150 m · Rẽ phải")
             .setSmallIcon(R.drawable.turn)
-            .setContentText("Ví dụ · 150 m nữa rẽ phải")
+            .setContentText("WristBridge · Thử chỉ dẫn")
             .setTimeoutAfter(18000)
             .build());
     if (!active() && nav != null && nav.link.connected()) nav.link.turn("Thử · 150 m nữa rẽ phải");
     toast("Hãy kiểm tra đồng hồ");
   }
 
-  private void snapshot() {
+  void snapshot() {
     if (nav == null || !nav.link.connected()) {
       if (nav != null) nav.link.connect(this);
       return;
@@ -809,11 +700,11 @@ public final class MapActivity extends Activity implements LocationListener {
           if (capture == captureId && takingPicture) {
             takingPicture = false;
             captureId++;
-            device.setText(R.string.capture_timeout);
+            deviceStatus(getString(R.string.capture_timeout));
           }
         },
         8000);
-    device.setText(R.string.capturing);
+    deviceStatus(getString(R.string.capturing));
     map.snapshot(
         bitmap -> {
           if (capture != captureId) return;
@@ -823,13 +714,15 @@ public final class MapActivity extends Activity implements LocationListener {
             toast("Không lấy được ảnh bản đồ");
             return;
           }
-          float scale = Math.min(404f / bitmap.getWidth(), 350f / bitmap.getHeight());
-          Bitmap copy =
-              Bitmap.createScaledBitmap(
+          int side = Math.min(bitmap.getWidth(), bitmap.getHeight());
+          Bitmap square =
+              Bitmap.createBitmap(
                   bitmap,
-                  Math.max(1, Math.round(bitmap.getWidth() * scale)),
-                  Math.max(1, Math.round(bitmap.getHeight() * scale)),
-                  true);
+                  (bitmap.getWidth() - side) / 2,
+                  (bitmap.getHeight() - side) / 2,
+                  side,
+                  side);
+          Bitmap copy = Bitmap.createScaledBitmap(square, 480, 480, true);
           ByteArrayOutputStream out = new ByteArrayOutputStream();
           for (int quality : new int[] {85, 73, 59, 44, 30}) {
             out.reset();
@@ -843,79 +736,9 @@ public final class MapActivity extends Activity implements LocationListener {
         });
   }
 
-  private void options() {
+  void info() {
     new AlertDialog.Builder(this)
-        .setTitle("Tuyến đường")
-        .setItems(
-            new String[] {
-              "Xem toàn tuyến",
-              "Các bước chỉ đường",
-              "Đảo chiều",
-              "Chọn lại phương tiện",
-              "Lưu điểm đến",
-              "Xóa tuyến và hai điểm",
-              "Tải lại bản đồ",
-              "Nguồn dữ liệu và quyền riêng tư"
-            },
-            (d, i) -> {
-              if (i == 7) {
-                info();
-                return;
-              }
-              if (i == 6) {
-                load();
-                return;
-              }
-              if (i == 0) {
-                draw(true);
-                return;
-              }
-              if (i == 1) {
-                if (route == null) {
-                  toast("Tìm tuyến trước");
-                  return;
-                }
-                String[] lines = new String[route.cues.size()];
-                for (int j = 0; j < lines.length; j++) {
-                  Route.Cue cue = route.cues.get(j);
-                  lines[j] = Route.distance(cue.offset) + " · " + cue.instruction;
-                }
-                new AlertDialog.Builder(this)
-                    .setTitle("Tính từ điểm đi")
-                    .setItems(lines, null)
-                    .setPositiveButton("Đóng", null)
-                    .show();
-                return;
-              }
-              if (!canChange()) return;
-              if (i == 2) {
-                if (origin == null || destination == null) {
-                  toast("Cần hai điểm");
-                  return;
-                }
-                Point swap = origin;
-                origin = destination;
-                destination = swap;
-                target = swap.display();
-                changed();
-              } else if (i == 3) {
-                changed();
-                primary();
-              } else if (i == 4) places(destination);
-              else {
-                cancelGps();
-                destination = origin = null;
-                target = "";
-                field.setText("");
-                changed();
-              }
-            })
-        .show();
-  }
-
-  private void info() {
-    new AlertDialog.Builder(this)
-        .setTitle("Bản đồ WristNova · WristBridge")
+        .setTitle("Bản đồ WristBridge")
         .setMessage(
             "MapLibre · OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors (ODbL). Tải bản"
                 + " đồ trực tuyến theo vùng bạn xem. Từ khóa tìm kiếm được gửi đến Photon. Hai điểm"
@@ -939,7 +762,28 @@ public final class MapActivity extends Activity implements LocationListener {
         .show();
   }
 
-  private void export(boolean share) {
+  void copyRoute() {
+    Route selected = route;
+    if (selected == null) return;
+    worker.execute(
+        () -> {
+          String track = ZeppTrack.encode(selected.points);
+          main.post(
+              () -> {
+                if (isDestroyed() || isFinishing() || route != selected) return;
+                ClipData clip = ClipData.newPlainText("Tuyến WristBridge", track);
+                if (Build.VERSION.SDK_INT >= 33) {
+                  PersistableBundle flags = new PersistableBundle();
+                  flags.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
+                  clip.getDescription().setExtras(flags);
+                }
+                getSystemService(ClipboardManager.class).setPrimaryClip(clip);
+                toast("Đã sao chép tọa độ. Dán vào cài đặt WristBridge trong Zepp.");
+              });
+        });
+  }
+
+  void export(boolean share) {
     if (route == null) {
       toast("Tìm tuyến trước khi xuất");
       return;
@@ -1015,55 +859,5 @@ public final class MapActivity extends Activity implements LocationListener {
 
   private int dp(int value) {
     return Math.round(getResources().getDisplayMetrics().density * value);
-  }
-
-  private LinearLayout column() {
-    LinearLayout v = row();
-    v.setOrientation(LinearLayout.VERTICAL);
-    return v;
-  }
-
-  private LinearLayout row() {
-    LinearLayout v = new LinearLayout(this);
-    v.setGravity(Gravity.CENTER_VERTICAL);
-    return v;
-  }
-
-  private LinearLayout.LayoutParams weight(float w) {
-    return new LinearLayout.LayoutParams(0, -2, w);
-  }
-
-  private GradientDrawable bg(int color) {
-    GradientDrawable g = new GradientDrawable();
-    g.setColor(color);
-    g.setCornerRadius(dp(15));
-    return g;
-  }
-
-  private Button button(String label, boolean primary, View.OnClickListener click) {
-    Button b = new Button(this);
-    b.setText(label);
-    b.setAllCaps(false);
-    b.setMinWidth(0);
-    b.setMinimumWidth(0);
-    b.setMinHeight(dp(48));
-    b.setPadding(dp(12), dp(6), dp(12), dp(6));
-    b.setBackground(
-        new android.graphics.drawable.RippleDrawable(
-            android.content.res.ColorStateList.valueOf(0x336bffe4),
-            bg(primary ? MINT : NIGHT),
-            null));
-    b.setTextColor(primary ? NIGHT : MINT);
-    b.setTextSize(15);
-    b.setOnClickListener(click);
-    return b;
-  }
-
-  private TextView text(String s, int size, int color) {
-    TextView t = new TextView(this);
-    t.setText(s);
-    t.setTextSize(size);
-    t.setTextColor(color);
-    return t;
   }
 }

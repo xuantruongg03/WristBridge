@@ -86,7 +86,7 @@ class PairedConnectionTest {
             assertEquals(BundledKit.PACKAGE, file.packageName)
             assertEquals(BundledKit.CODE, file.versionCode)
             assertEquals(BundledKit.DIGEST, file.sha256)
-            for (code in listOf(null, 14L, 15L, 16L, 0L)) {
+            for (code in listOf(null, BundledKit.CODE - 1, BundledKit.CODE, BundledKit.CODE + 1, 0L)) {
                 val session = ShortSession()
                 val peer = object : WatchSession by session {
                     override fun listApps(): List<WatchApp> = listOfNotNull(
@@ -98,7 +98,7 @@ class PairedConnectionTest {
                 val channel = Link(null, peer)
                 PairedConnection(screen, { _, _ -> channel }, savedVault())
                     .execute(InstallRequest(file, watch.id))
-                assertEquals(if (code == null || code == 14L) 1 else 0,
+                assertEquals(if (code == null || code == BundledKit.CODE - 1) 1 else 0,
                     session.events.count { it == SessionStage.PREPARE })
                 assertEquals(code != 0L, screen.value.installed)
                 assertEquals(1, channel.closes)

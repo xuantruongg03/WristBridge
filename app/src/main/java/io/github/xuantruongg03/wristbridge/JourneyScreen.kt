@@ -339,7 +339,7 @@ internal fun JourneyScreen(openRequest: Int, client: WristKitClient, xms: WristK
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("1. Dừng ghi trên S5. Ngắt kết nối trực tiếp trong WristBridge rồi kết nối lại Mi Fitness.")
-                Text("2. Chọn S5 qua XMS bên dưới. Trên đồng hồ, mở WristKit → GPS → XMS → Xác nhận.")
+                Text("2. Chọn S5 qua XMS bên dưới. Trên đồng hồ, mở WristKit → Ghi GPS → XMS → Xác nhận.")
                 Text("3. Đợi số lô chờ trên S5 về 0 rồi chọn ngày cần xem. Chỉ các lô đã lưu trên máy mới được xóa tự động khỏi S5.")
                 Text(if (linkBusy) "Kênh trực tiếp đang bận." else xms.note, color = colors.primary)
                 if (xms.waiting) LinearProgressIndicator(Modifier.fillMaxWidth())

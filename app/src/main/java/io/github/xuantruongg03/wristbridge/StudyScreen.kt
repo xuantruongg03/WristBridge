@@ -283,7 +283,7 @@ private fun StudyShortcut(watch: () -> Unit) {
                     }
                 }
             }
-            Text("Trên S5, mở WristKit rồi chạm nút hình núi thứ ba ở hàng dưới, bên phải cài đặt.",
+            Text("Trên S5, mở WristKit rồi chọn Học N5 ở trang đầu.",
                 color = Color.White, style = MaterialTheme.typography.bodyMedium)
             TextButton(onClick = watch, contentPadding = PaddingValues(0.dp)) {
                 Text("Xem cách cài WristKit", color = Mint)
