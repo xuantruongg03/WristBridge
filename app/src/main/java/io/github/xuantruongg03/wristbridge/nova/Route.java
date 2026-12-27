@@ -49,9 +49,67 @@ final class Route {
 
   final List<Point> points = new ArrayList<>();
   final List<Cue> cues = new ArrayList<>();
-  private final List<Double> along = new ArrayList<>();
+  final List<Double> along = new ArrayList<>();
   double length;
   int minutes;
+  String vietKey = "";
+  RoadAtlas roads = new RoadAtlas();
+
+  static Route viet(String body) throws JSONException {
+    JSONObject root = new JSONObject(body);
+    if (!"OK".equals(root.optString("code"))) throw new JSONException("No route");
+    JSONObject path = root.getJSONArray("paths").getJSONObject(0);
+    JSONArray line = path.getJSONObject("points").getJSONArray("coordinates");
+    if (line.length() < 2 || line.length() > 30000) throw new JSONException("Invalid geometry");
+    Route r = new Route();
+    r.minutes = Math.max(1, (int) Math.round(path.getDouble("time") / 60000));
+    for (int i = 0; i < line.length(); i++) {
+      Point p = Point.read(line.getJSONArray(i));
+      if (i > 0) r.length += p.distance(r.points.get(i - 1));
+      r.points.add(p);
+      r.along.add(r.length);
+    }
+    if (r.length < 1) throw new JSONException("Empty");
+    JSONArray steps = path.getJSONArray("instructions");
+    int previous = 0;
+    for (int i = 0; i < steps.length(); i++) {
+      JSONObject step = steps.getJSONObject(i);
+      int sign = step.getInt("sign"), at = step.getJSONArray("interval").getInt(0);
+      if (at < previous || at >= line.length()) throw new JSONException("Invalid step");
+      previous = at;
+      if (sign == 4 || at == 0 || at == line.length() - 1) continue;
+      String mod =
+          switch (sign) {
+            case -8, 8, -98 -> "uturn";
+            case -3 -> "sharp left";
+            case -2 -> "left";
+            case -1, -7 -> "slight left";
+            case 1, 7 -> "slight right";
+            case 2 -> "right";
+            case 3 -> "sharp right";
+            default -> "straight";
+          };
+      JSONObject m =
+          new JSONObject()
+              .put("modifier", mod)
+              .put("type", Math.abs(sign) == 6 ? "roundabout" : "turn");
+      r.cues.add(
+          new Cue(r.along.get(at), instruction(m, step.optString("street_name")), direction(m)));
+    }
+    r.cues.add(new Cue(r.length, "Đến đích", "finish"));
+    return r;
+  }
+
+  Point pointAt(double meters) {
+    int i = java.util.Collections.binarySearch(along, meters);
+    if (i >= 0) return points.get(i);
+    i = -i - 1;
+    if (i == 0) return points.get(0);
+    if (i >= points.size()) return points.get(points.size() - 1);
+    Point a = points.get(i - 1), b = points.get(i);
+    double f = (meters - along.get(i - 1)) / (along.get(i) - along.get(i - 1));
+    return new Point(a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f);
+  }
 
   static Route parse(String body) throws JSONException {
     return parse(body, false);

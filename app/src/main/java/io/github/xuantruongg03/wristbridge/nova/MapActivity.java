@@ -29,6 +29,7 @@ import org.maplibre.android.maps.*;
 @SuppressWarnings("deprecation")
 public final class MapActivity extends ComponentActivity implements LocationListener {
   private final Planner planner = new Planner();
+  private String shared = "", vietKey = "";
   private String fromLabel = "";
   private boolean following = true, serviceReady;
   private boolean quickSearch;
@@ -60,6 +61,11 @@ public final class MapActivity extends ComponentActivity implements LocationList
           serviceReady = true;
           if (quickSearch && !active() && destination == null) planner.openSearch();
           quickSearch = false;
+          if (!shared.isEmpty()) {
+            if (!active()) planner.shared(shared);
+            else toast("Dừng chỉ đường trước khi đổi tuyến");
+            shared = "";
+          }
           if (active()) {
             invalidatePlan();
             syncTrip();
@@ -92,14 +98,14 @@ public final class MapActivity extends ComponentActivity implements LocationList
             WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
     profile = getSharedPreferences("planner", MODE_PRIVATE).getString("mode", "motorcycle");
-    if (state != null) {
+    if (state != null && !state.getBoolean("temporaryProvider", false)) {
       origin = parse(state.getString("from"));
       destination = parse(state.getString("to"));
       target = state.getString("label", "");
       profile = state.getString("profile", profile);
       fromLabel = state.getString("fromLabel", "");
       gpsFixTime = state.getLong("gpsFixTime", 0);
-    } else readIntent(getIntent());
+    } else if (state == null) readIntent(getIntent());
     refresh();
     view.onCreate(state);
     view.addOnDidFailLoadingMapListener(
@@ -163,6 +169,12 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   private void readIntent(Intent intent) {
+    String text = intent.getStringExtra("shared");
+    if (text != null && canChange()) {
+      if (serviceReady) planner.shared(text);
+      else shared = text;
+      return;
+    }
     Point p = parse(intent.getStringExtra("destination"));
     if (p != null && canChange()) {
       destination = p;
@@ -183,6 +195,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
     view.onSaveInstanceState(b);
     if (origin != null) b.putString("from", origin.display());
     if (destination != null) b.putString("to", destination.display());
+    b.putBoolean("temporaryProvider", !vietKey.isEmpty());
     b.putString("label", target);
     b.putString("profile", profile);
     b.putString("fromLabel", fromLabel);
@@ -266,6 +279,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   private void changed() {
+    if (nav != null && !active()) nav.maps.invalidate();
     invalidatePlan();
     route = null;
     draw(true);
@@ -275,12 +289,18 @@ public final class MapActivity extends ComponentActivity implements LocationList
 
   private void deviceStatus(String msg) {
     planner.setDevice(msg);
+    planner.setPreparing(nav != null && nav.maps.preparing());
+    planner.setMirroring(nav != null && nav.mirroring);
     planner.setConnected(nav != null && nav.link.connected());
     planner.setSeconds(nav == null ? 0 : nav.maps.seconds());
   }
 
   private void refresh() {
     planner.setActive(active());
+    planner.setRoadText(active() ? nav.roadText : "");
+    planner.setMirroring(nav != null && nav.mirroring);
+    planner.setPreparing(nav != null && nav.maps.preparing());
+    planner.setViet(!vietKey.isEmpty());
     planner.setLocating(waitingGps);
     planner.setOrigin(origin == null ? "" : fromLabel.isEmpty() ? origin.display() : fromLabel);
     planner.setTarget(destination == null ? "" : target);
@@ -428,11 +448,12 @@ public final class MapActivity extends ComponentActivity implements LocationList
     int token = ++generation;
     Point a = origin, b = destination;
     String selected = profile;
+    String key = (profile.equals("car") || profile.equals("motorcycle")) ? vietKey : "";
     pendingRoute =
         worker.submit(
             () -> {
               try {
-                Route result = Services.route(a, b, selected);
+                Route result = Services.plan(getApplicationContext(), a, b, selected, key);
                 main.post(
                     () -> {
                       if (token != generation || isFinishing() || active()) return;
@@ -447,8 +468,11 @@ public final class MapActivity extends ComponentActivity implements LocationList
                       if (token != generation || isFinishing()) return;
                       pendingRoute = null;
                       planner.setError(
-                          getString(
-                              e instanceof Route.Motorway ? R.string.motorway : R.string.busy));
+                          !key.isEmpty()
+                              ? "VIETMAP chưa trả tuyến. Kiểm tra khóa hoặc đổi nguồn trong Tùy"
+                                  + " chọn."
+                              : getString(
+                                  e instanceof Route.Motorway ? R.string.motorway : R.string.busy));
                       refresh();
                     });
               }
@@ -496,6 +520,13 @@ public final class MapActivity extends ComponentActivity implements LocationList
   @Override
   public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
     super.onRequestPermissionsResult(code, permissions, results);
+    if (code == 32) {
+      if (results.length > 0
+          && java.util.Arrays.stream(results).allMatch(i -> i == PackageManager.PERMISSION_GRANTED))
+        mirror();
+      else toast("Cần quyền Bluetooth và thông báo để chuyển chỉ dẫn.");
+      return;
+    }
     if (code == 31) {
       if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) testAlert();
       return;
@@ -583,6 +614,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
 
   private void syncTrip() {
     route = nav.guide.route;
+    if (!route.vietKey.isEmpty()) vietKey = route.vietKey;
     origin = route.points.get(0);
     if (destination != nav.trip.destination
         && (destination == null
@@ -611,10 +643,121 @@ public final class MapActivity extends ComponentActivity implements LocationList
     if (following) map.moveCamera(CameraUpdateFactory.newLatLngZoom(latLng(fix), 16));
   }
 
+  void markHere() {
+    if (active() || destination == null) return;
+    SharedPreferences saved = getSharedPreferences("road_marks", MODE_PRIVATE);
+    String id = destination.display();
+    String[] labels = {
+      "Camera tốc độ",
+      "Camera đèn đỏ",
+      "Đường sắt",
+      "Biển dừng",
+      "Gờ giảm tốc",
+      "Xóa điểm cá nhân gần nhất (30 m)"
+    };
+    Point at = destination;
+    new AlertDialog.Builder(this)
+        .setTitle("Ghi trên máy · " + id)
+        .setItems(
+            labels,
+            (dialog, i) -> {
+              if (i == 5) {
+                String nearest = null;
+                double best = 30;
+                for (String k : saved.getAll().keySet()) {
+                  Point p = parse(k);
+                  if (p != null && p.distance(at) < best) {
+                    best = p.distance(at);
+                    nearest = k;
+                  }
+                }
+                if (nearest == null) {
+                  toast("Không có điểm cá nhân trong 30 m.");
+                  return;
+                }
+                saved.edit().remove(nearest).apply();
+                toast("Đã xóa cảnh báo cá nhân.");
+              } else {
+                if (!saved.contains(id) && saved.getAll().size() >= 300) {
+                  toast("Đã đủ 300 điểm cá nhân.");
+                  return;
+                }
+                saved.edit().putInt(id, i + 1).apply();
+                toast("Đã lưu tại đích cho lần tính tuyến sau.");
+              }
+            })
+        .setNegativeButton("Hủy", null)
+        .show();
+  }
+
+  void provider(String key) {
+    if (!canChange() || key.equals(vietKey)) return;
+    vietKey = key;
+    changed();
+  }
+
+  void mirror() {
+    if (active() || nav == null || !nav.link.connected()) return;
+    if (nav.mirroring) {
+      nav.end();
+      refresh();
+      return;
+    }
+    ComponentName service =
+        new ComponentName(this, io.github.xuantruongg03.wristbridge.AlertListener.class);
+    boolean granted;
+    if (Build.VERSION.SDK_INT >= 27)
+      granted =
+          getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(service);
+    else
+      granted =
+          androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(this)
+              .contains(getPackageName());
+    if (!granted) {
+      toast("Bật quyền đọc thông báo cho WristBridge rồi quay lại bật Google Maps.");
+      try {
+        startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+      } catch (ActivityNotFoundException ignored) {
+        toast("Mở quyền truy cập thông báo trong Cài đặt.");
+      }
+      return;
+    }
+    ArrayList<String> permissions = new ArrayList<>();
+    if (Build.VERSION.SDK_INT >= 31
+        && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+            != PackageManager.PERMISSION_GRANTED)
+      permissions.add(Manifest.permission.BLUETOOTH_CONNECT);
+    if (Build.VERSION.SDK_INT >= 33
+        && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED)
+      permissions.add(Manifest.permission.POST_NOTIFICATIONS);
+    if (!permissions.isEmpty()) {
+      requestPermissions(permissions.toArray(new String[0]), 32);
+      return;
+    }
+    try {
+      nav.mirror();
+      refresh();
+      toast("Bắt đầu chỉ đường trong Google Maps và mở Bản đồ trên S5.");
+    } catch (RuntimeException e) {
+      toast("Chưa thể chuyển chỉ dẫn. Kiểm tra quyền Bluetooth.");
+    }
+  }
+
+  void preload() {
+    if (active() || nav == null || nav.mirroring || route == null) return;
+    nav.maps.preload(route);
+    deviceStatus(nav.link.status);
+  }
+
+  void styleChanged() {
+    if (nav != null) nav.maps.configure(nav.maps.seconds());
+    refresh();
+  }
+
   void watchLink() {
     if (nav == null) return;
     if (nav.link.connected()) {
-      nav.setWatchInterval(0);
       nav.link.close();
     } else nav.link.connect(this);
     deviceStatus(nav.link.status);
@@ -746,6 +889,10 @@ public final class MapActivity extends ComponentActivity implements LocationList
                 + "Khi lệch tuyến, vị trí GPS và điểm đến được gửi lại để tìm đường, cả khi khóa"
                 + " màn hình. XMS chỉ gửi cho đồng hồ bạn chọn. Ảnh đã gửi được lưu trên đồng hồ."
                 + " GPX chứa toàn bộ tọa độ tuyến.\n\n"
+                + "Giới hạn tốc độ và cảnh báo Việt Nam từ OSM qua Geofabrik, ODbL 1.0. Dữ liệu"
+                + " chưa đầy đủ. Nếu chọn VIETMAP, tọa độ và khóa tạm thời được gửi đến dịch vụ"
+                + " Route v4 của VIETMAP. Google Maps chỉ chuyển điểm đến hoặc nội dung chỉ dẫn qua"
+                + " thông báo trong phiên bạn bật.\n\n"
                 + "Hãy tuân theo biển báo và dừng xe trước khi thao tác.")
         .setPositiveButton("Đóng", null)
         .setNeutralButton(
@@ -762,12 +909,12 @@ public final class MapActivity extends ComponentActivity implements LocationList
         .show();
   }
 
-  void copyRoute() {
+  void copyRoute(boolean cues) {
     Route selected = route;
     if (selected == null) return;
     worker.execute(
         () -> {
-          String track = ZeppTrack.encode(selected.points);
+          String track = cues ? ZeppTrack.guide(selected) : ZeppTrack.encode(selected.points);
           main.post(
               () -> {
                 if (isDestroyed() || isFinishing() || route != selected) return;

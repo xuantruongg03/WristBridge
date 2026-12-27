@@ -1,6 +1,6 @@
 <img src="docs/wristbridge.svg" width="96" height="96" alt="Biểu tượng WristBridge" />
 
-# WristBridge 0.12.0
+# WristBridge 0.18.0
 
 WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem ứng dụng và cài RPK từ Android. Xác nhận tệp **trước khi kết nối** một lần. Nếu đường truyền bị ngắt sớm, WristBridge có thể tự mở lại kênh và tiếp tục cùng tệp trên cùng đồng hồ.
 
@@ -10,10 +10,26 @@ Chạm **Tìm đường** ở đầu tab **Đồng hồ**. Nhập tên hoặc d�
 
 Trên đồng hồ tròn Amazfit, dùng **Đồng hồ → Amazfit Cheetah Round** trong bản đồ để chia sẻ tuyến GPX hoặc thử [ứng dụng Zepp OS riêng](cheetah/README.md). Phần xem tuyến thử nghiệm hiển thị nét tuyến và GPS trên mặt 454 px, không thay đổi giao diện bản đồ do Zepp quản lý.
 
+## Chọn cách dẫn đường
+
+**A · Nhận điểm đến từ Google Maps.** Trong Google Maps, chọn địa điểm → Chia sẻ → WristBridge. Cũng có thể dán liên kết HTTPS vào ô tìm kiếm. WristBridge theo tối đa ba chuyển hướng qua tên miền chia sẻ Google Maps, lấy đích từ tọa độ hoặc tìm tên qua Photon. Kiểm tra đúng địa điểm trước khi chọn. Ứng dụng tính tuyến mới bằng nguồn đã chọn nên có thể khác tuyến Google, đặc biệt khi Google Maps có điểm dừng trung gian. Khi liên kết không cung cấp đích, hãy chia sẻ từng địa điểm hoặc dán tọa độ.
+
+**B · Đi theo chỉ dẫn của Google Maps.** Mở Bản đồ trên S5, kết nối XMS và chọn **Theo chỉ dẫn Google Maps** trong mục Đồng hồ trên điện thoại. Cấp quyền đọc thông báo của Android, quay lại bật phiên và bắt đầu dẫn đường trong Google Maps. Trình chuyển chỉ dẫn chỉ nhận thông báo Google Maps đang chạy hoặc thuộc nhóm chỉ đường của hồ sơ hiện tại, bỏ thông báo bí mật và thông báo nhóm. Ứng dụng gửi chữ, khoảng cách và hướng nhận diện được bằng tiếng Việt hoặc tiếng Anh cho S5. Thẻ riêng biến mất khi thông báo bị xóa hoặc sau 30 giây không cập nhật. Không lưu lịch sử chỉ dẫn Google. Dừng bằng thông báo WristBridge hoặc bắt đầu một tuyến trong ứng dụng. Chế độ này phụ thuộc nội dung thông báo của phiên bản Google Maps trên điện thoại. Không có ảnh nền, hình học tuyến hay cảnh báo OSM trong chế độ B. Với Cheetah Round, bật thông báo Google Maps trong Zepp.
+
+**Chọn nguồn cho phương án A hoặc tuyến tạo trong ứng dụng.** Mở **⋮ → Nguồn tuyến xe máy và ô tô**. Nguồn mặc định là Valhalla cho xe máy và OSRM cho ô tô. Tùy chọn thử nghiệm [VIETMAP Route v4](https://maps.vietmap.vn/docs/map-api/route-version/route-v4/) cần khóa cá nhân có quyền truy cập. Khóa chỉ ở bộ nhớ cho phiên bản đồ, gửi qua HTTPS đến VIETMAP cùng hai tọa độ, chế độ xe và thời điểm xuất phát cho cả lần tìm đầu và các lần tính lại. Chi phí tùy gói VIETMAP. Chuyển về Mặc định để bỏ khóa. Đi bộ và xe đạp luôn dùng OSRM. Nền bản đồ dùng OpenFreeMap. Không có dữ liệu camera thương mại kèm khóa định tuyến.
+
+## Bản đồ và cảnh báo 0.18
+
+- Chế độ trực tiếp trên S5 dùng nền sáng gọn hoặc đầy đủ, nền tối chung, hoặc chỉ nét tuyến. Tự động chuyển tối từ 18 giờ đến trước 6 giờ theo điện thoại. Gần thao tác tiếp theo, bản đồ phóng to ở 140 m và 55 m, tùy chu kỳ truyền ảnh và chất lượng kết nối.
+- Chọn **Tải trước bản đồ lên S5** khi đã có tuyến. Chờ xác nhận rồi bắt đầu. Ứng dụng gửi tối đa 6 ảnh hướng Bắc, sau đó cập nhật chấm GPS và chọn ảnh theo tiến độ. Tuyến dài có ít chi tiết hơn. Nếu thiếu ảnh, mất dấu hoặc đổi tuyến, ứng dụng quay lại truyền trực tiếp. Đổi kiểu hoặc chu kỳ để hủy tải trước. Vẫn cần điện thoại, GPS và XMS, cùng mạng khi tìm lại tuyến. Thoát trang trên S5 có thể làm mất phiên ảnh. Ảnh tạm có thể còn trong bộ nhớ đệm.
+- Tốc độ GPS hiển thị khi có số đo đủ mới và chính xác. Xe máy và ô tô được đối chiếu với tốc độ có số cụ thể theo đoạn đường, hướng và loại xe. Không suy đoán giới hạn ở nơi thiếu dữ liệu. S5 đổi màu và phát rung khi vượt mức, báo điểm gần nhất trong 250 m hoặc 400 m khi đi từ 60 km/h. Android cũng tạo thông báo để Zepp có thể chuyển tiếp. GPS, hướng camera, đường song song hoặc thay đổi biển báo đều có thể gây sai số. Luôn theo biển thực địa.
+- Dữ liệu Việt Nam trong bản này gồm 449.824 đoạn đường có ít nhất một giới hạn, 67 điểm camera tốc độ, 6.278 điểm đường sắt, 767 gờ và 11 biển dừng. Không có điểm được xác định riêng là camera đèn đỏ. Dữ liệu thiếu nhiều nơi và không phải danh sách phạt nguội chính thức. Khi đang dừng xe, nhấn giữ vị trí để đặt đích rồi vào **⋮ → Ghi hoặc xóa cảnh báo tại đích**. Có thể lưu tối đa 300 điểm cá nhân trên máy, kể cả camera đèn đỏ, cho lần tính tuyến sau. Mục xóa chỉ tác động tới điểm cá nhân gần nhất trong phạm vi 30 m. Mã WB2 có thể chứa cảnh báo dọc tuyến.
+- Tệp `app/src/main/assets/roads.pack` là cơ sở dữ liệu dẫn xuất © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), phân phối theo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Dữ liệu gốc từ [Geofabrik Việt Nam](https://download.geofabrik.de/asia/vietnam.html), bản `vietnam-261226.osm.pbf`. Chạy `python -m pip install osmium==4.4.0` rồi `python tools/roads.py vietnam-261226.osm.pbf app/src/main/assets/roads.pack` để tái tạo. Đổi bản dữ liệu cần cập nhật thống kê và mẫu kiểm thử tương ứng.
+
 ## Một APK cho điện thoại và Xiaomi Watch S5
 
 1. Cập nhật WristBridge trên điện thoại bằng APK chính đã ký. Giữ dữ liệu ứng dụng và liên kết Mi Fitness. Trong **Đồng hồ**, chọn S5 đã ghép đôi, cấp quyền Bluetooth và nhập AuthKey của chính đồng hồ nếu chưa lưu.
-2. Chọn **WristKit → Cài / cập nhật → Kiểm tra và cài**. Ứng dụng kiểm tra bản ký đi kèm, kết nối trực tiếp, đọc danh sách và cài nếu thiếu hoặc cập nhật tại chỗ khi bản cũ hơn. Nếu đang có bản 0.12.0 (mã 16) hoặc mới hơn, WristBridge giữ nguyên. Nếu thông tin không rõ hoặc cài lỗi, quy trình dừng để tránh mất dữ liệu. Không tự gỡ bất kỳ ứng dụng nào. Có thể cần xác nhận hệ thống trên S5.
+2. Chọn **WristKit → Cài / cập nhật → Kiểm tra và cài**. Ứng dụng kiểm tra bản ký đi kèm, kết nối trực tiếp, đọc danh sách và cài nếu thiếu hoặc cập nhật tại chỗ khi bản cũ hơn. Nếu đang có bản 0.18.0 (mã 22) hoặc mới hơn, WristBridge giữ nguyên. Nếu thông tin không rõ hoặc cài lỗi, quy trình dừng để tránh mất dữ liệu. Không tự gỡ bất kỳ ứng dụng nào. Có thể cần xác nhận hệ thống trên S5.
 3. Sau khi xác nhận thành công, WristBridge đóng kết nối trực tiếp. Chờ S5 kết nối lại với Mi Fitness. Chạm **Bản đồ → Đồng hồ → Xiaomi Watch S5 → Kết nối qua Mi Fitness** và chọn thiết bị. Trên S5 mở WristKit và chạm **Bản đồ** cạnh **Lịch âm**, hoặc chọn **Mở bản đồ trên S5** từ menu Đồng hồ trong bản đồ điện thoại.
 4. Để thử trước chuyến đi, chọn **Thử rung và mũi tên**. Chọn chu kỳ ảnh 3, 5 hoặc 10 giây. Chọn điểm đến và nhấn **Bắt đầu**. Giữ WristKit mở ở trang bản đồ, chờ chấm GPS trước khi khóa màn hình điện thoại. Chọn **Dừng** trên thông báo để kết thúc.
 
@@ -24,7 +40,7 @@ WristKit dùng cùng mã gói và chứng thư với WristBridge. WristNova đ�
 - Dịch vụ vị trí tiền cảnh yêu cầu GPS khoảng 2 giây một lần. Ảnh tự xoay theo hướng đi. Tốc độ gửi phụ thuộc GPS, mạng, Mi Fitness và S5. Khi dữ liệu cũ quá 12 giây, đồng hồ ẩn chấm hoặc chỉ dẫn tương ứng. Khi thiếu dữ liệu nền, ứng dụng có thể chỉ vẽ tuyến đường. Hãy dừng xe trước khi thao tác.
 - Mũi tên và số lớn cho biết khoảng cách đến thao tác kế tiếp. Mép trên cho biết quãng đường đến đích. Xe máy và ô tô báo một nhịp trước 200 m, hai nhịp trước 50 m. Xe đạp dùng 100/30 m, đi bộ 50/15 m. Rung tùy cài đặt S5. Tắt phản chiếu thông báo WristBridge trong Mi Fitness nếu thấy rung trùng.
 - MapLibre tải dữ liệu bản đồ theo vùng xem từ OpenFreeMap và OpenMapTiles, © OpenStreetMap contributors. Photon nhận từ khóa. Valhalla nhận tọa độ hai đầu cho xe máy, OSRM nhận tọa độ cho ô tô, xe đạp và đi bộ. Khi xác nhận lệch đường, ứng dụng gửi lại vị trí và điểm đến để tính lại tuyến kể cả khi khóa màn hình. Cần Internet và dữ liệu có thể thiếu biển cấm. Luôn tuân theo biển báo.
-- Vào **Đồng hồ** trong bản đồ để lưu GPX hoặc chia sẻ tuyến qua Zepp nếu mẫu Amazfit hỗ trợ. Tệp GPX và mã WB1 đều có tọa độ hành trình. Chỉ chia sẻ với ứng dụng bạn tin cậy.
+- Vào **Đồng hồ** trong bản đồ để lưu GPX hoặc chia sẻ tuyến qua Zepp nếu mẫu Amazfit hỗ trợ. Tệp GPX và mã WB1 hoặc WB2 đều có tọa độ hành trình. Chỉ chia sẻ với ứng dụng bạn tin cậy.
 
 ## Mặt đồng hồ hệ thống Mochi · bản thử S5 46 mm
 
@@ -142,14 +158,14 @@ Khi bật XMS, ứng dụng kiểm tra quyền DEVICE_MANAGER, ứng dụng đã
 
 Mở **Hành trình** và chạm ghim xanh để định vị một lần. Chọn **Bắt đầu ghi** nếu muốn lưu lộ trình, cấp vị trí chính xác khi dùng ứng dụng và bật thông báo. Dừng trong ứng dụng hoặc trên thông báo. Xem lại từng ngày và chạm điểm dừng để xem giờ đến, giờ rời đi và thời lượng ước tính. Chọn **GPS điện thoại** để xem nguồn này.
 
-Khi đi riêng với đồng hồ, cài [WristKit chính thức 0.12.0](https://github.com/xuantruongg03/WristKit/releases/tag/v0.12.0) và thử **Ghi GPS → Bắt đầu ghi → Xác nhận** ngoài trời. Sau khi dừng, kết nối lại Mi Fitness và mở **Hành trình → Đồng hồ S5 → Đồng bộ từ S5**. Chọn đồng hồ rồi chạm **XMS** trong GPS trên S5. Kiểm tra vị trí thật và khả năng ghi nền trước khi dùng cho chuyến dài.
+Khi đi riêng với đồng hồ, cài [WristKit chính thức 0.18.0](https://github.com/xuantruongg03/WristKit/releases/tag/v0.18.0) và thử **Ghi GPS → Bắt đầu ghi → Xác nhận** ngoài trời. Sau khi dừng, kết nối lại Mi Fitness và mở **Hành trình → Đồng hồ S5 → Đồng bộ từ S5**. Chọn đồng hồ rồi chạm **XMS** trong GPS trên S5. Kiểm tra vị trí thật và khả năng ghi nền trước khi dùng cho chuyến dài.
 
 [Hướng dẫn, cách tính, quyền riêng tư và giới hạn](docs/hanh-trinh.md). Tổng quan Việt Nam có Hoàng Sa và Trường Sa, dùng được ngoại tuyến. Khi xem chi tiết, Android tải nền từ OpenStreetMap. Máy chủ thấy địa chỉ IP và khu vực được xem. Lịch sử được mã hóa trên điện thoại.
 
 ## Cài trên điện thoại
 
 1. Chủ repo [thiết lập khóa ký APK một lần](docs/signing.md). GitHub Actions chỉ xuất APK khi đã đối chiếu thành công chứng chỉ ký cố định.
-2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.12.0-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
+2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.18.0-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
 3. Chọn **Cập nhật** trên cùng điện thoại và hồ sơ Android để giữ AuthKey. Nếu Android đòi gỡ ứng dụng, dừng lại và [kiểm tra chữ ký](docs/signing.md#chuyển-từ-apk-cũ). Gỡ hoặc xóa dữ liệu WristBridge sẽ làm mất khóa.
 4. Bật Bluetooth và cấp quyền **Thiết bị ở gần** trên Android 12 trở lên. Chọn đúng Watch S5 đã ghép đôi, đối chiếu phần cuối địa chỉ. Giữ nguyên Mi Fitness, Notify, dữ liệu và ghép đôi hiện tại.
 

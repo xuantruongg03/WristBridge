@@ -105,9 +105,17 @@ public final class MainActivity extends Activity {
       if (editing != null) cancel.setVisibility(View.VISIBLE);
     } else if (Intent.ACTION_SEND.equals(getIntent().getAction())) {
       CharSequence data = getIntent().getCharSequenceExtra(Intent.EXTRA_TEXT);
-      String point = data == null ? null : Coordinates.parse(data.toString());
-      if (point == null) coordinate.setError(getString(R.string.invalid));
-      else coordinate.setText(point);
+      if (data != null
+          && data.length() <= 4096
+          && (data.toString().contains("https://") || Coordinates.parse(data.toString()) != null)) {
+        startActivity(
+            new Intent(this, MapActivity.class)
+                .putExtra("shared", data.toString())
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        finish();
+        return;
+      }
+      coordinate.setError(getString(R.string.invalid));
     }
     if (state == null && getIntent().hasExtra("prefill")) {
       coordinate.setText(Coordinates.parse(getIntent().getStringExtra("prefill")));

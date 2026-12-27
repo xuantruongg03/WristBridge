@@ -10,12 +10,18 @@ final class WatchPlan {
     final long time;
     final double zoom, world, heading;
     private final double sin, cos, centerY;
+    private final int approach;
 
     Frame(Route.Point center, long time, double speed) {
       this(center, time, speed, 0);
     }
 
     Frame(Route.Point center, long time, double speed, double heading) {
+      this(center, time, heading, zoom(speed, Double.POSITIVE_INFINITY), 0);
+    }
+
+    private Frame(Route.Point center, long time, double heading, double scale, int approach) {
+      this.approach = approach;
       this.center = center;
       this.heading = heading;
       sin = Math.sin(Math.toRadians(heading));
@@ -23,7 +29,7 @@ final class WatchPlan {
       centerY = mercator(center.lat);
       this.time = time;
       // At road speeds show a wider area so the dot has room to move during XMS delivery.
-      zoom = speed >= 13 ? 14.25 : speed >= 4 ? 15 : 16;
+      zoom = scale;
       world = 512 * Math.pow(2, zoom);
     }
 
@@ -59,6 +65,40 @@ final class WatchPlan {
     }
   }
 
+  static double zoom(double speed, double left) {
+    double base = speed >= 13 ? 14.25 : speed >= 4 ? 15 : 16;
+    return base + (left <= 55 ? 1.25 : left <= 140 ? .7 : 0);
+  }
+
+  // Each section fits the safe part of the round screen even at diagonal intersections.
+  static Frame[] sheets(Route r) {
+    int count = Math.max(1, Math.min(6, (int) Math.ceil(r.length / 450)));
+    Frame[] result = new Frame[count];
+    for (int i = 0; i < count; i++) {
+      double from = r.length * i / count, to = r.length * (i + 1) / count;
+      Route.Point a = r.pointAt(from), b = r.pointAt(to);
+      double lo = Math.min(a.lat, b.lat),
+          hi = Math.max(a.lat, b.lat),
+          west = Math.min(a.lon, b.lon),
+          east = Math.max(a.lon, b.lon);
+      for (int j = 0; j < r.points.size(); j++) {
+        if (r.along.get(j) < from || r.along.get(j) > to) continue;
+        Route.Point p = r.points.get(j);
+        lo = Math.min(lo, p.lat);
+        hi = Math.max(hi, p.lat);
+        west = Math.min(west, p.lon);
+        east = Math.max(east, p.lon);
+      }
+      Route.Point center = new Route.Point((lo + hi) / 2, (west + east) / 2);
+      double span =
+          Math.max(Math.max(.00001, east - west), (hi - lo) / Math.cos(Math.toRadians(center.lat)));
+      double scale =
+          Math.max(1, Math.min(17, Math.log(.48 * SIZE * 360 / (512 * span)) / Math.log(2)));
+      result[i] = new Frame(center, 0, 0, scale, 0);
+    }
+    return result;
+  }
+
   private Frame latest, shown;
   private long earliest;
   private boolean retryBackground;
@@ -74,11 +114,16 @@ final class WatchPlan {
   }
 
   boolean fix(Route.Point p, long timestamp, double speed, long now, double heading) {
+    return fix(p, timestamp, speed, now, heading, Double.POSITIVE_INFINITY);
+  }
+
+  boolean fix(Route.Point p, long timestamp, double speed, long now, double heading, double left) {
     if (timestamp < 0
         || timestamp > now
         || now - timestamp > MAX_AGE
         || (latest != null && timestamp <= latest.time)) return false;
-    latest = new Frame(p, timestamp, speed, heading);
+    latest =
+        new Frame(p, timestamp, heading, zoom(speed, left), left <= 55 ? 2 : left <= 140 ? 1 : 0);
     return true;
   }
 
@@ -93,6 +138,7 @@ final class WatchPlan {
   Frame take(long now, boolean busy) {
     if (busy || current(now) == null || now < earliest) return null;
     if (shown != null
+        && shown.approach == latest.approach
         && shown.center.distance(latest.center) < 12
         && Math.abs(Math.IEEEremainder(latest.heading - shown.heading, 360)) < 15
         && !(retryBackground && now - shown.time >= 20000)) return null;

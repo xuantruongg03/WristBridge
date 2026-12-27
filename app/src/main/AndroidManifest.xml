@@ -44,7 +44,7 @@
             android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/export_paths" />
         </provider>
-        <service android:name=".nova.NavigationService" android:foregroundServiceType="location"
+        <service android:name=".nova.NavigationService" android:foregroundServiceType="location|connectedDevice"
             android:exported="false" android:stopWithTask="true" />
         <activity android:name=".nova.MapActivity" android:theme="@style/NovaTheme"
             android:label="@string/nova_map" android:exported="false" android:launchMode="singleTop"

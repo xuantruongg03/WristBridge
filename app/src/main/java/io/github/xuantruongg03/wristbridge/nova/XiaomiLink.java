@@ -34,7 +34,7 @@ final class XiaomiLink {
         state("S5 chưa xác nhận chỉ dẫn");
       };
   Consumer<String> listener;
-  Runnable disconnected;
+  Runnable disconnected, onReady;
   Consumer<String> missingMap;
   private Consumer<String> receipt;
   private boolean schematic;
@@ -47,7 +47,7 @@ final class XiaomiLink {
     api = Wearable.getMessageApi(app);
   }
 
-  private void state(String text) {
+  void state(String text) {
     status = text;
     if (listener != null) listener.accept(text);
   }
@@ -194,6 +194,7 @@ final class XiaomiLink {
                     session,
                     ignored -> {
                       ready = true;
+                      if (onReady != null) onReady.run();
                       state("XMS · " + selected.name + " · Mở bản đồ trong WristKit");
                     });
               });
@@ -228,6 +229,12 @@ final class XiaomiLink {
     }
   }
 
+  void maps(MapsNotice card, boolean alert) {
+    if (!ready) return;
+    sequence = Math.max(sequence + 1, android.os.SystemClock.elapsedRealtime());
+    api.sendMessage(node, card.encode(sequence, alert).getBytes(StandardCharsets.UTF_8));
+  }
+
   void turn(String instruction) {
     turn(WatchTurns.plain(instruction), true);
   }
@@ -242,7 +249,7 @@ final class XiaomiLink {
       turnId = id;
       handler.removeCallbacks(turnTimeout);
       handler.postDelayed(turnTimeout, 9000);
-      if (prompt.pulses > 0) {
+      if (prompt.pulses > 0 || prompt.road != null && prompt.road.alarm) {
         long sent = sequence;
         // A single retry before the next GPS fix. Same sequence prevents a second buzz.
         handler.postDelayed(
@@ -280,6 +287,17 @@ final class XiaomiLink {
     state("Đã tạm dừng bản đồ GPS");
   }
 
+  private int slot = -1;
+
+  void sheet(int index, byte[] jpeg, boolean fallback, Consumer<String> done) {
+    slot = index;
+    try {
+      liveImage(jpeg, fallback, done);
+    } finally {
+      slot = -1;
+    }
+  }
+
   void liveImage(byte[] jpeg, boolean fallback, Consumer<String> done) {
     if (!ready || busy() || jpeg.length == 0 || jpeg.length > 64 * 672) {
       done.accept(null);
@@ -312,7 +330,10 @@ final class XiaomiLink {
       state("Ảnh quá lớn");
       return;
     }
-    frameId = UUID.randomUUID().toString().substring(0, 16);
+    frameId =
+        slot < 0
+            ? UUID.randomUUID().toString().substring(0, 16)
+            : "r" + slot + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
     index = attempts = 0;
     payload = jpeg;
     sendFrame();

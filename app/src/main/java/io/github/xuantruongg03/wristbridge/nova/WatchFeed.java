@@ -19,6 +19,89 @@ final class WatchFeed {
   private String shownId;
   private long lastPin;
   private Route route;
+  private WatchPlan.Frame[] sheets;
+  private String[] ids;
+  private Route cached;
+  private boolean preparing;
+  private int batch;
+  private String pinned;
+
+  void invalidate() {
+    batch++;
+    cached = null;
+    ids = null;
+    sheets = null;
+    if (pinned != null && link.connected()) link.position(pinned, -1, -1, 0);
+    pinned = null;
+    if (preparing) {
+      preparing = false;
+      renderer.stop();
+      link.cancelLive();
+      release();
+    }
+  }
+
+  void begin(Route path) {
+    if (cached != path || preparing) invalidate();
+  }
+
+  boolean preparing() {
+    return preparing;
+  }
+
+  void preload(Route path) {
+    if (preparing) {
+      invalidate();
+      link.state("Đã hủy tải trước");
+      return;
+    }
+    if (path == null || link.busy() || rendering || !link.connected()) return;
+    if (interval == 0) configure(5);
+    pause();
+    preparing = true;
+    sheets = WatchPlan.sheets(path);
+    ids = new String[sheets.length];
+    sendSheet(path, 0, batch);
+  }
+
+  private void sendSheet(Route path, int i, int token) {
+    if (token != batch) return;
+    if (i == sheets.length) {
+      renderer.stop();
+      preparing = false;
+      cached = path;
+      link.state("S5 đã nhận " + i + " ảnh · Sẵn sàng chỉ đường");
+      return;
+    }
+    awake.acquire(26000);
+    link.state("Tải trước S5 · " + (i + 1) + "/" + sheets.length);
+    renderer.render(
+        path,
+        sheets[i],
+        (bytes, fallback) -> {
+          if (token != batch) return;
+          if (bytes == null) {
+            invalidate();
+            link.state("Không thể dựng ảnh");
+            return;
+          }
+          link.sheet(
+              i,
+              bytes,
+              fallback,
+              id -> {
+                if (token != batch) return;
+                release();
+                if (id == null) {
+                  invalidate();
+                  link.state("Tải trước chưa xong · Dùng bản đồ trực tiếp");
+                  return;
+                }
+                ids[i] = id;
+                sendSheet(path, i + 1, token);
+              });
+        });
+  }
 
   WatchFeed(Context context, XiaomiLink link) {
     this.link = link;
@@ -28,9 +111,14 @@ final class WatchFeed {
             .getSystemService(PowerManager.class)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "WristNova:WatchMap");
     awake.setReferenceCounted(false);
-    link.disconnected = () -> configure(0);
+
     link.missingMap =
         id -> {
+          if (id.equals(pinned)) {
+            invalidate();
+            if (plan != null) plan.reset();
+            link.state("Đang chuyển về bản đồ trực tiếp");
+          }
           if (plan != null && id.equals(shownId)) {
             shownId = null;
             plan.delivered(null);
@@ -52,13 +140,32 @@ final class WatchFeed {
     return SystemClock.elapsedRealtime();
   }
 
-  void fix(Route path, Route.Point fix, long measured, float speed, double heading) {
+  void fix(
+      Route path,
+      Route.Point fix,
+      long measured,
+      float speed,
+      double heading,
+      double left,
+      double progress) {
     if (plan == null || !link.connected()) return;
     long now = now();
-    if (!plan.fix(fix, measured, speed, now, heading)) return;
+    if (!plan.fix(fix, measured, speed, now, heading, left)) return;
     route = path;
     main.removeCallbacks(expiry);
     main.postDelayed(expiry, WatchPlan.MAX_AGE - (now - measured));
+    if (cached == path && progress >= 0) {
+      int i = Math.min(ids.length - 1, (int) (progress * ids.length / path.length));
+      WatchPlan.Frame frame = sheets[i];
+      int x = frame.watchX(fix), y = frame.watchY(fix);
+      if (Math.hypot(x - 240, y - 240) < 145) {
+        pinned = ids[i];
+        awake.acquire(1200);
+        link.position(pinned, x, y, 0);
+        return;
+      }
+    }
+    if (cached != null) invalidate();
     pin(now);
     pump();
   }
@@ -115,6 +222,7 @@ final class WatchFeed {
   }
 
   void pause() {
+    invalidate();
     main.removeCallbacks(expiry);
     route = null;
     renderer.stop();

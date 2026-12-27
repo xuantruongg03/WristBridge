@@ -4,7 +4,7 @@
     "appId": 1112456,
     "appName": "WristBridge",
     "appType": "app",
-    "version": { "code": 1, "name": "0.12.0" },
+    "version": { "code": 2, "name": "0.18.0" },
     "icon": "icon.png",
     "vender": "WristBridge",
     "description": "Offline route viewer for Amazfit Cheetah Round"

@@ -31,6 +31,34 @@ public final class NavigationService extends Service implements LocationListener
   private Route.Point latest;
   private long measured = -1;
   private float speed, accuracy;
+  private double roadSpeed;
+  private RoadAtlas.Session roads;
+  String roadText = "";
+  boolean mirroring;
+
+  void mirror() {
+    if (active() || mirroring || !link.connected()) return;
+    maps.pause();
+    mirroring = true;
+    try {
+      startForegroundService(new Intent(this, NavigationService.class));
+      foreground(
+          "Google Maps → S5 · Đang chuyển chỉ dẫn",
+          android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+      MapsRelay.owner = this;
+      link.turn("Đang chờ Google Maps");
+      io.github.xuantruongg03.wristbridge.AlertListener.replayMaps();
+    } catch (RuntimeException e) {
+      end();
+      throw e;
+    }
+  }
+
+  private void foreground(String text, int type) {
+    if (Build.VERSION.SDK_INT >= 29) startForeground(NOTICE, notice(text), type);
+    else startForeground(NOTICE, notice(text));
+  }
+
   private WatchTurns turns;
   private double heading;
   private String lastStatus;
@@ -69,6 +97,13 @@ public final class NavigationService extends Service implements LocationListener
     super.onCreate();
     link = new XiaomiLink(this);
     maps = new WatchFeed(this, link);
+    link.onReady =
+        () -> maps.configure(getSharedPreferences("planner", MODE_PRIVATE).getInt("seconds", 5));
+    link.disconnected =
+        () -> {
+          maps.configure(0);
+          if (mirroring) end();
+        };
     gps = getSystemService(LocationManager.class);
     notifications = getSystemService(NotificationManager.class);
     notifications.createNotificationChannel(
@@ -82,6 +117,9 @@ public final class NavigationService extends Service implements LocationListener
   @SuppressLint("MissingPermission")
   void begin(Route route, String profile, Route.Point destination) {
     if (active()) return;
+    if (mirroring) end();
+    maps.begin(route);
+    roads = new RoadAtlas.Session();
     if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
             != PackageManager.PERMISSION_GRANTED
         || !gps.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
@@ -95,7 +133,7 @@ public final class NavigationService extends Service implements LocationListener
     guidance = "Đang xác định vị trí…";
     try {
       startForegroundService(new Intent(this, NavigationService.class));
-      startForeground(NOTICE, notice(guidance));
+      foreground(guidance, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
       gps.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000, 0, this);
       link.turn(guidance);
       timer.postDelayed(stale, 25000);
@@ -108,7 +146,7 @@ public final class NavigationService extends Service implements LocationListener
   @Override
   public int onStartCommand(Intent intent, int flags, int id) {
     if (intent != null && STOP.equals(intent.getAction())) end();
-    if (!active()) stopSelf();
+    if (!active() && !mirroring) stopSelf();
     return START_NOT_STICKY;
   }
 
@@ -116,6 +154,7 @@ public final class NavigationService extends Service implements LocationListener
     if (trip != null) trip.reset();
     if (job != null) job.cancel(true);
     job = null;
+    roadText = "";
     latest = null;
     course.reset();
     measured = -1;
@@ -123,6 +162,11 @@ public final class NavigationService extends Service implements LocationListener
   }
 
   void end() {
+    if (mirroring) {
+      mirroring = false;
+      MapsRelay.clear();
+      link.turn("Đã dừng Google Maps");
+    }
     clearFix();
     maps.pause();
     timer.removeCallbacks(stale);
@@ -140,6 +184,8 @@ public final class NavigationService extends Service implements LocationListener
 
   @Override
   public void onDestroy() {
+    if (MapsRelay.owner == this) MapsRelay.clear();
+    mirroring = false;
     clearFix();
     guide = null;
     trip = null;
@@ -169,6 +215,10 @@ public final class NavigationService extends Service implements LocationListener
     accuracy = loc.getAccuracy();
     latest = new Route.Point(loc.getLatitude(), loc.getLongitude());
     speed = loc.hasSpeed() ? loc.getSpeed() : 0;
+    roadSpeed =
+        loc.hasSpeed() && (!loc.hasSpeedAccuracy() || loc.getSpeedAccuracyMetersPerSecond() <= 3)
+            ? speed
+            : -1;
     double bearing =
         loc.hasBearing() && (!loc.hasBearingAccuracy() || loc.getBearingAccuracyDegrees() <= 35)
             ? loc.getBearing()
@@ -179,7 +229,8 @@ public final class NavigationService extends Service implements LocationListener
     String cue = guide.update(latest);
     Rerouter.Request request = trip.observe(guide, latest, time, loc.getAccuracy(), now);
     if (request != null) {
-      job = worker.submit(() -> fetchRoute(request));
+      String key = guide.route.vietKey;
+      job = worker.submit(() -> fetchRoute(request, key));
     } else if (job != null && !trip.fetching()) {
       job.cancel(true);
       job = null;
@@ -187,9 +238,9 @@ public final class NavigationService extends Service implements LocationListener
     publish(cue);
   }
 
-  private void fetchRoute(Rerouter.Request request) {
+  private void fetchRoute(Rerouter.Request request, String key) {
     try {
-      Route route = Services.route(request.start, request.destination, request.profile);
+      Route route = Services.plan(this, request.start, request.destination, request.profile, key);
       timer.post(() -> acceptRoute(request, route));
     } catch (Exception unavailable) {
       timer.post(() -> acceptRoute(request, null));
@@ -206,6 +257,7 @@ public final class NavigationService extends Service implements LocationListener
       // Invalidate the old image and its pin, retaining the chosen update interval.
       maps.pause();
       guide = candidate;
+      roads = new RoadAtlas.Session();
       turns = new WatchTurns(candidate.route, trip.profile);
       lastCue = lastBand = -1;
     }
@@ -224,17 +276,32 @@ public final class NavigationService extends Service implements LocationListener
             || lastBand != band
             || guide.arrived;
     lastStatus = status;
-    boolean notify = changed || now - lastTick > 15000;
+    RoadAtlas.State road = roads.update(guide, roadSpeed, accuracy, now - measured);
+    roadText = road.display();
+    boolean notify = changed || road.alarm || now - lastTick > 15000;
     // Stream actual along-route distances on each fix, even while a new map is in flight.
     if (link.connected()) {
       WatchTurns.Prompt prompt = turns.update(guide, guidance, status, accuracy, now - measured);
+      prompt.road = road;
       if (prompt.id != null || notify) link.turn(prompt, notify);
     }
     if (notify) {
       lastTick = now;
       lastCue = guide.next;
       lastBand = band;
-      notifications.notify(NOTICE, notice(guidance));
+      notifications.notify(NOTICE, notice(guidance + (roadText.isEmpty() ? "" : " · " + roadText)));
+      if (road.alarm && notifications.areNotificationsEnabled()) {
+        notifications.notify(
+            53,
+            new Notification.Builder(this, CHANNEL)
+                .setSmallIcon(R.drawable.turn)
+                .setContentTitle(road.over ? "Vượt tốc độ" : road.warn)
+                .setContentText(roadText)
+                .setContentIntent(openMap())
+                .setTimeoutAfter(10000)
+                .setCategory(Notification.CATEGORY_NAVIGATION)
+                .build());
+      }
       // A separate, expiring alert can be mirrored by Zepp or Mi Fitness.
       if (changed && notifications.areNotificationsEnabled()) {
         notifications.notify(
@@ -249,7 +316,15 @@ public final class NavigationService extends Service implements LocationListener
                 .build());
       }
     }
-    if (!guide.arrived) maps.fix(guide.route, latest, measured, speed, heading);
+    if (!guide.arrived)
+      maps.fix(
+          guide.route,
+          latest,
+          measured,
+          speed,
+          heading,
+          guide.off ? Double.POSITIVE_INFINITY : left,
+          guide.off ? -1 : guide.progress);
     if (callback != null) callback.accept(latest);
     if (guide != null && guide.arrived) end();
   }
@@ -276,6 +351,7 @@ public final class NavigationService extends Service implements LocationListener
 
   void setWatchInterval(int seconds) {
     maps.configure(seconds);
+    getSharedPreferences("planner", MODE_PRIVATE).edit().putInt("seconds", seconds).apply();
     if (active() && notifications.areNotificationsEnabled())
       notifications.notify(NOTICE, notice(guidance));
   }

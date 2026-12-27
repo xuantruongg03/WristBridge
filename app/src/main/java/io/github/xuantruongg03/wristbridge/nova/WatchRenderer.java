@@ -25,13 +25,35 @@ final class WatchRenderer {
   private int serial;
   private Runnable deadline;
   private boolean active;
+  private String currentStyle;
+
+  private String style() {
+    android.content.SharedPreferences prefs =
+        app.getSharedPreferences("planner", Context.MODE_PRIVATE);
+    int map = prefs.getInt("mapLayer", 0);
+    if (map == 2) return "";
+    int time = prefs.getInt("mapTime", 0), hour = java.time.LocalTime.now().getHour();
+    boolean dark = time == 2 || time == 0 && (hour < 6 || hour >= 18);
+    return dark
+        ? "https://tiles.openfreemap.org/styles/dark"
+        : map == 0 ? "https://tiles.openfreemap.org/styles/positron" : STYLE;
+  }
 
   WatchRenderer(Context context) {
     app = context.getApplicationContext();
   }
 
   void render(Route route, WatchPlan.Frame frame, BiConsumer<byte[], Boolean> result) {
+    String uri = style();
+    if (!uri.equals(currentStyle)) {
+      stop();
+      currentStyle = uri;
+    }
     int job = ++serial;
+    if (uri.isEmpty()) {
+      encode(job, frame, route, null, result);
+      return;
+    }
     // Own a balanced activation independently of MapView.onStop().
     if (!active) {
       ConnectivityReceiver.instance(app).activate();
@@ -61,7 +83,7 @@ final class WatchRenderer {
                     .withPixelRatio(1f)
                     .withCameraPosition(camera)
                     .withLogo(false)
-                    .withStyleBuilder(new Style.Builder().fromUri(STYLE)));
+                    .withStyleBuilder(new Style.Builder().fromUri(uri)));
       } else engine.setCameraPosition(camera);
       engine.start(
           snapshot -> {

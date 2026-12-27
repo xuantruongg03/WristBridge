@@ -41,6 +41,31 @@ final class ZeppTrack {
     return result.toString();
   }
 
+  /** WB2 adds bounded, approximate cue offsets in ten-thousandths of the itinerary. */
+  static String guide(Route route) {
+    StringBuilder out = new StringBuilder("WB2" + encode(route.points).substring(3));
+    java.util.TreeMap<Integer, Integer> events = new java.util.TreeMap<>(route.roads.hazards());
+    for (Route.Cue cue : route.cues) {
+      int code =
+          switch (cue.direction) {
+            case "left", "slight-left" -> 6;
+            case "right", "slight-right" -> 7;
+            case "uturn" -> 8;
+            case "roundabout" -> 9;
+            default -> 0;
+          };
+      if (code != 0) events.putIfAbsent((int) Math.round(cue.offset), code);
+    }
+    for (var entry : events.entrySet()) {
+      int ratio = (int) Math.round(entry.getKey() * 10000.0 / route.length);
+      if (ratio < 0 || ratio > 10000) continue;
+      String token = "|" + entry.getValue() + Integer.toString(ratio, 36);
+      if (out.length() + token.length() > 2047) break;
+      out.append(token);
+    }
+    return out.toString();
+  }
+
   private static final class Span {
     final int a, b;
     int split;

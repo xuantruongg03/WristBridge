@@ -103,6 +103,7 @@ final class WatchTurns {
   static final class Prompt {
     final String text, id, direction, label;
     final int pulses;
+    RoadAtlas.State road;
     final double meters, remaining;
     final boolean near, demo;
 
@@ -144,6 +145,7 @@ final class WatchTurns {
               .put("remaining", Math.round(remaining))
               .put("near", near)
               .put("pulse", pulses);
+          if (road != null) road.write(m);
           if (demo) m.put("demo", true);
         }
         return m.toString();

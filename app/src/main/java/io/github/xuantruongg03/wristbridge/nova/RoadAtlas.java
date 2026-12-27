@@ -1,0 +1,192 @@
+package io.github.xuantruongg03.wristbridge.nova;
+
+import java.io.*;
+import java.util.*;
+import java.util.zip.GZIPInputStream;
+import org.json.*;
+
+/** ODbL road data. Keep only grid cells along this itinerary. No default or inferred limits. */
+final class RoadAtlas {
+  private record Segment(double y, double x, double dy, double dx, int forward, int back) {}
+
+  private static final String[] MARKS = {
+    "", "Camera", "Camera đèn đỏ", "Đường sắt", "Dừng", "Gờ giảm tốc"
+  };
+  private final Map<Integer, List<Segment>> cells = new HashMap<>();
+  private final TreeMap<Integer, Integer> marks = new TreeMap<>();
+
+  java.util.Map<Integer, Integer> hazards() {
+    return Collections.unmodifiableMap(marks);
+  }
+
+  private static int cell(double lat, double lon) {
+    return (int) Math.floor(lat * 100) * 65536 + (int) Math.floor(lon * 100);
+  }
+
+  private static boolean inVietnam(Route.Point p) {
+    return p.lat > 7 && p.lat < 25 && p.lon > 101 && p.lon < 111;
+  }
+
+  static RoadAtlas read(InputStream raw, Route route, boolean moto) throws IOException {
+    RoadAtlas atlas = new RoadAtlas();
+    if (!inVietnam(route.points.get(0)) && !inVietnam(route.points.get(route.points.size() - 1)))
+      return atlas;
+    // Include adjacent cells, also for long straight stretches without intermediate vertices.
+    for (int i = 1; i < route.points.size(); i++) {
+      Route.Point a = route.points.get(i - 1), b = route.points.get(i);
+      int n = Math.max(1, (int) Math.ceil(a.distance(b) / 600));
+      if (n > 5000 || atlas.cells.size() > 60000) return new RoadAtlas();
+      for (int j = 0; j <= n; j++) {
+        int key = cell(a.lat + (b.lat - a.lat) * j / n, a.lon + (b.lon - a.lon) * j / n);
+        for (int offset = -1; offset <= 1; offset++)
+          for (int k = -1; k <= 1; k++)
+            atlas.cells.computeIfAbsent(key + offset * 65536 + k, unused -> new ArrayList<>());
+      }
+    }
+    try (DataInputStream in =
+        new DataInputStream(new BufferedInputStream(new GZIPInputStream(raw, 65536), 65536))) {
+      if (in.readInt() != 0x57423138) throw new IOException();
+      for (int kind; (kind = in.read()) != -1; ) {
+        if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+        double y = in.readInt() / 1e5, x = in.readInt() / 1e5;
+        if (kind == 0) {
+          double dy = in.readInt() / 1e5 - y, dx = in.readInt() / 1e5 - x;
+          int c = in.readUnsignedShort(), m = in.readUnsignedShort(), value = moto ? m : c;
+          if (value == 0) continue;
+          int n = 1 + (int) (Math.max(Math.abs(dx), Math.abs(dy)) * 180), last = -1;
+          Segment s = null;
+          for (int i = 0; i <= n; i++) {
+            int k = cell(y + dy * i / n, x + dx * i / n);
+            if (k == last) continue;
+            last = k;
+            List<Segment> list = atlas.cells.get(k);
+            if (list != null) {
+              if (s == null) s = new Segment(y, x, dy, dx, value >> 8, value & 255);
+              list.add(s);
+            }
+          }
+        } else {
+          int bearing = in.readShort();
+          if (kind >= MARKS.length) throw new IOException();
+          if (atlas.cells.containsKey(cell(y, x)))
+            atlas.mark(route, new Route.Point(y, x), kind, bearing);
+        }
+      }
+    }
+    return atlas;
+  }
+
+  void local(Route route, Map<String, ?> saved) {
+    for (var entry : saved.entrySet()) {
+      if (!(entry.getValue() instanceof Integer kind) || kind < 1 || kind > 5) continue;
+      String value = Coordinates.parse(entry.getKey());
+      if (value == null) continue;
+      String[] point = value.split(",");
+      mark(
+          route,
+          new Route.Point(Double.parseDouble(point[0]), Double.parseDouble(point[1])),
+          kind,
+          -1);
+    }
+  }
+
+  private void mark(Route route, Route.Point p, int kind, int bearing) {
+    double cos = Math.cos(Math.toRadians(p.lat)), best = kind <= 2 ? 24 : 13;
+    int at = -1;
+    for (int i = 1; i < route.points.size(); i++) {
+      Route.Point a = route.points.get(i - 1), b = route.points.get(i);
+      if (Math.min(a.lat, b.lat) > p.lat + .0003 || Math.max(a.lat, b.lat) < p.lat - .0003)
+        continue;
+      double x = (b.lon - a.lon) * cos, y = b.lat - a.lat;
+      double u = (p.lon - a.lon) * cos, v = p.lat - a.lat;
+      double f = Math.max(0, Math.min(1, (x * u + y * v) / Math.max(1e-24, x * x + y * y)));
+      double d = Math.hypot(x * f - u, y * f - v) * 111195;
+      if (d >= best
+          || bearing >= 0
+              && Math.abs(Math.IEEEremainder(Math.toDegrees(Math.atan2(x, y)) - bearing, 360)) > 40)
+        continue;
+      best = d;
+      at = (int) Math.round(route.along.get(i - 1) + a.distance(b) * f);
+    }
+    if (at >= 0) marks.merge(at, kind, Math::min);
+  }
+
+  int limit(Route route, double at) {
+    Route.Point p = route.pointAt(at), a = route.pointAt(at - 8), b = route.pointAt(at + 8);
+    double cos = Math.cos(Math.toRadians(p.lat)), ux = (b.lon - a.lon) * cos, uy = b.lat - a.lat;
+    double best = 12;
+    int result = 0;
+    for (int i = -1; i <= 1; i++)
+      for (int j = -1; j <= 1; j++) {
+        List<Segment> list = cells.get(cell(p.lat, p.lon) + 65536 * i + j);
+        if (list == null) continue;
+        for (Segment s : list) {
+          double x = s.dx * cos, y = s.dy, dot = x * ux + y * uy;
+          if (Math.abs(dot) <= .91 * Math.hypot(x, y) * Math.hypot(ux, uy)) continue;
+          double u = (p.lon - s.x) * cos, v = p.lat - s.y;
+          double f = (u * x + v * y) / (x * x + y * y);
+          if (f < -.001 || f > 1.001) continue;
+          double d = Math.hypot(u - f * x, v - f * y) * 111195;
+          int speed = dot > 0 ? s.forward : s.back;
+          if (d + 1 < best) {
+            best = d;
+            result = speed;
+          } else if (d <= best + 1 && result != speed) result = 0;
+        }
+      }
+    return result;
+  }
+
+  static final class State {
+    int kmh = -1, max;
+    boolean over, alarm;
+    String warn = "";
+
+    String display() {
+      String text = kmh < 0 ? "" : kmh + " km/h";
+      if (max > 0) text += (over ? " · Vượt mức " : " · Giới hạn ") + max;
+      if (!warn.isEmpty()) text += " · " + warn;
+      return text.startsWith(" · ") ? text.substring(3) : text;
+    }
+
+    void write(JSONObject m) throws JSONException {
+      if (kmh >= 0) m.put("kmh", kmh);
+      if (max > 0) m.put("max", max).put("over", over);
+      if (!warn.isEmpty()) m.put("warn", warn);
+      if (alarm) m.put("alarm", true);
+    }
+  }
+
+  static final class Session {
+    private final Set<Integer> warned = new HashSet<>();
+    boolean fast;
+    int previous;
+
+    State update(Route.Guide g, double speed, double accuracy, long age) {
+      State s = new State();
+      if (age < 0 || age > 8000 || !(accuracy <= 25)) return s;
+      if (speed >= 0 && speed <= 111) s.kmh = (int) Math.round(speed * 3.6);
+      if (g.off || g.deviation > 18 || g.arrived || g.progress < 0) return s;
+      RoadAtlas roads = g.route.roads;
+      s.max = roads.limit(g.route, g.progress);
+      if (s.max > 0 && s.kmh >= 0) {
+        s.over = s.kmh > s.max;
+        if (s.kmh <= s.max - 2 || s.max != previous) fast = false;
+        if (s.over && !fast) {
+          s.alarm = true;
+          fast = true;
+        }
+        previous = s.max;
+      }
+      Map.Entry<Integer, Integer> mark = roads.marks.ceilingEntry((int) Math.ceil(g.progress));
+      if (mark != null) {
+        double ahead = mark.getKey() - g.progress;
+        if (ahead <= (s.kmh >= 60 ? 400 : 250)) {
+          s.warn = MARKS[mark.getValue()] + " · " + Route.distance(ahead);
+          s.alarm |= warned.add(mark.getKey());
+        }
+      }
+      return s;
+    }
+  }
+}

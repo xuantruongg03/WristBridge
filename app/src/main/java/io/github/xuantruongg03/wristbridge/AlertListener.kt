@@ -1,29 +1,45 @@
 package io.github.xuantruongg03.wristbridge
 
 import android.app.Notification
+import io.github.xuantruongg03.wristbridge.nova.MapsRelay
 import android.os.Process
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 
 class AlertListener : NotificationListenerService() {
+    companion object {
+        private var current: AlertListener? = null
+        @JvmStatic fun replayMaps() {
+            runCatching {
+                current?.activeNotifications?.filter { it.isOngoing && it.packageName == "com.google.android.apps.maps" }
+                    ?.maxByOrNull { it.postTime }?.let { MapsRelay.posted(it) }
+            }
+        }
+    }
     private val app get() = application as BridgeApp
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        current = this
         app.alerts.listener(true)
     }
 
     override fun onListenerDisconnected() {
+        if (current === this) { current = null; MapsRelay.disconnect() }
         app.alerts.listener(false)
         super.onListenerDisconnected()
     }
 
     override fun onDestroy() {
+        if (current === this) { current = null; MapsRelay.disconnect() }
         app.alerts.listener(false)
         super.onDestroy()
     }
 
+    override fun onNotificationRemoved(sbn: StatusBarNotification) = MapsRelay.removed(sbn)
+
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        MapsRelay.posted(sbn)
         val state = app.screen.value
         val device = state.selected ?: return
         if (!state.ready || !device.suggested || !app.alerts.enabled(device.id)) return

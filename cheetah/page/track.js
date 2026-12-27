@@ -46,5 +46,71 @@ export function project(points, fix) {
     }
     length += span
   }
-  return { path: line.map(screen), pin: location && screen(location), remaining: length-progress, deviation }
+  return { path: line.map(screen), pin: location && screen(location), remaining: length-progress, length, progress, deviation }
+}
+
+// Optional compact events. WB1 is retained for earlier phone builds.
+export function readTrack(value) {
+  const empty = { points: [], events: [] }
+  if (typeof value !== 'string' || value.length > 2047) return empty
+  if (value.slice(0,4) !== 'WB2.') return {points:decode(value),events:[]}
+  const tokens = value.split('|')
+  const points = decode('WB1'+tokens.shift().slice(3))
+  if (!points.length) return empty
+  const events = []
+  let last = -1
+  for (const token of tokens) {
+    if (!/^[1-9][a-z0-9]{1,3}$/.test(token)) return empty
+    const at = parseInt(token.slice(1),36)
+    if (at < last || at > 10000) return empty
+    events.push({at:at/10000,kind:Number(token[0])})
+    last = at
+  }
+  return {points,events}
+}
+
+const labels = ['', 'Camera', 'Đèn đỏ', 'Đường sắt', 'Dừng', 'Gờ', 'Rẽ trái', 'Rẽ phải', 'Quay đầu', 'Vòng xuyến']
+export function upcoming(events, map) {
+  if (!map.pin || map.deviation > 25) return null
+  for (const e of events) {
+    const ahead = e.at*map.length-map.progress
+    if (ahead > 350) return null
+    if (ahead > 3) return {label:labels[e.kind], meters:Math.round(ahead)}
+  }
+  return null
+}
+
+// Estimated speed over a few fixes. Avoid reflecting a stale or implausible jump.
+export function speed(previous, current) {
+  if (!previous || !current) return null
+  const dt = current.time-previous.time
+  if (dt < 3000 || dt > 12000) return null
+  const d = Math.hypot((current.p[0]-previous.p[0])*111195,
+    (current.p[1]-previous.p[1])*111195*Math.cos(current.p[0]*Math.PI/180))
+  const kmh = Math.round(d*3600/dt)
+  return kmh > 240 ? null : d < 6 ? 0 : kmh
+}
+
+// Clip to a 128-pixel radius before drawing. No lines cross the status or guidance text.
+export function focus(points, fix, radius) {
+  const cos = Math.cos(fix[0]*Math.PI/180)
+  const xy = p => [(p[1]-fix[1])*cos*111195, (fix[0]-p[0])*111195]
+  const segments = []
+  const screen = (x,y) => [Math.round(227+x*128/radius),Math.round(227+y*128/radius)]
+  let [x,y] = xy(points[0])
+  for(let i=1;i<points.length;i++) {
+    const [bx,by] = xy(points[i])
+    const dx=bx-x,dy=by-y,span=dx*dx+dy*dy
+    if (span>0) {
+      const t=-(x*dx+y*dy)/span
+      const h2=radius*radius-(x+t*dx)*(x+t*dx)-(y+t*dy)*(y+t*dy)
+      if (h2>=0) {
+        const delta=Math.sqrt(h2/span)
+        const a=Math.max(0,t-delta),b=Math.min(1,t+delta)
+        if (b>a) segments.push([screen(x+a*dx,y+a*dy),screen(x+b*dx,y+b*dy)])
+      }
+    }
+    x=bx; y=by
+  }
+  return {segments,finish: Math.hypot(x,y)<=radius ? screen(x,y) : null}
 }

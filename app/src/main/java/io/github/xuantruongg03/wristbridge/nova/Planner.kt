@@ -53,6 +53,15 @@ private enum class Pane { Map, Start, Destination, Watch, Tools, Steps }
 
 /** The MapView stays mounted during search and sheet changes. Location belongs to the service. */
 internal class Planner {
+    var roadText by mutableStateOf("")
+    var mirroring by mutableStateOf(false)
+    var preparing by mutableStateOf(false)
+    var viet by mutableStateOf(false)
+    private var sharedQuery by mutableStateOf("")
+    fun shared(value: String) {
+        sharedQuery = value
+        pane = Pane.Destination
+    }
     var origin by mutableStateOf("")
     var target by mutableStateOf("")
     var profile by mutableStateOf("motorcycle")
@@ -104,7 +113,7 @@ internal class Planner {
 
     fun openSearch() { pane = Pane.Destination }
 
-    private fun close() { pane = Pane.Map; pickingOrigin = false }
+    private fun close() { sharedQuery = ""; pane = Pane.Map; pickingOrigin = false }
 
     private fun back() {
         when {
@@ -158,7 +167,14 @@ internal class Planner {
         Surface(modifier, color = colors.surface, shadowElevation = 10.dp) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    if (mirroring) {
+                        TextButton(host::mirror) { Text("Google Maps → S5   ·   Dừng chuyển chỉ dẫn") }
+                    }
                     if (active) {
+                        if (roadText.isNotEmpty()) {
+                            Text(roadText, color = if ("Vượt" in roadText) colors.error else colors.primary,
+                                fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(bottom = 6.dp))
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Glyph("go", colors.primary, 38)
                             Spacer(Modifier.width(12.dp))
@@ -185,7 +201,7 @@ internal class Planner {
                         }
                         route?.let { trip ->
                             Summary(trip)
-                            val provider = if (profile == "motorcycle") "Valhalla" else "OSRM"
+                            val provider = if (trip.vietKey.isNotEmpty()) "VIETMAP" else if (profile == "motorcycle") "Valhalla" else "OSRM"
                             Text("Khi đi lệch, GPS và đích được gửi tới $provider để tính lại, cả khi khóa màn hình." +
                                 if (profile == "motorcycle") " Tuân theo biển cấm xe máy." else "",
                                 fontSize = 12.sp, lineHeight = 16.sp, color = colors.onSurfaceVariant,
@@ -305,6 +321,47 @@ internal class Planner {
         }
     }
 
+    @Composable
+    private fun MapStyle(prefs: android.content.SharedPreferences, name: String, entries: List<String>) {
+        var selected by remember { mutableIntStateOf(prefs.getInt(name, 0)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            entries.forEachIndexed { i, text ->
+                FilterChip(selected == i, {
+                    if (i != selected) {
+                        selected = i
+                        prefs.edit().putInt(name, i).apply()
+                        host.styleChanged()
+                    }
+                }, { Text(text, fontSize = 13.sp) })
+            }
+        }
+    }
+
+    @Composable
+    private fun Provider() {
+        var input by remember { mutableStateOf(false) }
+        var key by remember { mutableStateOf("") }
+        Text("Nguồn tuyến xe máy và ô tô", fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            FilterChip(!viet && !input, { input = false; key = ""; host.provider("") }, { Text("Mặc định") })
+            FilterChip(viet || input, { input = true }, { Text("VIETMAP · Thử") })
+        }
+        if (input) {
+            OutlinedTextField(key, { key = it.trim().take(256) }, singleLine = true,
+                label = { Text("Khóa API Route v4 của bạn") },
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password))
+            Text("Chỉ giữ khóa trong bộ nhớ. VIETMAP nhận khóa, điểm đi và đích khi tìm hoặc tính lại tuyến. Có thể mất phí.",
+                color = colors.onSurfaceVariant, fontSize = 13.sp)
+            Button({ host.provider(key); key = ""; input = false; close() }, enabled = key.isNotBlank()) {
+                Text("Dùng VIETMAP")
+            }
+        }
+        Text("Đi bộ và xe đạp dùng OSRM. OSM Việt Nam chỉ có 67 điểm camera tốc độ trong bản này. Tự ghi camera đèn đỏ tại đích. Ưu tiên biển báo.",
+            color = colors.onSurfaceVariant, fontSize = 13.sp)
+        HorizontalDivider(Modifier.padding(vertical = 10.dp))
+    }
+
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun Options() {
@@ -342,19 +399,37 @@ internal class Planner {
                         if (!zepp) {
                             Text(device, color = colors.primary, fontWeight = FontWeight.Medium)
                             if (connected) {
-                                Text("Cập nhật bản đồ khi chỉ đường", modifier = Modifier.padding(top = 14.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    listOf(3,5,10,0).forEach { s ->
-                                        FilterChip(seconds == s, { host.interval(s) }, {
-                                            Text(if (s == 0) "Tắt" else "$s s")
-                                        })
+                                if (!active) {
+                                    FilledTonalButton(host::mirror, Modifier.fillMaxWidth()) {
+                                        Text(if (mirroring) "Dừng Google Maps" else "Theo chỉ dẫn Google Maps")
+                                    }
+                                    Text("Chuyển thông báo chỉ đường Google Maps lên S5 trong phiên này. Không lưu nội dung. Bắt đầu tuyến WristBridge sẽ dừng chuyển.",
+                                        color = colors.onSurfaceVariant, fontSize = 13.sp)
+                                }
+                                if (!mirroring) {
+                                    Text("Cập nhật bản đồ khi chỉ đường", modifier = Modifier.padding(top = 14.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        listOf(3,5,10,0).forEach { s ->
+                                            FilterChip(seconds == s, { host.interval(s) }, {
+                                                Text(if (s == 0) "Tắt" else "$s s")
+                                            })
+                                        }
+                                    }
+                                    Text("Vị trí khoảng 2 giây/lần. Ảnh tùy tốc độ kết nối. Cập nhật nhanh tốn pin hơn.",
+                                        color = colors.onSurfaceVariant, fontSize = 13.sp)
+                                    MapStyle(prefs, "mapLayer", listOf("Đường", "Đầy đủ", "Chỉ tuyến"))
+                                    MapStyle(prefs, "mapTime", listOf("Tự động", "Ngày", "Đêm"))
+                                    if (!active && route != null) {
+                                        FilledTonalButton(host::preload, Modifier.fillMaxWidth()) {
+                                            Text(if (preparing) "Hủy tải trước" else "Tải trước bản đồ lên S5")
+                                        }
+                                        Text("Tối đa 6 ảnh hướng Bắc. Chờ S5 nhận đủ rồi bắt đầu. Đổi kiểu hoặc nhịp cập nhật để quay lại bản đồ xoay trực tiếp.",
+                                            fontSize = 13.sp, color = colors.onSurfaceVariant)
                                     }
                                 }
-                                Text("Vị trí khoảng 2 giây/lần. Ảnh tùy tốc độ kết nối. Cập nhật nhanh tốn pin hơn.",
-                                    color = colors.onSurfaceVariant, fontSize = 13.sp)
                                 Option("Mở bản đồ trên S5", Icons.Default.LocationOn, host::openMap)
-                                Option("Gửi ảnh giữa bản đồ", Icons.AutoMirrored.Filled.Send) { close(); host.snapshot() }
-                                if (!active) Option("Thử rung và mũi tên", Icons.Default.Notifications, host::testTurn)
+                                if (!mirroring && !preparing) Option("Gửi ảnh giữa bản đồ", Icons.AutoMirrored.Filled.Send) { close(); host.snapshot() }
+                                if (!active && !mirroring && !preparing) Option("Thử rung và mũi tên", Icons.Default.Notifications, host::testTurn)
                             } else {
                                 Text("Mở WristKit → Bản đồ trên S5, sau đó kết nối qua Mi Fitness.",
                                     color = colors.onSurfaceVariant)
@@ -364,7 +439,7 @@ internal class Planner {
                             }
                         } else {
                             Text("Cheetah Round · 454 × 454", fontWeight = FontWeight.SemiBold)
-                            Text("Trong Zepp, bật thông báo ứng dụng cho WristBridge để nhận hướng rẽ. Nhập GPX để dùng bản đồ gốc của Zepp.",
+                            Text("Trong Zepp, bật thông báo WristBridge để nhận hướng rẽ và cảnh báo, hoặc bật Google Maps để theo chỉ dẫn của Google. Có thể nhập tuyến GPX vào Zepp.",
                                 color = colors.onSurfaceVariant)
                             if (route != null) {
                                 Button({ close(); host.export(true) }, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
@@ -372,7 +447,8 @@ internal class Planner {
                                 }
                                 Text("Bản thử Zepp OS cài riêng hiển thị nét tuyến và GPS. Dán mã chứa tọa độ vào cài đặt WristBridge trong Zepp.",
                                     fontSize = 13.sp, color = colors.onSurfaceVariant)
-                                Option("Sao chép mã tuyến WB1", Icons.Default.Share) { host.copyRoute() }
+                                Option("Sao chép tuyến và cảnh báo WB2", Icons.Default.Share) { host.copyRoute(true) }
+                                Option("Mã WB1 cho bản cũ", Icons.Default.Share) { host.copyRoute(false) }
                             } else Text("Chọn điểm đến trước khi chuyển tuyến.", color = colors.primary)
                             if (connected) Text("S5 vẫn đang kết nối qua XMS.", color = colors.primary)
                         }
@@ -387,6 +463,12 @@ internal class Planner {
                         HorizontalDivider(color = colors.outlineVariant)
                     }
                     else -> item {
+                        if (!active) {
+                            Provider()
+                            if (target.isNotEmpty()) {
+                                Option("Ghi hoặc xóa cảnh báo tại đích", Icons.Default.Notifications) { close(); host.markHere() }
+                            }
+                        }
                         if (route != null) {
                             Option("Xem toàn tuyến", Icons.Default.LocationOn) { close(); host.overview() }
                             Option("Từng chặng từ điểm đi", Icons.AutoMirrored.Filled.List) { pane = Pane.Steps }
@@ -407,7 +489,7 @@ internal class Planner {
 
     @Composable
     private fun Search(activity: MapActivity, from: Boolean, dismiss: () -> Unit, select: (String,String,Boolean) -> Unit) {
-        var query by remember { mutableStateOf("") }
+        var query by remember(sharedQuery) { mutableStateOf(sharedQuery) }
         val saved = remember {
             runCatching {
                 val data = JSONArray(activity.getSharedPreferences("places", Context.MODE_PRIVATE).getString("saved","[]"))
@@ -422,7 +504,8 @@ internal class Planner {
         var message by remember { mutableStateOf("") }
         var submitted by remember { mutableIntStateOf(0) }
         val term = query.trim()
-        val coord = remember(term) { Coordinates.parse(term) }
+        val web = term.contains("://")
+        val coord = remember(term) { if (web) null else Coordinates.parse(term) }
         LaunchedEffect(term, submitted) {
             results = emptyList()
             message = ""
@@ -431,7 +514,7 @@ internal class Planner {
                 results = listOf(coord to coord)
                 return@LaunchedEffect
             }
-            if (term.contains("://") || term.startsWith("geo:") || term.matches(Regex("[-+., 0-9]+"))) {
+            if (!web && (term.startsWith("geo:") || term.matches(Regex("[-+., 0-9]+")))) {
                 message = "Cần tọa độ hợp lệ, ví dụ 21.0285, 105.8542."
                 return@LaunchedEffect
             }
@@ -440,11 +523,13 @@ internal class Planner {
             if (submitted == 0) delay(550)
             try {
                 results = runInterruptible(Dispatchers.IO) {
-                    Services.search(term).map { it.name to it.point.display() }.distinct()
+                    val place = if (web) MapsShare.resolve(term) else null
+                    if (place?.point != null) listOf(place.name to place.point)
+                    else Services.search(place?.name ?: term).map { it.name to it.point.display() }.distinct()
                 }
                 message = if (results.isEmpty()) "Không tìm thấy. Thử thêm tên quận hoặc tỉnh." else ""
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { message = "Không thể tìm. Kiểm tra mạng rồi bấm Tìm để thử lại." }
+            catch (_: Exception) { message = if (web) "Chưa đọc được đích. Chia sẻ một địa điểm Google Maps hoặc dán tọa độ." else "Không thể tìm. Kiểm tra mạng rồi bấm Tìm để thử lại." }
         }
         Dialog(dismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             val focus = remember { FocusRequester() }
@@ -456,7 +541,7 @@ internal class Planner {
                         verticalAlignment = Alignment.CenterVertically) {
                         IconButton(dismiss) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Quay lại") }
                         val hint = if (from) "Tìm điểm đi" else "Bạn muốn đến đâu?"
-                        BasicTextField(query, { query = it.take(500); submitted = 0 },
+                        BasicTextField(query, { query = it.take(4096); submitted = 0 },
                             Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = hint },
                             singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -469,6 +554,11 @@ internal class Planner {
                         else Spacer(Modifier.width(12.dp))
                     }
                     LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+                        if (web || term.isEmpty()) item {
+                            Text(if (web) "Xác nhận điểm đến. WristBridge sẽ tính lại tuyến nên đường đi có thể khác Google Maps."
+                                else "Bạn cũng có thể dán liên kết Google Maps hoặc tọa độ.",
+                                Modifier.padding(12.dp), color = colors.primary, fontSize = 14.sp)
+                        }
                         if (term.isEmpty()) item {
                             if (from) Option("Dùng vị trí của bạn", Icons.Default.LocationOn) { dismiss(); host.locate() }
                             Option(if (from) "Chọn điểm đi trên bản đồ" else "Nhấn giữ bản đồ để đặt đích", Icons.Default.LocationOn) {
@@ -492,7 +582,7 @@ internal class Planner {
                             HorizontalDivider(color = colors.outlineVariant)
                         }
                         item {
-                            Text("Gợi ý từ Photon. Chọn đích để tự lấy GPS và tính tuyến qua Valhalla hoặc OSRM.",
+                            Text("Gợi ý từ Photon. Chọn đích để tự lấy GPS và tính tuyến qua nguồn đã chọn.",
                                 Modifier.padding(12.dp).clickable(onClick = host::info), color = colors.onSurfaceVariant, fontSize = 12.sp)
                         }
                     }

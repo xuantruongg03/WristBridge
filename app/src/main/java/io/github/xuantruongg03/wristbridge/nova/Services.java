@@ -31,10 +31,11 @@ final class Services {
     limiter.await();
     HttpURLConnection c = (HttpURLConnection) new URL(endpoint).openConnection();
     c.setRequestProperty(
-        "User-Agent", "WristBridge/0.12 (+https://github.com/xuantruongg03/WristBridge)");
+        "User-Agent", "WristBridge/0.18 (+https://github.com/xuantruongg03/WristBridge)");
     c.setConnectTimeout(10000);
     c.setReadTimeout(15000);
     c.setInstanceFollowRedirects(false);
+    c.setUseCaches(false);
     try {
       if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
       try (InputStream input = c.getInputStream();
@@ -72,6 +73,44 @@ final class Services {
 
   static Route route(Route.Point a, Route.Point b, String mode) throws Exception {
     return Route.parse(get(endpoint(a, b, mode), ROUTING), "motorcycle".equals(mode));
+  }
+
+  static String vietEndpoint(Route.Point a, Route.Point b, String profile, String key)
+      throws Exception {
+    if (!profile.equals("motorcycle") && !profile.equals("car"))
+      throw new IllegalArgumentException();
+    return "https://maps.vietmap.vn/api/route/v4?apikey="
+        + URLEncoder.encode(key, "UTF-8")
+        + "&point="
+        + a.display().replace(" ", "")
+        + "&point="
+        + b.display().replace(" ", "")
+        + "&points_encoded=false&vehicle="
+        + profile
+        + "&time="
+        + java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+  }
+
+  static Route plan(
+      android.content.Context context, Route.Point a, Route.Point b, String profile, String key)
+      throws Exception {
+    Route r;
+    if (key.isEmpty()) r = route(a, b, profile);
+    else {
+      r = Route.viet(get(vietEndpoint(a, b, profile, key), ROUTING));
+      r.vietKey = key;
+    }
+    if (profile.equals("car") || profile.equals("motorcycle")) {
+      try (InputStream data = context.getAssets().open("roads.pack")) {
+        r.roads = RoadAtlas.read(data, r, profile.equals("motorcycle"));
+      } catch (InterruptedIOException e) {
+        throw e;
+      } catch (IOException unavailable) {
+        /* Navigation works without optional warnings. */
+      }
+      r.roads.local(r, context.getSharedPreferences("road_marks", 0).getAll());
+    }
+    return r;
   }
 
   private static JSONObject waypoint(Route.Point p) throws JSONException {

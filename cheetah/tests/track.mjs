@@ -25,3 +25,20 @@ for(let d=0;d<360;d++) {
 }
 assert.equal(project(path,null).pin,null)
 console.log('454px viewer · WB1 transport, endpoints, remaining, 360 bearings and cap clearance passed')
+import { readTrack, upcoming, focus, speed } from '../page/track.js'
+const t = readTrack('WB2.0.0.0.2s.2s.0|63uw|17ps')
+assert.deepEqual(t.points, path)
+assert.deepEqual(upcoming(t.events,project(path,[0,0])),{label:'Rẽ trái',meters:111})
+assert.equal(upcoming(t.events,mid).label,'Camera')
+assert.equal(upcoming(t.events,project(path,[0.1,0.1])),null)
+for(const tail of ['|6xxx','|60|','|60x|71','|00']) assert.equal(readTrack('WB2.0.0.0.2s'+tail).points.length,0)
+assert.equal(readTrack('WB1.0.0.0.2s').points.length,2)
+assert.equal(speed({p:[0,0],time:0},{p:[0,0.001],time:10000}),40)
+assert.equal(speed({p:[0,0],time:0},{p:[0,1],time:4000}),null)
+for(let d=0;d<360;d++) {
+  const a=d*Math.PI/180
+  const detail=focus([[-Math.sin(a),-Math.cos(a)],[Math.sin(a),Math.cos(a)]],[0,0],160)
+  assert.equal(detail.segments.length,1)
+  for(const [x,y] of detail.segments[0])assert.ok(Math.hypot(x-227,y-227)<129)
+}
+console.log('WB2 events, speed estimates and 360 close-up bearings passed')
