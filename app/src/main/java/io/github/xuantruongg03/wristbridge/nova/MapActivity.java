@@ -29,6 +29,29 @@ import org.maplibre.android.maps.*;
 @SuppressWarnings("deprecation")
 public final class MapActivity extends ComponentActivity implements LocationListener {
   private final Planner planner = new Planner();
+  private final GoogleLayer googleLayer = new GoogleLayer(planner);
+  private int loadToken;
+
+  private GoogleTiles google() {
+    return nav == null ? null : nav.maps.google();
+  }
+
+  void useGoogle(String key) {
+    if (nav == null) {
+      toast("Đang mở dịch vụ bản đồ");
+      return;
+    }
+    try {
+      GoogleTiles session = key.isEmpty() ? null : GoogleLayer.session(this, key);
+      googleLayer.detach();
+      nav.maps.google(session);
+      refresh();
+      load();
+    } catch (Exception invalid) {
+      toast("Chưa thể mở phiên Google Maps");
+    }
+  }
+
   private String shared = "", vietKey = "";
   private String fromLabel = "";
   private boolean following = true, serviceReady;
@@ -59,6 +82,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
           nav.link.listener = MapActivity.this::deviceStatus;
           deviceStatus(nav.link.status);
           serviceReady = true;
+          if (google() != null && map != null) load();
           if (quickSearch && !active() && destination == null) planner.openSearch();
           quickSearch = false;
           if (!shared.isEmpty()) {
@@ -84,6 +108,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
         public void onServiceDisconnected(ComponentName c) {
           nav = null;
           serviceReady = false;
+          if (planner.getGoogle()) load();
           planner.setConnected(false);
           refresh();
         }
@@ -124,6 +149,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
     view.getMapAsync(
         m -> {
           map = m;
+          map.addOnCameraIdleListener(googleLayer::refresh);
           map.addOnCameraMoveStartedListener(
               reason -> {
                 rendered = false;
@@ -168,12 +194,19 @@ public final class MapActivity extends ComponentActivity implements LocationList
     if (map == null) return;
     ready = false;
     rendered = false;
+    googleLayer.detach();
+    int request = ++loadToken;
+    GoogleTiles session = google();
     map.setStyle(
-        satellite()
-            ? new Style.Builder().fromJson(SatelliteStyle.JSON)
-            : new Style.Builder().fromUri(WatchRenderer.STYLE),
+        session != null
+            ? new Style.Builder().fromJson(GoogleLayer.BASE)
+            : satellite()
+                ? new Style.Builder().fromJson(SatelliteStyle.JSON)
+                : new Style.Builder().fromUri(WatchRenderer.STYLE),
         s -> {
+          if (request != loadToken || isDestroyed() || google() != session) return;
           ready = true;
+          googleLayer.attach(map, s, session);
           draw(!active() && simulation == null);
           if (visible && simulation != null)
             showPosition(simulation.location(), simulation.course(), true);
@@ -226,6 +259,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
     super.onResume();
     visible = true;
     view.onResume();
+    googleLayer.show(true);
     if (redrawRoute) draw(false);
     refresh();
   }
@@ -233,6 +267,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   @Override
   protected void onPause() {
     visible = false;
+    googleLayer.show(false);
     view.onPause();
     super.onPause();
   }
@@ -262,6 +297,8 @@ public final class MapActivity extends ComponentActivity implements LocationList
       nav.link.listener = null;
     }
     unbindService(connection);
+    loadToken++;
+    googleLayer.destroy();
     view.onDestroy();
     super.onDestroy();
   }
@@ -316,6 +353,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   private void refresh() {
+    planner.setGoogle(google() != null);
     planner.setSatellite(satellite());
     planner.setActive(active());
     planner.setRoadText(active() ? nav.roadText : "");
@@ -739,6 +777,10 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void toggleSatellite() {
+    if (google() != null) {
+      useGoogle("");
+      return;
+    }
     boolean enable = !satellite();
     var prefs =
         getSharedPreferences("planner", MODE_PRIVATE).edit().putBoolean("satellite", enable);
@@ -837,7 +879,15 @@ public final class MapActivity extends ComponentActivity implements LocationList
     if (nav.link.connected()) {
       nav.link.turn(prompt, false);
       nav.maps.fix(
-          s.route, pos, now, (float) s.speed, bearing, s.left(), s.cursor.progress, true, true);
+          s.route,
+          pos,
+          now,
+          (float) (s.speed * s.rate),
+          bearing,
+          s.left(),
+          s.cursor.progress,
+          true,
+          true);
     }
     main.postDelayed(playback, s.paused ? 2500 : 1000);
   }
@@ -960,6 +1010,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void preload() {
+    if (google() != null) return;
     if (simulation != null || active() || nav == null || nav.mirroring || route == null) return;
     nav.maps.preload(route);
     deviceStatus(nav.link.status);
@@ -989,7 +1040,11 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void testTurn() {
-    if (active()) {
+    if (!getSharedPreferences("planner", 0).getBoolean("turnHaptics", true)) {
+      toast("Bật Rung theo hướng rẽ để thử");
+      return;
+    }
+    if (active() || simulation != null || nav != null && nav.mirroring) {
       toast("Dừng chỉ đường trước khi thử mũi tên");
       return;
     }
@@ -1000,10 +1055,12 @@ public final class MapActivity extends ComponentActivity implements LocationList
     new AlertDialog.Builder(this)
         .setTitle("Thử rung và mũi tên S5")
         .setItems(
-            new String[] {"Rẽ trái · 150 m · 1 nhịp", "Rẽ phải · 40 m · 2 nhịp"},
+            new String[] {
+              "Rẽ trái · 1 nhịp", "Rẽ phải · 2 nhịp", "Vòng xuyến · 3 nhịp", "Quay đầu · 4 nhịp"
+            },
             (d, i) -> {
               if (nav != null && !active() && nav.link.connected()) {
-                nav.link.turn(WatchTurns.demo(i == 0), true);
+                nav.link.turn(WatchTurns.sample(i), true);
                 toast("Kiểm tra mũi tên và rung trên S5");
               }
             })
@@ -1037,7 +1094,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void snapshot() {
-    if (satellite()) {
+    if (google() != null || satellite()) {
       toast("Chuyển sang nền đường phố để lưu ảnh thủ công.");
       return;
     }
@@ -1099,6 +1156,22 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void info() {
+    if (google() != null) {
+      new AlertDialog.Builder(this)
+          .setTitle("Google Maps · Nguồn ảnh")
+          .setMessage(
+              googleLayer.credit()
+                  + "\n\n"
+                  + "Ảnh và nhãn đường từ Google Maps Platform. Tuyến riêng do WristBridge tính qua"
+                  + " Valhalla, OSRM hoặc VIETMAP. Cảnh báo từ OpenStreetMap và các điểm bạn"
+                  + " thêm.\n\n"
+                  + "Khi bật, vùng bản đồ của điện thoại và S5 được gửi đến Google, cả khi dẫn"
+                  + " đường nền. Không tải trước hoặc lưu thủ công. Chạm nút Google Maps để tắt và"
+                  + " quên khóa.")
+          .setPositiveButton("Đóng", null)
+          .show();
+      return;
+    }
     new AlertDialog.Builder(this)
         .setTitle("Bản đồ WristBridge")
         .setMessage(

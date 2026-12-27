@@ -7,6 +7,7 @@ import android.os.Looper;
 import java.io.ByteArrayOutputStream;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.FutureTask;
 import java.util.function.BiConsumer;
 import org.maplibre.android.camera.CameraPosition;
 import org.maplibre.android.geometry.LatLng;
@@ -22,7 +23,13 @@ final class WatchRenderer {
   private final Handler main = new Handler(Looper.getMainLooper());
   private final ExecutorService encoder = Executors.newSingleThreadExecutor();
   private MapSnapshotter engine;
-  private int serial;
+  private volatile int serial;
+  private GoogleTiles.Credit credit;
+
+  GoogleTiles.Credit credit() {
+    return credit;
+  }
+
   private Runnable deadline;
   private boolean active;
   private String currentStyle;
@@ -45,6 +52,7 @@ final class WatchRenderer {
   }
 
   void render(Route route, WatchPlan.Frame frame, BiConsumer<byte[], Boolean> result) {
+    credit = null;
     String uri = style();
     if (!uri.equals(currentStyle)) {
       stop();
@@ -94,7 +102,17 @@ final class WatchRenderer {
             if (job != serial || deadline == null) return;
             main.removeCallbacks(deadline);
             deadline = null;
-            encode(job, frame, route, snapshot.getBitmap(), result);
+            // Validate the native camera, even if a previous snapshotter was reused.
+            boolean aligned = false;
+            try {
+              PointF pixel =
+                  snapshot.pixelForLatLng(new LatLng(frame.center.lat, frame.center.lon));
+              aligned =
+                  Math.hypot(pixel.x - WatchPlan.SIZE / 2.0, pixel.y - WatchPlan.SIZE / 2.0) < 2;
+            } catch (RuntimeException ignored) {
+            }
+            if (!aligned) engine = null;
+            encode(job, frame, route, aligned ? snapshot.getBitmap() : null, result);
           },
           error -> {
             if (job != serial || deadline == null) return;
@@ -107,6 +125,58 @@ final class WatchRenderer {
       deadline.run();
     }
   }
+
+  void google(
+      Route route, WatchPlan.Frame frame, GoogleTiles session, BiConsumer<byte[], Boolean> result) {
+    stop();
+    credit = null;
+    int job = ++serial;
+    FutureTask<Void> task =
+        new FutureTask<>(
+            () -> {
+              GoogleTiles.Photo image = null;
+              byte[] jpeg = null;
+              Bitmap bg = null;
+              try {
+                if (job != serial) return null;
+                image = session.load(GoogleTiles.Grid.watch(frame));
+                if (image.credit.seconds() >= 8 && image.credit.fits() && job == serial) {
+                  bg = GoogleLayer.bitmap(image, frame);
+                  jpeg = draw(frame, route, bg);
+                }
+              } catch (Exception unavailable) {
+                // A schematic remains available if Google cannot supply a fresh, attributed image.
+              } finally {
+                if (bg != null) bg.recycle();
+              }
+              if (job != serial) return null;
+              GoogleTiles.Credit info = jpeg != null ? image.credit : null;
+              byte[] bytes = jpeg == null ? draw(frame, route, null) : jpeg;
+              main.post(
+                  () -> {
+                    if (job != serial) return;
+                    main.removeCallbacks(deadline);
+                    deadline = null;
+                    credit = info;
+                    online = null;
+                    result.accept(bytes, info == null);
+                  });
+              return null;
+            });
+    online = task;
+    deadline =
+        () -> {
+          if (job != serial) return;
+          online.cancel(true);
+          online = null;
+          deadline = null;
+          encode(++serial, frame, route, null, result);
+        };
+    main.postDelayed(deadline, 9000);
+    encoder.execute(task);
+  }
+
+  private FutureTask<Void> online;
 
   private void encode(
       int job,
@@ -174,10 +244,10 @@ final class WatchRenderer {
         canvas.drawText("Chỉ tuyến · Không có nền", size / 2f, 74, paint);
       }
       ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-      for (int quality : new int[] {73, 60, 46, 34}) {
+      for (int quality : new int[] {82, 72, 60, 48, 36}) {
         bytes.reset();
         if (!image.compress(Bitmap.CompressFormat.JPEG, quality, bytes)) return null;
-        if (bytes.size() <= 16 * 672) break;
+        if (bytes.size() <= 30 * 672) break;
       }
       return bytes.size() > 64 * 672 ? null : bytes.toByteArray();
     } finally {
@@ -194,6 +264,10 @@ final class WatchRenderer {
 
   void stop() {
     serial++;
+    if (online != null) {
+      online.cancel(true);
+      online = null;
+    }
     cancelEngine();
     if (active) {
       active = false;

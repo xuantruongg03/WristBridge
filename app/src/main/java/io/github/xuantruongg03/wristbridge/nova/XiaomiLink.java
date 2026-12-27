@@ -24,7 +24,27 @@ final class XiaomiLink {
   private final MessageApi api;
   private String node, frameId, turnId;
   private int epoch, index, attempts;
-  private long sequence;
+  private long sequence, stamp, frameStamp, lastProbe;
+  private boolean modern;
+
+  private long stamp() {
+    return stamp =
+        Math.max(Math.max(sequence, stamp) + 1, android.os.SystemClock.elapsedRealtime());
+  }
+
+  private boolean haptics() {
+    return app.getSharedPreferences("planner", 0).getBoolean("turnHaptics", true);
+  }
+
+  boolean canDisplayGoogle() {
+    if (ready && !modern && android.os.SystemClock.elapsedRealtime() - lastProbe > 4000) {
+      lastProbe = android.os.SystemClock.elapsedRealtime();
+      api.sendMessage(node, "{\"v\":1,\"probe\":20}".getBytes(StandardCharsets.UTF_8));
+      state("Mở Bản đồ trong WristKit 0.20 để xem nền Google Maps");
+    }
+    return ready && modern;
+  }
+
   private byte[] payload;
   private boolean ready;
   private final Runnable timeout = this::sendFrame;
@@ -71,6 +91,8 @@ final class XiaomiLink {
     handler.removeCallbacksAndMessages(null);
     payload = null;
     turnId = null;
+    modern = false;
+    lastProbe = 0;
     ready = false;
     if (node != null) api.removeListener(node);
     node = null;
@@ -206,6 +228,10 @@ final class XiaomiLink {
     try {
       JSONObject m = new JSONObject(new String(data, StandardCharsets.UTF_8));
       if (m.optInt("v") != 1) return;
+      if (m.optInt("liveVersion") == 20) {
+        modern = true;
+        return;
+      }
       if (m.has("missing") && missingMap != null) {
         missingMap.accept(m.optString("missing"));
         return;
@@ -231,8 +257,9 @@ final class XiaomiLink {
 
   void maps(MapsNotice card, boolean alert) {
     if (!ready) return;
-    sequence = Math.max(sequence + 1, android.os.SystemClock.elapsedRealtime());
-    api.sendMessage(node, card.encode(sequence, alert).getBytes(StandardCharsets.UTF_8));
+    sequence = stamp();
+    api.sendMessage(
+        node, card.encode(sequence, alert && haptics()).getBytes(StandardCharsets.UTF_8));
   }
 
   void turn(String instruction) {
@@ -242,9 +269,9 @@ final class XiaomiLink {
   // Small guidance packets are independent of the image queue and its ACKs.
   void turn(WatchTurns.Prompt prompt, boolean confirm) {
     if (!ready) return;
-    sequence = Math.max(sequence + 1, android.os.SystemClock.elapsedRealtime());
+    sequence = stamp();
     String id = confirm || prompt.pulses > 0 ? UUID.randomUUID().toString().substring(0, 12) : null;
-    byte[] data = prompt.encode(sequence, id).getBytes(StandardCharsets.UTF_8);
+    byte[] data = prompt.encode(sequence, id, haptics()).getBytes(StandardCharsets.UTF_8);
     if (id != null) {
       turnId = id;
       handler.removeCallbacks(turnTimeout);
@@ -254,7 +281,8 @@ final class XiaomiLink {
         // A single retry before the next GPS fix. Same sequence prevents a second buzz.
         handler.postDelayed(
             () -> {
-              if (ready && sent == sequence && id.equals(turnId)) api.sendMessage(node, data);
+              if (ready && sent == sequence && id.equals(turnId) && haptics())
+                api.sendMessage(node, data);
             },
             900);
       }
@@ -268,6 +296,17 @@ final class XiaomiLink {
 
   void position(
       String imageId, int x, int y, double heading, double course, org.json.JSONArray marks) {
+    position(imageId, x, y, heading, course, marks, null);
+  }
+
+  void position(
+      String imageId,
+      int x,
+      int y,
+      double heading,
+      double course,
+      org.json.JSONArray marks,
+      GoogleTiles.Credit credit) {
     if (!ready) return;
     if (x < 60 || y < 60 || x > 420 || y > 420) x = y = -1;
     String data =
@@ -283,13 +322,16 @@ final class XiaomiLink {
             + (Double.isFinite(course) ? Math.round((course - heading + 360) / 22.5) % 16 : -1)
             + ",\"marks\":"
             + marks
+            + ",\"stamp\":"
+            + stamp()
+            + (credit == null ? "" : credit.fields())
             + "}";
     api.sendMessage(node, data.getBytes(StandardCharsets.UTF_8));
   }
 
   void purge() {
     if (!ready) return;
-    sequence = Math.max(sequence + 1, android.os.SystemClock.elapsedRealtime());
+    sequence = stamp();
     api.sendMessage(
         node, ("{\"v\":1,\"purge\":1,\"seq\":" + sequence + "}").getBytes(StandardCharsets.UTF_8));
   }
@@ -304,21 +346,23 @@ final class XiaomiLink {
   }
 
   private int slot = -1;
+  private boolean google;
 
   void sheet(int index, byte[] jpeg, boolean fallback, Consumer<String> done) {
     slot = index;
     try {
-      liveImage(jpeg, fallback, done);
+      liveImage(jpeg, fallback, false, done);
     } finally {
       slot = -1;
     }
   }
 
-  void liveImage(byte[] jpeg, boolean fallback, Consumer<String> done) {
+  void liveImage(byte[] jpeg, boolean fallback, boolean fromGoogle, Consumer<String> done) {
     if (!ready || busy() || jpeg.length == 0 || jpeg.length > 64 * 672) {
       done.accept(null);
       return;
     }
+    google = fromGoogle;
     receipt = done;
     schematic = fallback;
     handler.postDelayed(liveTimeout, 18000);
@@ -346,8 +390,10 @@ final class XiaomiLink {
       state("Ảnh quá lớn");
       return;
     }
+    frameStamp = stamp();
     satellite =
         receipt != null
+            && !google
             && !schematic
             && app.getSharedPreferences("planner", 0).getBoolean("satellite", true);
     frameId =
@@ -380,7 +426,9 @@ final class XiaomiLink {
             + index
             + ",\"n\":"
             + count()
-            + (receipt == null ? "" : ",\"live\":1")
+            + (receipt == null
+                ? ""
+                : ",\"live\":1,\"stamp\":" + frameStamp + (google ? ",\"gm\":1" : ""))
             + (satellite ? ",\"sat\":1" : "")
             + ",\"d\":\""
             + piece

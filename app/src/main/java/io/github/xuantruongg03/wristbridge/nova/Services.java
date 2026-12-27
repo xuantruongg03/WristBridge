@@ -31,7 +31,7 @@ final class Services {
     limiter.await();
     HttpURLConnection c = (HttpURLConnection) new URL(endpoint).openConnection();
     c.setRequestProperty(
-        "User-Agent", "WristBridge/0.19 (+https://github.com/xuantruongg03/WristBridge)");
+        "User-Agent", "WristBridge/0.20 (+https://github.com/xuantruongg03/WristBridge)");
     c.setConnectTimeout(10000);
     c.setReadTimeout(15000);
     c.setInstanceFollowRedirects(false);

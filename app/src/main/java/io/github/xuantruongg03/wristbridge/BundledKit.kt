@@ -10,9 +10,9 @@ import java.io.InputStream
 internal object BundledKit {
     const val ASSET = "watch/WristKit.rpk"
     const val PACKAGE = "io.github.xuantruongg03.wristbridge"
-    const val VERSION = "0.19.0"
-    const val CODE = 23L
-    const val DIGEST = "1a0cca6c5b87b2453f7b879181c534b16a9198dc863a381bf7c937e2b552f36d"
+    const val VERSION = "0.20.0"
+    const val CODE = 24L
+    const val DIGEST = "94b312e9131187f94de5c9a791f459aad70c0bf2b4dce83706eb5716716900a6"
 
     fun matches(file: RpkPackage?) = file != null && !file.isFace &&
         file.packageName == PACKAGE && file.versionCode == CODE &&

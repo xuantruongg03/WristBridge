@@ -81,6 +81,7 @@ final class MapsNotice {
           .put("body", body)
           .put("eta", eta)
           .put("dir", direction)
+          .put("byDir", 1)
           .put("pulse", near && pulse ? 1 : 0)
           .toString();
     } catch (JSONException e) {

@@ -17,7 +17,7 @@ android {
         versionCode = providers.gradleProperty("ciBuildNumber").orNull?.let {
             5 + it.toInt().also { number -> require(number in 1..2_099_999_995) }
         } ?: 5
-        versionName = "0.19.0"
+        versionName = "0.20.0"
     }
 
     buildTypes {

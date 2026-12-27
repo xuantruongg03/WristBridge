@@ -76,6 +76,7 @@ final class WatchPlan {
 
   static double zoom(double speed, double left) {
     double base = speed >= 13 ? 14.25 : speed >= 4 ? 15 : 16;
+    if (speed >= 35) return Math.max(11.5, 14.25 - Math.log(speed / 28) / Math.log(2));
     return base + (left <= 55 ? 1.25 : left <= 140 ? .7 : 0);
   }
 
@@ -106,6 +107,16 @@ final class WatchPlan {
       result[i] = new Frame(center, 0, 0, scale, 0);
     }
     return result;
+  }
+
+  // Never promote a delayed snapshot after the rider has already left its dial.
+  boolean coversLatest(Frame pending, long now) {
+    Frame position = current(now);
+    if (position == null || pending == null || pending.time > position.time) return false;
+    Frame viewport = pending.lookAhead();
+    return Math.hypot(
+            viewport.watchX(position.center) - 240, viewport.watchY(position.center) - 240)
+        <= 171;
   }
 
   private Frame latest, shown;
@@ -169,6 +180,7 @@ final class WatchPlan {
   }
 
   void reset() {
+    retryBackground = false;
     latest = shown = null;
     earliest = 0;
   }

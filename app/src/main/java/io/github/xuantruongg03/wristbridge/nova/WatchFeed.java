@@ -26,6 +26,19 @@ final class WatchFeed {
   private boolean preparing;
   private int batch;
   private String pinned;
+  private GoogleTiles satellite;
+  private GoogleTiles.Credit shownCredit;
+  private int revision;
+
+  GoogleTiles google() {
+    return satellite;
+  }
+
+  void google(GoogleTiles source) {
+    pause();
+    if (satellite != null) satellite.close();
+    satellite = source;
+  }
 
   void invalidate() {
     batch++;
@@ -57,7 +70,7 @@ final class WatchFeed {
       link.state("Đã hủy tải trước");
       return;
     }
-    if (path == null || link.busy() || rendering || !link.connected()) return;
+    if (satellite != null || path == null || link.busy() || rendering || !link.connected()) return;
     if (interval == 0) configure(5);
     pause();
     preparing = true;
@@ -189,45 +202,68 @@ final class WatchFeed {
         view.watchY(fix.center),
         view.heading,
         travel,
-        route.roads.markers(route, view, roadAt));
+        route.roads.markers(route, view, roadAt),
+        shownCredit);
   }
 
   private void pump() {
     if (plan == null || !link.connected() || route == null) return;
+    if (satellite != null && !link.canDisplayGoogle()) return;
+    if (shownCredit != null && shownCredit.seconds() < 6) {
+      plan.delivered(null);
+      shownCredit = null;
+      shownId = null;
+    }
     WatchPlan.Frame frame = plan.take(now(), rendering || link.busy());
     if (frame == null) return;
     rendering = true;
     awake.acquire(26000);
     WatchPlan request = plan;
-    renderer.render(
-        route,
-        frame.lookAhead(),
+    int version = revision;
+    java.util.function.BiConsumer<byte[], Boolean> done =
         (jpeg, fallback) -> {
-          if (request != plan) return;
+          if (request != plan || version != revision) return;
+          GoogleTiles.Credit credit = renderer.credit();
           rendering = false;
           if (jpeg == null || link.busy() || !link.connected() || plan.current(now()) == null) {
             plan.failed(now());
             release();
             return;
           }
+          if (!plan.coversLatest(frame, now())) {
+            release();
+            pump();
+            return;
+          }
           link.liveImage(
               jpeg,
               fallback,
+              credit != null,
               id -> {
-                if (request != plan) return;
+                if (request != plan || revision != version) return;
                 release();
                 if (id == null) {
                   plan.failed(now());
                   return;
                 }
+                if (!plan.coversLatest(frame, now()) || (credit != null && credit.seconds() < 1)) {
+                  // The watch still shows the last confirmed pair. Its staged frame expires.
+                  pump();
+                  return;
+                }
+                if (satellite != null && fallback)
+                  link.state("S5 · Nền Google chưa có ảnh hợp lệ, chỉ hiện tuyến");
                 shownId = id;
+                shownCredit = credit;
                 plan.delivered(frame, fallback);
                 lastPin = -1;
                 // Send the freshest fix, not the position from the start of the transfer.
                 pin(now());
                 pump();
               });
-        });
+        };
+    if (satellite != null) renderer.google(route, frame.lookAhead(), satellite, done);
+    else renderer.render(route, frame.lookAhead(), done);
   }
 
   private void release() {
@@ -235,6 +271,8 @@ final class WatchFeed {
   }
 
   void pause() {
+    revision++;
+    shownCredit = null;
     if (route != null && cached == null && !preparing) link.purge();
     invalidate();
     main.removeCallbacks(expiry);
@@ -251,6 +289,8 @@ final class WatchFeed {
 
   void destroy() {
     pause();
+    if (satellite != null) satellite.close();
+    satellite = null;
     renderer.destroy();
   }
 }

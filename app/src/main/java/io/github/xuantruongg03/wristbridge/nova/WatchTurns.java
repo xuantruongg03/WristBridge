@@ -97,6 +97,21 @@ final class WatchTurns {
     return new Prompt(text, null, null, null, 0, 0, false, 0, false);
   }
 
+  static Prompt sample(int i) {
+    String label = new String[] {"Rẽ trái", "Rẽ phải", "Vòng xuyến", "Quay đầu"}[i];
+    String dir = new String[] {"left", "right", "roundabout", "uturn"}[i];
+    return new Prompt(
+        "Thử · 50 m · " + label,
+        UUID.randomUUID().toString().substring(0, 12),
+        dir,
+        label,
+        50,
+        1200,
+        true,
+        2,
+        true);
+  }
+
   static Prompt demo(boolean left) {
     String label = left ? "Rẽ trái" : "Rẽ phải";
     int meters = left ? 150 : 40;
@@ -145,6 +160,10 @@ final class WatchTurns {
 
     // Keep the original text field for older RPKs. Road names can be long or contain quotes.
     String encode(long sequence, String receipt) {
+      return encode(sequence, receipt, true);
+    }
+
+    String encode(long sequence, String receipt, boolean enabled) {
       try {
         JSONObject m =
             new JSONObject()
@@ -160,7 +179,8 @@ final class WatchTurns {
               .put("meters", Math.round(meters))
               .put("remaining", Math.round(remaining))
               .put("near", near)
-              .put("pulse", pulses);
+              .put("byDir", 1)
+              .put("pulse", enabled && !simulation ? pulses : 0);
           if (minutes > 0) m.put("mins", minutes);
           if (after != null) m.put("after", after);
           if (road != null) road.write(m);

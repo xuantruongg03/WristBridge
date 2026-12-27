@@ -69,6 +69,8 @@ internal class Planner {
     var guidance by mutableStateOf("")
     var remaining by mutableStateOf("")
     var satellite by mutableStateOf(true)
+    var google by mutableStateOf(false)
+    var googleHint by mutableStateOf("")
     var simulating by mutableStateOf(false)
     var paused by mutableStateOf(false)
     var fraction by mutableFloatStateOf(0f)
@@ -165,7 +167,13 @@ internal class Planner {
                 Row(Modifier.heightIn(min = 46.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(14.dp).background(if (satellite) Color(0xff278d65) else colors.primary,CircleShape))
                     Spacer(Modifier.width(8.dp))
-                    Text(if (satellite) "Vệ tinh" else "Đường phố", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(if (google) "Tắt Google" else if (satellite) "Vệ tinh" else "Đường phố", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                }
+            }
+            if (google && googleHint.isNotEmpty() && !mapError && !pickingOrigin) {
+                Surface(shape=RoundedCornerShape(14.dp), color=colors.inverseSurface,
+                    modifier=Modifier.align(Alignment.Center).padding(horizontal=24.dp)) {
+                    Text(googleHint, Modifier.padding(horizontal=16.dp, vertical=10.dp), fontSize=14.sp)
                 }
             }
             if (mapError || pickingOrigin) {
@@ -177,7 +185,7 @@ internal class Planner {
             }
             Surface(host::info, modifier = Modifier.align(Alignment.BottomStart), color = colors.surface.copy(.90f),
                 shape = RoundedCornerShape(topEnd = 10.dp)) {
-                Text(if (satellite) "© EOX · OSM · OpenFreeMap" else "© OpenStreetMap · OpenFreeMap", fontSize = 10.sp,
+                Text(if(google) "Google Maps · Nguồn ảnh" else if (satellite) "© EOX · OSM · OpenFreeMap" else "© OpenStreetMap · OpenFreeMap", fontSize = if(google) 14.sp else 10.sp,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
             }
             Row(Modifier.align(Alignment.BottomEnd).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -420,6 +428,31 @@ internal class Planner {
     }
 
     @Composable
+    private fun SatelliteProvider() {
+        var entry by remember { mutableStateOf(false) }
+        var secret by remember { mutableStateOf("") }
+        Text("Nền vệ tinh", fontWeight=FontWeight.Bold)
+        if (google) {
+            Text("Google Maps · Điện thoại và S5 · Chỉ trực tuyến",fontSize=14.sp)
+            TextButton({ host.useGoogle(""); close() }) { Text("Tắt Google Maps và quên khóa") }
+        } else {
+            TextButton({entry=!entry;secret=""}) {Text(if(entry)"Đóng" else "Google Maps · Dùng khóa riêng")}
+            if(entry){
+                Text("Cần dự án Google Cloud đã bật thanh toán và Map Tiles API. Phí theo lượt tải ảnh. Khi di chuyển, cả hai màn hình có thể phát sinh yêu cầu liên tục, kể cả lúc khóa điện thoại. Nên đặt hạn mức trước khi thử.",fontSize=14.sp)
+                Text("Google nhận vùng bản đồ đang xem. Khóa chỉ ở bộ nhớ điện thoại trong phiên. Nền ảnh và nhãn của Google, còn tuyến và cảnh báo do WristBridge cung cấp. Bản S5 cần WristKit 0.20.",fontSize=13.sp,color=colors.onSurfaceVariant)
+                OutlinedTextField(secret,{secret=it.trim().take(100)},singleLine=true,
+                    label={Text("Khóa Map Tiles API")},modifier=Modifier.fillMaxWidth(),
+                    visualTransformation=androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    keyboardOptions=KeyboardOptions(keyboardType=androidx.compose.ui.text.input.KeyboardType.Password))
+                Button({host.useGoogle(secret);secret="";close()},enabled=GoogleTiles.validKey(secret)){
+                    Text("Bật Google Maps cho phiên này")
+                }
+            }
+        }
+        HorizontalDivider(Modifier.padding(vertical=10.dp))
+    }
+
+    @Composable
     private fun Provider() {
         var input by remember { mutableStateOf(false) }
         var key by remember { mutableStateOf("") }
@@ -480,6 +513,34 @@ internal class Planner {
                         Spacer(Modifier.height(16.dp))
                         if (!zepp) {
                             Text(device, color = colors.primary, fontWeight = FontWeight.Medium)
+                            var buzz by remember { mutableStateOf(prefs.getBoolean("turnHaptics",true)) }
+                            Surface(shape = RoundedCornerShape(18.dp), color = colors.surfaceVariant.copy(alpha=.5f),
+                                modifier = Modifier.fillMaxWidth().padding(vertical=10.dp)) {
+                                Column(Modifier.padding(horizontal=14.dp, vertical=8.dp)) {
+                                    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                                        Text("Rung theo hướng rẽ", fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+                                        Switch(checked=buzz,onCheckedChange={
+                                            buzz=it
+                                            prefs.edit().putBoolean("turnHaptics",it).apply()
+                                        },modifier=Modifier.semantics{contentDescription="Rung theo hướng rẽ trên S5"})
+                                    }
+                                    listOf("Trái / chếch trái","Phải / chếch phải","Vòng xuyến","Quay đầu").forEachIndexed { i, label ->
+                                        Row(Modifier.fillMaxWidth().padding(vertical=3.dp), verticalAlignment=Alignment.CenterVertically) {
+                                            Text(label,Modifier.weight(1f),fontSize=14.sp)
+                                            repeat(i+1){Box(Modifier.padding(end=4.dp).size(8.dp).background(if(buzz)colors.primary else colors.outline,CircleShape))}
+                                            Text("  ${i+1} nhịp",fontSize=14.sp,fontWeight=FontWeight.Bold)
+                                        }
+                                    }
+                                    val ranges=when(profile){"foot"->"50 m và 15 m";"bike"->"100 m và 30 m";else->"200 m và 50 m"}
+                                    Text(if(simulating)"Mô phỏng luôn im lặng." else if (!buzz) "Đã tắt rung rẽ trên S5. Cảnh báo đường vẫn hoạt động."
+                                        else if(mirroring)"Google Maps báo khi nhận ra hướng rẽ trong 150 m."
+                                        else "Nhắc ở $ranges khi GPS đủ chính xác. Cảnh báo đường rung dài riêng.",
+                                        color=colors.onSurfaceVariant,fontSize=13.sp,modifier=Modifier.padding(top=6.dp))
+                                    if (connected && buzz && !simulating && !active && !mirroring && !preparing) {
+                                        TextButton(host::testTurn){Text("Thử từng kiểu rung trên S5")}
+                                    }
+                                }
+                            }
                             if (connected) {
                                 if (!active && !simulating) {
                                     FilledTonalButton(host::mirror, Modifier.fillMaxWidth()) {
@@ -500,14 +561,14 @@ internal class Planner {
                                     Text("Vị trí khoảng 2 giây/lần. Ảnh tùy tốc độ kết nối. Cập nhật nhanh tốn pin hơn.",
                                         color = colors.onSurfaceVariant, fontSize = 13.sp)
                                     TextButton(host::toggleSatellite) {
-                                        Text(if (satellite) "Vệ tinh · Chuyển sang đường phố" else "Đổi sang nền vệ tinh")
+                                        Text(if(google) "Tắt Google Maps và quên khóa" else if (satellite) "Vệ tinh · Chuyển sang đường phố" else "Đổi sang nền vệ tinh")
                                     }
-                                    if (!satellite) {
+                                    if (google) Text("Google Maps · Chỉ truyền trực tiếp, không tải trước.",fontSize=13.sp) else if (!satellite) {
                                         MapStyle(prefs, "mapLayer", listOf("Đường", "Đầy đủ", "Chỉ tuyến"))
                                         MapStyle(prefs, "mapTime", listOf("Tự động", "Ngày", "Đêm"))
                                     } else Text("Ảnh Sentinel-2 năm 2025 · EOX · CC BY-NC-SA 4.0. Chỉ dùng phi thương mại.",
                                         color = colors.onSurfaceVariant, fontSize = 13.sp)
-                                    if (!active && !simulating && route != null) {
+                                    if (!google && !active && !simulating && route != null) {
                                         FilledTonalButton(host::preload, Modifier.fillMaxWidth()) {
                                             Text(if (preparing) "Hủy tải trước" else "Tải trước bản đồ lên S5")
                                         }
@@ -516,8 +577,7 @@ internal class Planner {
                                     }
                                 }
                                 Option("Mở bản đồ trên S5", Icons.Default.LocationOn, host::openMap)
-                                if (!satellite && !simulating && !mirroring && !preparing) Option("Gửi ảnh giữa bản đồ", Icons.AutoMirrored.Filled.Send) { close(); host.snapshot() }
-                                if (!simulating && !active && !mirroring && !preparing) Option("Thử rung và mũi tên", Icons.Default.Notifications, host::testTurn)
+                                if (!google && !satellite && !simulating && !mirroring && !preparing) Option("Gửi ảnh giữa bản đồ", Icons.AutoMirrored.Filled.Send) { close(); host.snapshot() }
                             } else {
                                 Text("Mở WristKit → Bản đồ trên S5, sau đó kết nối qua Mi Fitness.",
                                     color = colors.onSurfaceVariant)
@@ -551,6 +611,7 @@ internal class Planner {
                         HorizontalDivider(color = colors.outlineVariant)
                     }
                     else -> item {
+                        SatelliteProvider()
                         if (!active && !simulating) {
                             Provider()
                             if (target.isNotEmpty()) {
