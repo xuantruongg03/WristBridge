@@ -1,4 +1,6 @@
-# Hành trình trên WristBridge 0.10.0
+# Tài liệu lưu trữ · Hành trình trên WristBridge 0.10.0
+
+> Phiên bản hiện tại đã gỡ giao diện ghi hành trình GPS trên điện thoại từ 0.19. Các bước bên dưới chỉ áp dụng cho bản cũ. Xem [cách dùng Ghi GPS trên S5](tien-ich.md#ghi-gps-trên-s5-và-dữ-liệu-cũ) hoặc [hướng dẫn chỉ đường hiện tại](dan-duong.md).
 
 Lịch sử tách riêng hai nguồn **Đồng hồ S5** và **GPS điện thoại**. Không trộn vị trí điện thoại ở nhà với hành trình của đồng hồ. Mặc định tắt ghi và chỉ có dữ liệu sau khi người dùng chủ động bắt đầu.
 
