@@ -133,7 +133,7 @@ internal fun BridgeScreen(
                                         } else false
                                     }
                                     Section.MAP -> Unit
-                                    Section.N5 -> ReminderScreen(state, ::back) { detail = Detail.KIT }
+                                    Section.WALLET -> PersonalScreen(client, xms, ::back) { detail = Detail.KIT }
                                     Section.TOOLS -> ToolsScreen(xms.running) { detail = it }
                                 }
                             }

@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 internal enum class Section(val label: String) {
-    WATCH("Đồng hồ"), FACES("Mặt số"), MAP("Bản đồ"), N5("Nhắc N5"), TOOLS("Tiện ích")
+    WATCH("Đồng hồ"), FACES("Mặt số"), MAP("Bản đồ"), WALLET("Cá nhân"), TOOLS("Tiện ích")
 }
 internal enum class Detail { DEVICES, KIT, LOG, PERSONAL, ALERTS }
 
@@ -118,12 +118,15 @@ private fun TabGlyph(tab: Section, tint: Color) {
                         close()
                     }, tint)
                 }
-                Section.N5 -> {
+                Section.WALLET -> {
+                    drawRoundRect(tint, Offset(2.5f, 6.5f), Size(19f, 14f), CornerRadius(3f), style = line)
                     contour {
-                        moveTo(12f,6f); quadraticTo(7f,3f,2f,4.5f); lineTo(2f,18f)
-                        quadraticTo(7f,16.5f,12f,20f); quadraticTo(17f,16.5f,22f,18f)
-                        lineTo(22f,4.5f); quadraticTo(17f,3f,12f,6f); lineTo(12f,20f)
+                        moveTo(3f, 8f); quadraticTo(3f, 5.7f, 5.8f, 5f)
+                        lineTo(15f, 2.4f); quadraticTo(18f, 1.7f, 18f, 4.7f); lineTo(18f, 6.5f)
+                        moveTo(21f, 11f); lineTo(16f, 11f)
+                        quadraticTo(12.5f, 13.5f, 16f, 16f); lineTo(21f, 16f)
                     }
+                    drawCircle(tint, 1f, Offset(17.5f, 13.5f))
                 }
                 Section.TOOLS -> for (x in listOf(3f,14f)) for (y in listOf(3f,14f)) {
                     drawRoundRect(tint, Offset(x,y), Size(7f,7f), CornerRadius(1.8f), style = line)

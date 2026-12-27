@@ -1,6 +1,6 @@
 <img src="docs/wristbridge.svg" width="96" height="96" alt="Biểu tượng WristBridge" />
 
-# WristBridge 0.21.0
+# WristBridge 0.21.1
 
 WristBridge kết nối với Xiaomi Watch S5 46 mm Bluetooth Global để xem ứng dụng và cài RPK từ Android. Xác nhận tệp **trước khi kết nối** một lần. Nếu đường truyền bị ngắt sớm, WristBridge có thể tự mở lại kênh và tiếp tục cùng tệp trên cùng đồng hồ.
 
@@ -23,7 +23,7 @@ Trên đồng hồ tròn Amazfit, dùng **Đồng hồ → Amazfit Cheetah Round
 
 Mặc định vẫn dùng EOX. Tùy chọn Google Maps dùng [Map Tiles API](https://developers.google.com/maps/documentation/tile/satellite) trực tuyến, có thể phát sinh phí. Độ nét phụ thuộc vùng phủ ảnh của Google, mức zoom, kích thước mặt đồng hồ và thời gian truyền. Nền vệ tinh này độc lập với việc chuyển thông báo chỉ đường Google Maps. Tuyến do WristBridge tính bằng nguồn định tuyến bạn chọn.
 
-1. Cài APK và cập nhật **WristKit 0.21.0** trong tab Đồng hồ. Mở **Bản đồ** trên S5 rồi kết nối qua Mi Fitness. Chọn chu kỳ ảnh 3, 5 hoặc 10 giây để nhận bản đồ trực tiếp.
+1. Cài APK và cập nhật **WristKit 0.21.1** trong tab Đồng hồ. Mở **Bản đồ** trên S5 rồi kết nối qua Mi Fitness. Chọn chu kỳ ảnh 3, 5 hoặc 10 giây để nhận bản đồ trực tiếp.
 2. Trên [Google Cloud Console](https://console.cloud.google.com/), dùng dự án của bạn đã bật tài khoản thanh toán và Map Tiles API. Đọc [giá và hạn mức](https://developers.google.com/maps/documentation/tile/usage-and-billing). Đặt hạn mức trước khi bật, đặc biệt khi di chuyển liên tục hoặc phát thử nhanh. Giới hạn khóa cho Map Tiles API. Ứng dụng gửi tên gói `io.github.xuantruongg03.wristbridge` và SHA-1 chứng thư đang ký theo các yêu cầu tới Google. Không gửi khóa cho người khác hoặc đưa khóa vào mã nguồn.
 3. Trong **Bản đồ → ⋮ → Nền vệ tinh → Google Maps · Dùng khóa riêng**, nhập khóa và chọn **Bật Google Maps cho phiên này**. Cả hai màn hình cần mạng từ điện thoại. Google nhận vùng bản đồ, có thể gồm vị trí của bạn ngay cả khi màn hình điện thoại khóa trong lúc chỉ đường. Chỉ giữ khóa trong bộ nhớ dịch vụ. Chạm **Tắt Google** để trở về nền trước và kết thúc phiên.
 4. **Google Maps · Nguồn ảnh** hiển thị bản quyền theo vùng ảnh. Chạm bản đồ S5 rồi chọn **Xem nguồn ảnh**. Quyền sử dụng và lưu ảnh theo [chính sách của Google](https://developers.google.com/maps/documentation/tile/policies). Không hỗ trợ tải trước, lưu ảnh thủ công hoặc bản đồ ngoại tuyến cho nền này. Ảnh S5 chỉ được gửi khi đã nhận xác nhận phiên bản, nguồn và thời hạn lưu tạm hợp lệ. Khi thiếu dữ liệu, S5 có thể chỉ hiển thị nét tuyến. Kiểm tra khóa, hạn mức, mạng và phiên bản nếu không thấy ảnh.
@@ -33,7 +33,7 @@ Mặc định vẫn dùng EOX. Tùy chọn Google Maps dùng [Map Tiles API](htt
 - Mặc định **Theo hướng đi**. Khi có hướng GPS, mũi tên trắng hướng lên. Ảnh, vị trí và cảnh báo cùng xoay ngay cả giữa hai lần nhận ảnh. Dừng đèn đỏ giữ hướng gần nhất khi GPS còn hợp lệ. Mũi tên vàng ở dải dưới chỉ thao tác sắp tới.
 - Chạm vùng bản đồ rồi chạm **Theo hướng đi** để chuyển sang **Cố định Bắc** hoặc chạm lại để đổi về. Điện thoại ghi nhớ chế độ này. Khi cố định Bắc, mũi tên trắng xoay theo hướng đi.
 - Chạm **+** hoặc **−** trên S5 để đổi tỉ lệ so với mức tự động. Chạm hệ số giữa hai nút để trở lại **Tự động**. Chạm vùng trống để đóng. Thay đổi này chỉ áp dụng cho ảnh S5 trong phiên hiện tại. Đợi điện thoại gửi ảnh mới qua Mi Fitness. Đổi mức khi đang dùng ảnh tải trước sẽ chuyển sang truyền trực tiếp.
-- Cần cập nhật cả APK và RPK 0.21.0 rồi chạy dẫn đường hoặc mô phỏng. Chế độ chỉ nhận thông báo Google Maps và ảnh tĩnh không có các nút này.
+- Cần cập nhật cả APK và RPK 0.21.1 rồi chạy dẫn đường hoặc mô phỏng. Chế độ chỉ nhận thông báo Google Maps và ảnh tĩnh không có các nút này.
 
 ## Chỉ dẫn và rung trên S5
 
@@ -74,11 +74,11 @@ Số mét trắng trên nền đen chuyển vàng khi tới mốc gần. Mỗi �
 ## Một APK cho điện thoại và Xiaomi Watch S5
 
 1. Cập nhật WristBridge trên điện thoại bằng APK chính đã ký. Giữ dữ liệu ứng dụng và liên kết Mi Fitness. Trong **Đồng hồ**, chọn S5 đã ghép đôi, cấp quyền Bluetooth và nhập AuthKey của chính đồng hồ nếu chưa lưu.
-2. Chọn **WristKit → Cài / cập nhật → Kiểm tra và cài**. Ứng dụng kiểm tra bản ký đi kèm, kết nối trực tiếp, đọc danh sách và cài nếu thiếu hoặc cập nhật tại chỗ khi bản cũ hơn. Nếu đang có bản 0.21.0 (mã 24) hoặc mới hơn, WristBridge giữ nguyên. Nếu thông tin không rõ hoặc cài lỗi, quy trình dừng để tránh mất dữ liệu. Không tự gỡ bất kỳ ứng dụng nào. Có thể cần xác nhận hệ thống trên S5.
+2. Chọn **WristKit → Cài / cập nhật → Kiểm tra và cài**. Ứng dụng kiểm tra bản ký đi kèm, kết nối trực tiếp, đọc danh sách và cài nếu thiếu hoặc cập nhật tại chỗ khi bản cũ hơn. Nếu đang có bản 0.21.1 (mã 24) hoặc mới hơn, WristBridge giữ nguyên. Nếu thông tin không rõ hoặc cài lỗi, quy trình dừng để tránh mất dữ liệu. Không tự gỡ bất kỳ ứng dụng nào. Có thể cần xác nhận hệ thống trên S5.
 3. Sau khi xác nhận thành công, WristBridge đóng kết nối trực tiếp. Chờ S5 kết nối lại với Mi Fitness. Chạm **Đồng hồ → Mở bản đồ S5 qua Mi Fitness**. Lần đầu chọn thiết bị. Khi chỉ có đúng đồng hồ đã chọn trước đó, WristBridge mở thẳng bản đồ. SDK XMS hiện chỉ kiểm tra và mở ứng dụng đã cài. Cài đặt hoặc cập nhật RPK vẫn cần Bluetooth trực tiếp. Trên S5 mở WristKit và chạm **Bản đồ** cạnh **Lịch âm**, hoặc chọn **Mở bản đồ trên S5** từ menu Đồng hồ trong bản đồ điện thoại.
 4. Để thử trước chuyến đi, chọn **Thử từng kiểu rung trên S5**. Chọn chu kỳ ảnh 3, 5 hoặc 10 giây. Chọn điểm đến và nhấn **Bắt đầu**. Giữ WristKit mở ở trang bản đồ, chờ chấm GPS trước khi khóa màn hình điện thoại. Chọn **Dừng** trên thông báo để kết thúc.
 
-WristKit dùng cùng mã gói và chứng thư với WristBridge. WristNova độc lập có mã gói khác, dữ liệu và địa điểm đã lưu vẫn nằm trong ứng dụng cũ. Bản hợp nhất không gỡ hoặc tự chuyển dữ liệu của WristNova. Các chức năng cài RPK thủ công, mặt số, học N5, ví và thông báo vẫn có trong các tab cũ. Khi chuyển kênh nhận XMS giữa bản đồ và đồng bộ WristKit, kết nối đang lắng nghe sẽ nhường kênh. Hãy đồng bộ xong trước khi đổi kênh.
+WristKit dùng cùng mã gói và chứng thư với WristBridge. WristNova độc lập có mã gói khác, dữ liệu và địa điểm đã lưu vẫn nằm trong ứng dụng cũ. Bản hợp nhất không gỡ hoặc tự chuyển dữ liệu của WristNova. Các chức năng cài RPK thủ công, mặt số, ví và thông báo vẫn có trong các tab cũ. Khi chuyển kênh nhận XMS giữa bản đồ và đồng bộ WristKit, kết nối đang lắng nghe sẽ nhường kênh. Hãy đồng bộ xong trước khi đổi kênh.
 
 ### Dẫn đường và quyền riêng tư
 
@@ -120,7 +120,7 @@ Tab **Đồng hồ → Chọn tệp** vẫn nhận tệp .rpk hoặc .face từ 
 3. **2FA** hỗ trợ tối đa 8 tài khoản TOTP. Quét QR đăng ký bằng máy ảnh hoặc chọn ảnh từ điện thoại. Hỗ trợ SHA-1/256/512, 6 hoặc 8 số, chu kỳ 15–120 giây. HOTP và QR chuyển nhiều tài khoản chưa được hỗ trợ. Kiểm tra mã trên cả hai máy với tài khoản thử trước. Giữ mã khôi phục của dịch vụ.
 4. **QR** lưu 8 thẻ, mỗi thẻ tối đa 192 byte UTF-8. Nhập chữ, URL hoặc đọc QR trong ảnh. Ảnh thường cần có liên kết riêng. Ứng dụng không tải ảnh lên mạng. QR và giao diện được lưu không khóa trên đồng hồ, chỉ dùng với nội dung công khai.
 5. Trong **Thú cưng**, chọn màu, mèo, thỏ hoặc ẩn, bật giây tùy ý. Đồng hồ này chạy trong WristKit.
-6. Bật **Cho S5 đồng bộ qua XMS** sau khi kiểm tra tên đồng hồ và giữ trang này mở. Trên S5, mở biểu tượng ví xanh cạnh N5 hoặc chạm XMS, đợi OK. Nếu thấy Offline, bản cũ vẫn còn. Mở lại ví sau mỗi lần sửa hay xóa. S5 tự tính mã khi ngoại tuyến theo giờ hệ thống và khóa sau 45 giây hoặc khi ẩn trang.
+6. Bật **Cho S5 đồng bộ qua XMS** sau khi kiểm tra tên đồng hồ và giữ trang này mở. Trên S5, mở biểu tượng ví xanh ở trang hai hoặc chạm XMS, đợi OK. Nếu thấy Offline, bản cũ vẫn còn. Mở lại ví sau mỗi lần sửa hay xóa. S5 tự tính mã khi ngoại tuyến theo giờ hệ thống và khóa sau 45 giây hoặc khi ẩn trang.
 
 **Sao lưu trước khi cài lại.** Vào **Sao lưu → Tạo tệp**, chọn nơi lưu ngoài dữ liệu ứng dụng, mở lại kho và đặt mật khẩu riêng từ 12 ký tự. Tệp .wbk chứa bộ sưu tập, không chứa AuthKey Bluetooth hay hành trình. Tạo lại sau mỗi lần thay đổi. Sau khi cài lại APK, tạo kho, chọn **Sao lưu → Khôi phục** và xác nhận thay thế trước khi đồng bộ. Nếu gỡ RPK, đồng bộ lại từ điện thoại. Đồng hồ không xuất khóa về Android. Không thể khôi phục khi mất cả bản gốc lẫn tệp hoặc mật khẩu.
 
@@ -139,7 +139,7 @@ Tab **Đồng hồ → Chọn tệp** vẫn nhận tệp .rpk hoặc .face từ 
 | **Đồng hồ** | Kết nối S5, xem ứng dụng, gửi RPK và cài mặt Mochi. Chạm **Thiết bị và kết nối** để đổi đồng hồ. |
 | **Mặt số** | Xem trước mặt chính, AOD và cài hai bản Mochi có sẵn. |
 | **Bản đồ** | Tìm địa điểm, chọn phương tiện, mô phỏng hoặc dẫn đường GPS. Mở **Đồng hồ** trong bản đồ để kết nối S5 và chia sẻ tuyến. |
-| **Nhắc N5** | Đặt lịch và thử thông báo. Học trên WristKit. |
+| **Cá nhân** | Mở nhanh bộ sưu tập thẻ QR, mã xác thực và đồng hồ thú cưng. |
 | **Tiện ích** | Mở WristKit và XMS, cài đặt kết nối, ZIP Mi Fitness, AuthKey và nhật ký chẩn đoán. |
 
 ### Nhập và thay AuthKey
@@ -169,27 +169,11 @@ Tham khảo [cách xuất ZIP của Notify](https://forum.mibandnotify.com/discu
 ## WristKit cho S5
 
 1. Cài đè APK chính, chọn **Cài / cập nhật** trên thẻ WristKit. Bạn cũng có thể chọn tệp từ [WristKit Releases](https://github.com/xuantruongg03/WristKit/releases/latest) nếu cần cài riêng.
-2. Gói đã ghép có cùng tên gói Android và cùng chứng thư. Bản WristKit cũ dùng `vn.wristkit.tools` có thể vẫn còn trên đồng hồ. Dùng bản có **N5**. Giữ bản cũ nếu cần dữ liệu cũ. Không gỡ WristBridge hoặc hủy ghép đôi.
-3. Sau khi cài, **Ngắt kết nối** RFCOMM, mở lại Mi Fitness và chờ S5 kết nối. Trên điện thoại, mở **Tiện ích → WristKit → Tìm đồng hồ qua XMS**, chọn S5 và cho phép quản lý thiết bị khi Xiaomi hỏi. Khi đã lắng nghe, mở **Pin ĐT** trên WristKit. Giữ màn hình WristBridge mở khi kiểm tra tính năng trả lời pin. Lịch nhắc N5 có dịch vụ riêng.
+2. Gói đã ghép có cùng tên gói Android và cùng chứng thư. Bản WristKit cũ dùng `vn.wristkit.tools` có thể vẫn còn trên đồng hồ. Giữ bản cũ nếu cần dữ liệu cũ. Không gỡ WristBridge hoặc hủy ghép đôi.
+3. Sau khi cài, **Ngắt kết nối** RFCOMM, mở lại Mi Fitness và chờ S5 kết nối. Trên điện thoại, mở **Tiện ích → WristKit → Tìm đồng hồ qua XMS**, chọn S5 và cho phép quản lý thiết bị khi Xiaomi hỏi. Khi đã lắng nghe, mở **Pin ĐT** trên WristKit. Giữ màn hình WristBridge mở khi kiểm tra tính năng trả lời pin.
 4. Nút **Tắt XMS** dừng trả lời. Kết nối RFCOMM mới cũng tắt lắng nghe XMS. Mi Fitness phải hỗ trợ XMS và nhận diện ứng dụng. Nếu không tìm được thiết bị, kiểm tra trạng thái Mi Fitness và tên gói WristKit. Tránh xóa dữ liệu.
 
 Khi bật XMS, ứng dụng kiểm tra quyền DEVICE_MANAGER, ứng dụng đã cài và người gửi. Phản hồi gồm mức pin, sạc, nhiệt độ pin nếu có, loại mạng, dung lượng trống và tiết kiệm pin. WristKit từ 0.8.2 đã bỏ tỷ giá. Chỉ khi bản WristKit cũ yêu cầu tỷ giá qua cầu nối thủ công, Android mới gọi HTTPS cố định đến Frankfurter với VND và 8 mã ngoại tệ. Các trường pin, tên thiết bị, ZIP, AuthKey và nội dung học không gửi tới dịch vụ tỷ giá. Không nhận URL từ đồng hồ. Nếu có lỗi, WristKit có thể dùng bảng đã lưu.
-
-## Nhắc N5 trên đồng hồ
-
-**Học trên S5.** Trong WristKit, chạm hình núi **N5** ở hàng dưới, bên phải nút cài đặt. Từ 0.8.2 dùng biểu tượng mắt để lật thẻ, mũi tên vòng để ôn lại, dấu tích nếu đã nhớ. Vào lại bộ thẻ sẽ đổi câu kể cả khi chưa chấm. Bộ thẻ ngoại tuyến có 650 từ, 60 mẫu ngữ pháp, 60 câu và 142 thẻ kana. Bản 0.7.0 đã ký vẫn dùng được với lịch nhắc, nhưng chưa có giao diện thẻ mới. Xem [mô phỏng màn N5](https://github.com/xuantruongg03/WristKit/blob/main/docs/screens/n5.png).
-
-**Đặt lịch trên Android.** Lịch mặc định tắt. Dữ liệu học cũ của điện thoại được giữ nguyên. Lịch xoay vòng độc lập với tiến độ trên S5.
-
-1. Ngắt phiên gửi RPK. Nếu đã tạm thu hồi quyền **Thiết bị ở gần** của Mi Fitness, cấp lại rồi mở Mi Fitness cho S5 kết nối.
-2. Chọn **Nhắc N5 → XMS trực tiếp → Tìm đồng hồ**, chọn S5. Dùng **Gửi thử** trước. Nếu cần, bấm **Mở N5 trên S5** để yêu cầu mở trang Study trên bản WristKit ghép đúng chữ ký. Lệnh mở trang chỉ chạy khi bạn chủ động bấm.
-3. XMS trực tiếp chỉ gửi từ vựng, với tiêu đề là từ tiếng Nhật, bên dưới là cách đọc (nếu có), nghĩa tiếng Việt và biểu tượng minh họa cho một số từ. Đồng hồ cần hỗ trợ ký tự tương ứng để hiện biểu tượng. Qua Android vẫn chọn được bộ thẻ. Chọn chu kỳ 30, 60, 90 hoặc 120 phút, cùng giờ bắt đầu và kết thúc theo điện thoại. Hỗ trợ lịch qua đêm. Nhấn **Bật lịch**. Cho phép thông báo, Thiết bị ở gần và các quyền XMS thông báo, quản lý thiết bị khi được hỏi. Lịch chỉ gửi cho đồng hồ đã chọn. Gửi thử không làm nhảy thẻ.
-4. Bật lịch XMS cũng bật dịch vụ tiền cảnh loại connectedDevice theo dõi trạng thái kết nối S5. Có thể vuốt khỏi đa nhiệm và xem trạng thái trên thông báo thường trực. Dùng **Tắt lịch nhắc** trong thông báo hoặc trong ứng dụng để dừng cả dịch vụ và lịch. Trong phiên Bluetooth trực tiếp, ứng dụng tạm ngưng theo dõi XMS và bỏ qua lượt gửi. Phiên truyền tệp vẫn dừng khi bỏ tác vụ để tránh tự gửi lại.
-5. Nếu Mi Fitness Global không hỗ trợ XMS hoặc S5 không nhận, chọn **Qua Android**, bật chuyển tiếp thông báo của WristBridge trong Mi Fitness, **Gửi thử** rồi **Lưu lịch**. Cách này chỉ dùng lịch hệ thống, không mở kênh XMS. Thông báo sẽ hiện cả trên điện thoại. Hai cách không tự gửi song song.
-
-**Giới hạn Android và S5.** Android lưu lịch bằng JobScheduler qua khởi động lại. Dịch vụ XMS có thể được hệ thống khôi phục khi tiến trình bị thu hồi, hoặc khi mở lại WristBridge. Nếu thiết bị giới hạn chạy nền, cho phép tự khởi chạy và chọn pin không hạn chế cho WristBridge nếu có. Buộc dừng, tắt quyền hoặc quản lý pin của nhà sản xuất có thể chặn lịch. Sau khi buộc dừng, hãy mở lại ứng dụng. Android có thể trì hoãn khi ngủ sâu. Trạng thái XMS đã nhận không bảo đảm S5 hiển thị hoặc sáng màn hình. Kiểm tra Không làm phiền và tùy chọn sáng màn hình khi có thông báo. Không tự bật màn hình hoặc mở trang học trong nền.
-
-**Kiểm tra trên điện thoại thật.** Chọn lịch 30 phút trong khung giờ hiện tại, thử gửi, bật lịch rồi vuốt ứng dụng khỏi đa nhiệm. Kiểm tra thông báo thường trực và lượt nhắc kế tiếp. Mở lại Nhắc N5 để xem kết quả lượt gửi gần nhất. XMS cần Mi Fitness hoạt động và ứng dụng có thể không được hỗ trợ trên một số firmware.
 
 ## Chuyển thông báo trực tiếp từ Android
 
@@ -206,7 +190,7 @@ Bản 0.19 bỏ giao diện ghi hành trình và dịch vụ ghi GPS trên đi�
 ## Cài trên điện thoại
 
 1. Chủ repo [thiết lập khóa ký APK một lần](docs/signing.md). GitHub Actions chỉ xuất APK khi đã đối chiếu thành công chứng chỉ ký cố định.
-2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.21.0-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
+2. Trên Android 8 trở lên, mở [Android APK](https://github.com/xuantruongg03/WristBridge/actions/workflows/android.yml) và chọn lần chạy trên `main` có liên kết tải `WristBridge-0.21.1-build<số>.apk` trong **Summary**. Artifacts được lưu tối đa 30 ngày theo workflow.
 3. Chọn **Cập nhật** trên cùng điện thoại và hồ sơ Android để giữ AuthKey. Nếu Android đòi gỡ ứng dụng, dừng lại và [kiểm tra chữ ký](docs/signing.md#chuyển-từ-apk-cũ). Gỡ hoặc xóa dữ liệu WristBridge sẽ làm mất khóa.
 4. Bật Bluetooth và cấp quyền **Thiết bị ở gần** trên Android 12 trở lên. Chọn đúng Watch S5 đã ghép đôi, đối chiếu phần cuối địa chỉ. Giữ nguyên Mi Fitness, Notify, dữ liệu và ghép đôi hiện tại.
 

@@ -25,6 +25,22 @@ private const val NOTIFICATION = 31
 // A foreground service owns the socket. Activity recreation cannot duplicate a session.
 // The in-process state contains no key material and nothing is restored on process death.
 class BridgeApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        // Stop the retired periodic job on upgrade. Keep personal data and other channels intact.
+        val migrations = getSharedPreferences("migrations", MODE_PRIVATE)
+        if (!migrations.getBoolean("v211", false)) {
+            getSystemService(android.app.job.JobScheduler::class.java).cancel(5054)
+            getSystemService(NotificationManager::class.java).apply {
+                cancel(54)
+                cancel(55)
+                deleteNotificationChannel("watch_n5")
+                deleteNotificationChannel("watch_link")
+            }
+            migrations.edit().putBoolean("v211", true).apply()
+        }
+    }
+
     // Xiaomi removes message listeners by node. Hand the channel over on an explicit
     // connection request, so closing a map cannot detach a newer WristKit listener.
     private var xmsOwner: Any? = null
@@ -48,7 +64,6 @@ class BridgeApp : Application() {
     internal val alerts = DirectAlerts()
     internal val coasts by lazy { readCoasts(resources) }
     internal val journeys by lazy { Journeys(this) }
-    internal val reminders by lazy { N5Reminders(this) }
     internal val vault by lazy { AuthKeyVault(noBackupFilesDir, AndroidWrappingKeys()) }
     internal val importScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     internal val screen = MutableStateFlow(ProbeState())

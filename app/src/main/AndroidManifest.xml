@@ -12,8 +12,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Persist an opt-in periodic job, and optionally mirror local notices via Mi Fitness. -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
@@ -57,15 +55,6 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
-        <service
-            android:name=".N5ReminderJob"
-            android:permission="android.permission.BIND_JOB_SERVICE"
-            android:exported="true" />
-        <service
-            android:name=".WatchLinkService"
-            android:foregroundServiceType="connectedDevice"
-            android:stopWithTask="false"
-            android:exported="false" />
         <service android:name=".AlertListener" android:label="WristBridge · Thông báo trên S5"
             android:exported="false" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>

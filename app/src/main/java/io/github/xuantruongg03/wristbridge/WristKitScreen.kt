@@ -78,7 +78,7 @@ internal fun WristKitScreen(
                     } else {
                         Button(client::discover, enabled = !state.busy) { Text("Tìm đồng hồ qua XMS") }
                     }
-                    Text("Giữ màn này mở để trả lời Pin ĐT. Kết nối RFCOMM sẽ tắt trả lời Pin ĐT và tạm ngưng nhắc XMS. Học N5 không cần bật cầu nối.", style = MaterialTheme.typography.bodySmall)
+                    Text("Giữ màn này mở để trả lời Pin ĐT. Kết nối RFCOMM sẽ tắt trả lời Pin ĐT.", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
