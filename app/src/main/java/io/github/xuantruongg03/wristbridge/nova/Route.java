@@ -200,6 +200,14 @@ final class Route {
       dir = m.has("exit") ? "Vòng xuyến, lối ra " + m.optInt("exit") : "Vào vòng xuyến";
     } else if (type.startsWith("exit ")) dir = "Ra khỏi vòng xuyến";
     else if (type.equals("merge")) dir = "Nhập làn";
+    // Valhalla can return "Lê Duẩn; Đường Lê Duẩn". Keep distinct aliases intact.
+    road = road.trim();
+    int sep = road.indexOf(';');
+    if (sep > 0) {
+      String a = road.substring(0, sep).trim(), b = road.substring(sep + 1).trim();
+      if (a.equalsIgnoreCase(b) || ("Đường " + a).equalsIgnoreCase(b)) road = a;
+      else if (("Đường " + b).equalsIgnoreCase(a)) road = b;
+    }
     return road.isEmpty() ? dir : dir + " · " + road;
   }
 

@@ -31,6 +31,21 @@ public class RouteTest {
   }
 
   @Test
+  public void streetNamesFitTheWatchWithoutDroppingDistinctAliases() throws Exception {
+    for (String road :
+        new String[] {
+          "Cách Mạng Tháng Tám; Đường Cách Mạng Tháng Tám",
+          "Đường Cách Mạng Tháng Tám; Cách Mạng Tháng Tám",
+          "Cách Mạng Tháng Tám; Cách Mạng Tháng Tám"
+        }) {
+      Route r = Route.parse(BODY.replace("A", road));
+      assertEquals("Rẽ phải · Cách Mạng Tháng Tám", r.cues.get(0).instruction);
+    }
+    Route distinct = Route.parse(BODY.replace("A", "QL 1; Xa lộ Hà Nội"));
+    assertEquals("Rẽ phải · QL 1; Xa lộ Hà Nội", distinct.cues.get(0).instruction);
+  }
+
+  @Test
   public void followAndArrive() throws Exception {
     Route.Guide g = new Route.Guide(Route.parse(BODY));
     assertTrue(g.update(new Point(21.0005, 105)).startsWith("56 m · Rẽ phải"));
