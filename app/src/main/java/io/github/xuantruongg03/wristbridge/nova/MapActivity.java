@@ -37,6 +37,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void useGoogle(String key) {
+    if (offline) return;
     if (nav == null) {
       toast("Đang mở dịch vụ bản đồ");
       return;
@@ -53,7 +54,279 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   private String shared = "", vietKey = "", routesKey = "";
-  private boolean googleRouting;
+  private boolean googleRouting, offline;
+  private final LocalLayer localLayer = new LocalLayer();
+  private final java.util.Map<Long, Route> lines = new java.util.HashMap<>();
+  private final ExecutorService downloads = Executors.newSingleThreadExecutor();
+  private Future<?> download;
+  private static final double RADIUS = .085;
+  private static final String[] OBJECTIVES = {"Ngắn nhất", "Nhanh nhất", "Dễ đi", "Ít rẽ"};
+
+  Point center() {
+    LatLng pos = map == null ? null : map.getCameraPosition().target;
+    return pos == null
+        ? new Point(21.0285, 105.8542)
+        : new Point(pos.getLatitude(), pos.getLongitude());
+  }
+
+  Point searchNear() {
+    return origin == null ? center() : origin;
+  }
+
+  void lock(boolean enabled) {
+    if (route == null || !canChange() || route.local != null || route.google) return;
+    route.locked = enabled;
+    planner.setLocked(enabled);
+  }
+
+  void insertStop() {
+    if (!canChange() || route == null || via.size() >= 3 || pendingRoute != null) return;
+    Point p = center();
+    if (p.distance(origin) < 20 || p.distance(destination) < 20) {
+      toast("Kéo tâm bản đồ cách hai đầu tuyến ít nhất 20 m");
+      return;
+    }
+
+    // Choose the insertion order by projection, even if the new stop is off the current road.
+    double nearest = Double.POSITIVE_INFINITY, offset = 0;
+    for (int i = 0; i < route.points.size(); i++) {
+      double gap = route.points.get(i).distance(p);
+      if (gap < nearest) {
+        nearest = gap;
+        offset = route.along.get(i);
+      }
+    }
+    int at = 0;
+    for (double stop : route.stopOffsets) if (stop < offset) at++;
+    via.add(Math.min(at, via.size()), p);
+    planner.setEditing(false);
+    changed();
+  }
+
+  void settings() {
+    if (!canChange()) return;
+    Options old = Options.read(this);
+    new AlertDialog.Builder(this)
+        .setTitle("Ưu tiên tuyến")
+        .setSingleChoiceItems(
+            OBJECTIVES,
+            old.mode,
+            (dialog, mode) -> {
+              dialog.dismiss();
+              boolean[] checked = {old.noToll, old.noDirt, old.noHighways, old.alleys};
+              new AlertDialog.Builder(this)
+                  .setTitle(OBJECTIVES[mode] + " · OSM")
+                  .setMultiChoiceItems(
+                      new String[] {
+                        "Tránh thu phí",
+                        "Tránh đường đất",
+                        "Tránh cao tốc",
+                        "Ưu tiên đường nhỏ, hẻm"
+                      },
+                      checked,
+                      (dlg, i, v) -> checked[i] = v)
+                  .setPositiveButton(
+                      "Áp dụng",
+                      (dlg, w) -> {
+                        int bits = 0;
+                        for (int i = 0; i < 4; i++) if (checked[i]) bits |= 1 << i;
+                        getSharedPreferences("planner", 0)
+                            .edit()
+                            .putInt("objective", mode)
+                            .putInt("avoid", bits)
+                            .putBoolean("preferDistance", mode == 0)
+                            .apply();
+                        changed();
+                      })
+                  .setNegativeButton("Hủy", null)
+                  .show();
+            })
+        .setNegativeButton("Hủy", null)
+        .show();
+  }
+
+  void hopper() {
+    if (!canChange() || offline) return;
+    SharedPreferences prefs = getSharedPreferences("planner", 0);
+    EditText entry = new EditText(this);
+    entry.setSingleLine();
+    entry.setHint("https://…");
+    entry.setText(prefs.getString("hopper", ""));
+    new AlertDialog.Builder(this)
+        .setTitle("GraphHopper · Xe máy")
+        .setMessage(
+            "Chỉ dùng máy chủ tin cậy có cấu hình motorcycle. Máy chủ nhận điểm đi và đích khi tìm"
+                + " và tính lại tuyến trực tiếp, kể cả khi tắt màn hình. Không nhập khóa API.")
+        .setView(entry)
+        .setNegativeButton("Hủy", null)
+        .setNeutralButton(
+            "Tắt",
+            (d, w) -> {
+              prefs.edit().remove("hopper").apply();
+              changed();
+            })
+        .setPositiveButton(
+            "Bật",
+            (d, w) -> {
+              String value = entry.getText().toString().trim();
+              try {
+                Services.hopper(value, center(), center());
+                prefs.edit().putString("hopper", value).apply();
+                changed();
+              } catch (Exception e) {
+                toast("Cần địa chỉ HTTPS không kèm khóa, mật khẩu hoặc tham số.");
+              }
+            })
+        .show();
+  }
+
+  private void offlineMode(boolean on) {
+    if (!canChange()) return;
+    offline = on;
+    if (on) {
+      routesKey = vietKey = "";
+      googleRouting = false;
+      if (nav != null && google() != null) nav.maps.google(null);
+    }
+    getSharedPreferences("planner", 0).edit().putBoolean("offline", on).apply();
+    invalidatePlan();
+    route = null;
+    alternatives = java.util.Collections.emptyList();
+    load();
+    changed();
+  }
+
+  private String mb(long bytes) {
+    return String.format(java.util.Locale.ROOT, "%.1f MB", bytes / 1048576.);
+  }
+
+  void offlineMenu() {
+    if (!canChange()) return;
+    try {
+      LocalStore store = LocalStore.open(this);
+      List<String> options = new ArrayList<>();
+      List<Point> coords = new ArrayList<>();
+      options.add(offline ? "Trở về trực tuyến" : "Dùng ngoại tuyến · xe máy, ô tô");
+      options.add("Tải quanh tâm bản đồ");
+      coords.add(center());
+      if (origin != null) {
+        options.add("Tải quanh điểm đi");
+        coords.add(origin);
+      }
+      if (destination != null) {
+        options.add("Tải quanh đích");
+        coords.add(destination);
+      }
+      options.add("TP.HCM · Bến Thành");
+      coords.add(new Point(10.7721, 106.698));
+      options.add("Hà Nội · Hoàn Kiếm");
+      coords.add(new Point(21.0285, 105.8542));
+      options.add("Đà Nẵng · Hải Châu");
+      coords.add(new Point(16.06, 108.22));
+      options.add("Xóa các vùng đã tải");
+      new AlertDialog.Builder(this)
+          .setTitle("Bản đồ ngoại tuyến · " + mb(store.total()))
+          .setItems(
+              options.toArray(new String[0]),
+              (dlg, i) -> {
+                if (i == 0) {
+                  offlineMode(!offline);
+                  return;
+                }
+                if (i == options.size() - 1) {
+                  new AlertDialog.Builder(this)
+                      .setTitle("Xóa các vùng đã tải?")
+                      .setPositiveButton(
+                          "Xóa",
+                          (d, k) -> {
+                            try {
+                              store.clear();
+                              if (offline) {
+                                invalidatePlan();
+                                route = null;
+                                alternatives = java.util.Collections.emptyList();
+                                load();
+                                refresh();
+                              }
+                              toast("Đã xóa vùng tải");
+                            } catch (IOException e) {
+                              toast(e.getMessage());
+                            }
+                          })
+                      .setNegativeButton("Giữ lại", null)
+                      .show();
+                  return;
+                }
+                Point point = coords.get(i - 1);
+                try {
+                  long size = store.needed(point, RADIUS);
+                  new AlertDialog.Builder(this)
+                      .setTitle(size == 0 ? "Đã tải vùng này" : "Tải thêm " + mb(size))
+                      .setMessage(
+                          "Đường bộ OSM trong vùng khoảng 18 × 18 km. Gói vùng lấy từ GitHub. Không"
+                              + " gồm ảnh vệ tinh hay giao thông trực tiếp. Tải các vùng liền nhau"
+                              + " nếu đi xa.")
+                      .setPositiveButton(
+                          size == 0 ? "Xem ngoại tuyến" : "Tải xuống",
+                          (d, w) -> loadArea(store, point))
+                      .setNegativeButton("Hủy", null)
+                      .show();
+                } catch (IOException e) {
+                  toast(e.getMessage());
+                }
+              })
+          .setNegativeButton("Đóng", null)
+          .show();
+    } catch (IOException e) {
+      toast(e.getMessage());
+    }
+  }
+
+  private void loadArea(LocalStore store, Point point) {
+    AlertDialog progress =
+        new AlertDialog.Builder(this)
+            .setTitle("Đường bộ Việt Nam")
+            .setMessage("Đang mở vùng…")
+            .setNegativeButton("Hủy", (d, w) -> d.cancel())
+            .create();
+    progress.setOnCancelListener(
+        d -> {
+          if (download != null) download.cancel(true);
+        });
+    progress.show();
+    download =
+        downloads.submit(
+            () -> {
+              try {
+                store.download(
+                    point,
+                    RADIUS,
+                    status ->
+                        main.post(
+                            () -> {
+                              if (progress.isShowing()) progress.setMessage(status);
+                            }));
+                main.post(
+                    () -> {
+                      if (!progress.isShowing() || isDestroyed()) return;
+                      progress.dismiss();
+                      if (map != null)
+                        map.moveCamera(CameraUpdateFactory.newLatLngZoom(latLng(point), 14));
+                      offlineMode(true);
+                      toast("Đã mở đường bộ ngoại tuyến.");
+                    });
+              } catch (Exception ex) {
+                main.post(
+                    () -> {
+                      if (progress.isShowing() && !isDestroyed()) {
+                        progress.dismiss();
+                        toast("Chưa tải đủ dữ liệu. Thử tải lại vùng.");
+                      }
+                    });
+              }
+            });
+  }
+
   private List<Route> alternatives = java.util.Collections.emptyList();
 
   // Keep selection across a configuration change, never serialize keys or Google geometry.
@@ -70,7 +343,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
 
   @Override
   public Object onRetainCustomNonConfigurationInstance() {
-    return googleRouting && route != null
+    return route != null && route.vietKey.isEmpty()
         ? new Preview(
             routesKey,
             alternatives,
@@ -115,6 +388,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
           deviceStatus(nav.link.status);
           serviceReady = true;
           if (openS5) connectMap();
+          if (offline && !active() && google() != null) nav.maps.google(null);
           if (google() != null && map != null) load();
           if (quickSearch && !active() && destination == null) planner.openSearch();
           quickSearch = false;
@@ -153,6 +427,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
     MapLibre.getInstance(getApplicationContext());
     location = getSystemService(LocationManager.class);
     quickSearch = state == null && getIntent().getBooleanExtra("search", false);
+    offline = getSharedPreferences("planner", 0).getBoolean("offline", false);
     view = new MapView(this);
     planner.mount(this, view);
     getWindow()
@@ -161,7 +436,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
     profile = getSharedPreferences("planner", MODE_PRIVATE).getString("mode", "motorcycle");
     if (getLastCustomNonConfigurationInstance() instanceof Preview savedTrip) {
-      googleRouting = true;
+      googleRouting = savedTrip.selected.google;
       routesKey = savedTrip.key;
       alternatives = savedTrip.routes;
       route = savedTrip.selected;
@@ -201,6 +476,13 @@ public final class MapActivity extends ComponentActivity implements LocationList
         m -> {
           map = m;
           map.addOnCameraIdleListener(googleLayer::refresh);
+          map.addOnCameraIdleListener(localLayer::refresh);
+          map.setOnPolylineClickListener(
+              line -> {
+                Route selected = lines.get(line.getId());
+                if (selected == null || active() || simulation != null) return;
+                chooseRoute(selected);
+              });
           map.addOnCameraMoveStartedListener(
               reason -> {
                 rendered = false;
@@ -246,10 +528,11 @@ public final class MapActivity extends ComponentActivity implements LocationList
     ready = false;
     rendered = false;
     googleLayer.detach();
+    localLayer.detach();
     int request = ++loadToken;
     GoogleTiles session = google();
     map.setStyle(
-        session != null || googleRouting
+        session != null || googleRouting || offline
             ? new Style.Builder().fromJson(GoogleLayer.BASE)
             : satellite()
                 ? new Style.Builder().fromJson(SatelliteStyle.JSON)
@@ -257,7 +540,8 @@ public final class MapActivity extends ComponentActivity implements LocationList
         s -> {
           if (request != loadToken || isDestroyed() || google() != session) return;
           ready = true;
-          googleLayer.attach(map, s, session);
+          if (offline) localLayer.attach(this, map, s);
+          else googleLayer.attach(map, s, session);
           draw(!active() && simulation == null);
           if (visible && simulation != null)
             showPosition(simulation.location(), simulation.course(), true);
@@ -361,6 +645,8 @@ public final class MapActivity extends ComponentActivity implements LocationList
     }
     unbindService(connection);
     loadToken++;
+    downloads.shutdownNow();
+    localLayer.destroy();
     googleLayer.destroy();
     view.onDestroy();
     super.onDestroy();
@@ -399,6 +685,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   private void changed() {
+    planner.setEditing(false);
     if (nav != null && !active()) nav.maps.invalidate();
     invalidatePlan();
     alternatives = java.util.Collections.emptyList();
@@ -420,6 +707,9 @@ public final class MapActivity extends ComponentActivity implements LocationList
     planner.setGoogle(google() != null);
     planner.setGoogleRouting(googleRouting);
     planner.setAlternatives(alternatives);
+    planner.setOffline(offline);
+    planner.setLocked(route != null && route.locked);
+    planner.setObjective(OBJECTIVES[Options.read(this).mode]);
     planner.setSatellite(satellite());
     planner.setActive(active());
     planner.setRoadText(active() ? nav.roadText : "");
@@ -431,8 +721,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
     planner.setTarget(destination == null ? "" : target);
     planner.setViaCount(via.size());
     planner.setProfile(profile);
-    planner.setPreferDistance(
-        getSharedPreferences("planner", 0).getBoolean("preferDistance", true));
+
     planner.setRoute(route);
     planner.setGuidance(active() ? nav.guidance : "");
     planner.setRemaining(
@@ -560,6 +849,18 @@ public final class MapActivity extends ComponentActivity implements LocationList
     if (!ready) return;
     redrawRoute = false;
     map.clear();
+    lines.clear();
+    localLayer.data(route == null ? null : route.local);
+    if (route != null && !active() && simulation == null && !route.google) {
+      for (Route other : alternatives)
+        if (other != route) {
+          List<LatLng> points = new ArrayList<>();
+          for (Point p : other.points) points.add(latLng(p));
+          Polyline branch =
+              map.addPolyline(new PolylineOptions().addAll(points).color(0xff91a2bf).width(5));
+          lines.put(branch.getId(), other);
+        }
+    }
     current = null;
     if (route != null) {
       List<LatLng> line = new ArrayList<>();
@@ -597,31 +898,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
     startActivity(intent);
   }
 
-  void priority(boolean distance) {
-    if (!canChange()
-        || route == null
-        || route.google
-        || !route.vietKey.isEmpty()
-        || pendingRoute != null) return;
-    getSharedPreferences("planner", 0).edit().putBoolean("preferDistance", distance).apply();
-    Route next = distance ? route.shortest : route.fastest;
-    if (next == route) {
-      refresh();
-      return;
-    }
-    if (nav != null) nav.maps.invalidate();
-    invalidatePlan();
-    alternatives = java.util.Collections.emptyList();
-    route = null;
-    draw(true);
-    plan(next);
-  }
-
   void plan() {
-    plan(null);
-  }
-
-  private void plan(Route candidate) {
     if (simulation != null
         || active()
         || destination == null
@@ -645,7 +922,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
       planner.setError("Hai điểm quá gần nhau. Chọn điểm khác.");
       return;
     }
-    final boolean requestGoogle = googleRouting;
+    final boolean requestGoogle = googleRouting, local = offline;
     final String apiKey = routesKey;
     if (requestGoogle && apiKey.isEmpty()) {
       planner.setError("Nhập lại khóa Google Routes trong Tùy chọn tuyến.");
@@ -664,13 +941,15 @@ public final class MapActivity extends ComponentActivity implements LocationList
                 List<Route> options =
                     requestGoogle
                         ? GoogleRoutes.fetch(getApplicationContext(), apiKey, a, b, selected, stops)
-                        : java.util.Collections.emptyList();
+                        : !key.isEmpty()
+                            ? java.util.Collections.singletonList(
+                                Services.plan(getApplicationContext(), a, b, selected, key, stops))
+                            : Services.choices(
+                                getApplicationContext(), a, b, selected, stops, local);
                 Route result =
-                    requestGoogle
-                        ? Services.prepare(getApplicationContext(), options.get(0), selected)
-                        : candidate == null
-                            ? Services.plan(getApplicationContext(), a, b, selected, key, stops)
-                            : Services.prepare(getApplicationContext(), candidate, selected);
+                    !key.isEmpty()
+                        ? options.get(0)
+                        : Services.prepare(getApplicationContext(), options.get(0), selected);
                 main.post(
                     () -> {
                       if (token != generation || isFinishing() || active()) return;
@@ -693,13 +972,17 @@ public final class MapActivity extends ComponentActivity implements LocationList
                       planner.setError(
                           requestGoogle
                               ? GoogleRoutes.message(e)
-                              : !key.isEmpty()
-                                  ? "VIETMAP chưa trả tuyến. Kiểm tra khóa hoặc đổi nguồn trong Tùy"
-                                      + " chọn."
-                                  : getString(
-                                      e instanceof Route.Motorway
-                                          ? R.string.motorway
-                                          : R.string.busy));
+                              : (local || e instanceof Services.NoChoice)
+                                  ? (e.getMessage() == null
+                                      ? "Chưa tìm được tuyến ngoại tuyến"
+                                      : e.getMessage())
+                                  : !key.isEmpty()
+                                      ? "VIETMAP chưa trả tuyến. Kiểm tra khóa hoặc đổi nguồn trong"
+                                            + " Tùy chọn."
+                                      : getString(
+                                          e instanceof Route.Motorway
+                                              ? R.string.motorway
+                                              : R.string.busy));
                       refresh();
                     });
               }
@@ -723,6 +1006,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
       generation++;
       following = true;
       nav.begin(route, profile, destination);
+      draw(false);
       refresh();
     } catch (RuntimeException e) {
       toast("Cần bật GPS và cấp quyền vị trí chính xác.");
@@ -847,7 +1131,8 @@ public final class MapActivity extends ComponentActivity implements LocationList
 
   private void syncTrip() {
     route = nav.guide.route;
-    if (googleRouting != route.google) {
+    if (googleRouting != route.google || offline != (route.local != null)) {
+      offline = route.local != null;
       googleRouting = route.google;
       alternatives =
           route.google
@@ -948,6 +1233,10 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void toggleSatellite() {
+    if (offline) {
+      offlineMenu();
+      return;
+    }
     if (google() != null) {
       useGoogle("");
       return;
@@ -993,6 +1282,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
     following = true;
     simulation = new RouteSimulation(route, profile, SystemClock.elapsedRealtime());
     nav.maps.begin(route);
+    draw(false);
     planner.setSimulating(true);
     previewTick();
   }
@@ -1131,10 +1421,10 @@ public final class MapActivity extends ComponentActivity implements LocationList
         .show();
   }
 
-  void chooseGoogle(Route next) {
+  void chooseRoute(Route next) {
     if (!canChange()
         || pendingRoute != null
-        || !googleRouting
+        || next.google != googleRouting
         || next == route
         || !alternatives.contains(next)) return;
     if (nav != null) nav.maps.invalidate();
@@ -1149,6 +1439,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
                     () -> {
                       if (token != generation || isFinishing() || active()) return;
                       pendingRoute = null;
+                      if (!next.google) next.locked = true;
                       route = next;
                       draw(true);
                       refresh();
@@ -1237,7 +1528,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void preload() {
-    if (google() != null || googleRouting) return;
+    if (offline || google() != null || googleRouting) return;
     if (simulation != null || active() || nav == null || nav.mirroring || route == null) return;
     nav.maps.preload(route);
     deviceStatus(nav.link.status);
@@ -1392,6 +1683,16 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void info() {
+    if (offline) {
+      new AlertDialog.Builder(this)
+          .setTitle("Đường bộ ngoại tuyến")
+          .setMessage(
+              "© OpenStreetMap contributors · ODbL 1.0. Tính tuyến và vẽ bản đồ trên điện thoại."
+                  + " Gói vùng được tải từ GitHub theo yêu cầu. Luôn tuân theo biển báo thực tế.")
+          .setPositiveButton("Đóng", null)
+          .show();
+      return;
+    }
     if (googleRouting) {
       new AlertDialog.Builder(this)
           .setTitle("Google Maps · Google Routes")
@@ -1430,11 +1731,13 @@ public final class MapActivity extends ComponentActivity implements LocationList
                 + "https://maps.eox.at · CC BY-NC-SA 4.0. Ảnh năm 2025 đã phủ đường phố và chỉ dẫn,"
                 + " chỉ dùng phi thương mại. Nền vệ tinh gửi vùng bản đồ tới EOX.\n\n"
                 + "MapLibre · OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors (ODbL)."
-                + " Tải bản đồ trực tuyến theo vùng bạn xem. Từ khóa tìm kiếm được gửi đến Photon."
-                + " Hai điểm được gửi đến Valhalla cho xe máy hoặc OSRM cho phương tiện khác.\n\n"
-                + "Khi lệch tuyến, vị trí GPS và điểm đến được gửi lại để tìm đường, cả khi khóa"
-                + " màn hình. XMS chỉ gửi cho đồng hồ bạn chọn. Ảnh tự động được dọn sau phiên. Ảnh"
-                + " lưu thủ công vẫn giữ lại. GPX chứa toàn bộ tọa độ tuyến.\n\n"
+                + " Tải bản đồ trực tuyến theo vùng bạn xem. Photon nhận từ khóa và điểm đi hoặc"
+                + " tâm bản đồ. Nominatim nhận từ khóa khi bấm tìm thêm. Tọa độ được gửi tới"
+                + " Valhalla cho xe máy, OSRM và Valhalla cho ô tô, OSRM cho xe đạp và đi bộ. Máy"
+                + " chủ GraphHopper tùy chọn nhận hai điểm với xe máy.\n\n"
+                + "Nếu không khóa tuyến, khi đi lệch, GPS và điểm đến được gửi lại để tìm đường, cả"
+                + " khi khóa màn hình. XMS chỉ gửi cho đồng hồ bạn chọn. Ảnh tự động được dọn sau"
+                + " phiên. Ảnh lưu thủ công vẫn giữ lại. GPX chứa toàn bộ tọa độ tuyến.\n\n"
                 + "Giới hạn tốc độ và cảnh báo Việt Nam từ OSM qua Geofabrik, ODbL 1.0. Dữ liệu"
                 + " chưa đầy đủ. Nếu chọn VIETMAP, tọa độ và khóa tạm thời được gửi đến dịch vụ"
                 + " Route v4 của VIETMAP. Google Maps chỉ chuyển điểm đến hoặc nội dung chỉ dẫn qua"

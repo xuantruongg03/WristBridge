@@ -15,9 +15,11 @@ final class WatchFeed {
   private final Runnable expiry = this::pause;
   private WatchPlan plan;
   private int interval;
-  private boolean rendering, sendingLive;
+  private boolean rendering, sendingLive, firstAttempted, sendingPreview;
   private String shownId;
   private long lastPin;
+  private WatchPlan.Frame previousPin;
+  private double previousCourse;
   private Route route;
   private double roadAt = -1, travel = Double.NaN;
   private WatchPlan.Frame[] sheets;
@@ -65,7 +67,7 @@ final class WatchFeed {
   }
 
   void preload(Route path) {
-    if (path.google) return;
+    if (path == null || path.google || path.local != null) return;
     if (preparing) {
       invalidate();
       link.state("Đã hủy tải trước");
@@ -214,7 +216,7 @@ final class WatchFeed {
       }
     }
     if (cached != null) invalidate();
-    if ((rendering || sendingLive) && plan.superseded(now)) {
+    if (!sendingPreview && (rendering || sendingLive) && plan.superseded(now)) {
       revision++;
       if (rendering) renderer.stop();
       if (sendingLive) link.cancelLive();
@@ -228,6 +230,15 @@ final class WatchFeed {
   private void pin(long now) {
     WatchPlan.Frame shown = plan.visibleFrame(), fix = plan.current(now);
     if (shown == null || shownId == null || fix == null || fix.time <= lastPin) return;
+    // Keep stationary updates below the 12 second expiry without waking the radio on every fix.
+    if (lastPin >= 0
+        && previousPin != null
+        && fix.time - lastPin < 4000
+        && previousPin.center.distance(fix.center) < 1.5
+        && (Double.compare(previousCourse, travel) == 0
+            || Math.abs(Math.IEEEremainder(previousCourse - travel, 360)) < 2)) return;
+    previousPin = fix;
+    previousCourse = travel;
     // Short wake period for a position-only message. Never shorten the image transfer lock.
     if (!rendering && !link.busy()) awake.acquire(1200);
     lastPin = fix.time;
@@ -246,7 +257,8 @@ final class WatchFeed {
 
   private void pump() {
     if (plan == null || !link.connected() || route == null) return;
-    if ((satellite != null || route.google) && !link.canDisplayGoogle()) return;
+    if (route.local == null && (satellite != null || route.google) && !link.canDisplayGoogle())
+      return;
     if (shownCredit != null && shownCredit.seconds() < 6) {
       plan.delivered(null);
       shownCredit = null;
@@ -254,6 +266,10 @@ final class WatchFeed {
     }
     WatchPlan.Frame frame = plan.take(now(), rendering || link.busy());
     if (frame == null) return;
+    final boolean quick =
+        !firstAttempted && shownId == null && !(route.google && satellite == null);
+    sendingPreview = quick;
+    firstAttempted = true;
     rendering = true;
     awake.acquire(26000);
     WatchPlan request = plan;
@@ -267,11 +283,13 @@ final class WatchFeed {
                   : renderer.credit();
           rendering = false;
           if (jpeg == null || link.busy() || !link.connected() || plan.current(now()) == null) {
+            sendingPreview = false;
             plan.failed(now());
             release();
             return;
           }
-          if (!plan.coversLatest(frame, now())) {
+          if (!(quick ? plan.coversFirst(frame, now()) : plan.coversLatest(frame, now()))) {
+            sendingPreview = false;
             release();
             pump();
             return;
@@ -283,29 +301,33 @@ final class WatchFeed {
               credit != null,
               id -> {
                 if (request != plan || revision != version) return;
-                sendingLive = false;
+                sendingLive = sendingPreview = false;
                 release();
                 if (id == null) {
                   plan.failed(now());
                   return;
                 }
-                if (!plan.coversLatest(frame, now()) || (credit != null && credit.seconds() < 1)) {
+                if (!(quick ? plan.coversFirst(frame, now()) : plan.coversLatest(frame, now()))
+                    || (credit != null && credit.seconds() < 1)) {
                   // The watch still shows the last confirmed pair. Its staged frame expires.
                   pump();
                   return;
                 }
-                if (satellite != null && fallback)
+                if (!quick && satellite != null && fallback)
                   link.state("S5 · Nền Google chưa có ảnh hợp lệ, chỉ hiện tuyến");
                 shownId = id;
                 shownCredit = credit;
-                plan.delivered(frame, fallback);
+                if (quick) plan.firstDelivered(frame);
+                else plan.delivered(frame, fallback);
                 lastPin = -1;
                 // Send the freshest fix, not the position from the start of the transfer.
                 pin(now());
                 pump();
               });
         };
-    if (satellite != null) renderer.google(route, frame.lookAhead(), satellite, done);
+    if (quick) renderer.first(route, frame.lookAhead(), done);
+    else if (satellite != null && route.local == null)
+      renderer.google(route, frame.lookAhead(), satellite, done);
     else renderer.render(route, frame.lookAhead(), done);
   }
 
@@ -315,6 +337,7 @@ final class WatchFeed {
 
   void pause() {
     revision++;
+    firstAttempted = sendingPreview = false;
     shownCredit = null;
     if (route != null && cached == null && !preparing) link.purge();
     invalidate();

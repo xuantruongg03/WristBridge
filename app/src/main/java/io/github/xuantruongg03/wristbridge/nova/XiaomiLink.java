@@ -434,6 +434,7 @@ final class XiaomiLink {
         receipt != null
             && !google
             && !schematic
+            && !app.getSharedPreferences("planner", 0).getBoolean("offline", false)
             && app.getSharedPreferences("planner", 0).getBoolean("satellite", true);
     frameId =
         slot < 0

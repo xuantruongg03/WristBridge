@@ -6,7 +6,23 @@
 
 Chạm **Bản đồ** ở giữa thanh điều hướng để mở màn hình riêng. Nhập tên hoặc dán tọa độ, chọn kết quả để tự lấy vị trí và tính tuyến. Chạm **Bắt đầu** sau khi xem quãng đường, thời gian và giờ đến. Lần đầu mặc định là xe máy, lần sau dùng phương tiện đã chọn gần nhất. Chạm điểm đi để dùng vị trí khác, nhấn giữ bản đồ để chọn điểm đến. Hai mũi tên đảo chiều tuyến. Mở danh sách chặng để kiểm tra từng lần rẽ.
 
-**Ưu tiên ngắn** được chọn ban đầu. **Ưu tiên nhanh** so sánh thời gian dự kiến trước khi làm tròn số phút. Với Valhalla cho xe máy và OSRM cho các chế độ còn lại, ứng dụng yêu cầu thêm tối đa hai phương án, loại tuyến không phù hợp rồi so sánh. Có thể chuyển tiêu chí trước khi bắt đầu mà không tải lại cùng hành trình. Ứng dụng ghi nhớ lựa chọn khi tính lại tuyến. Nếu máy chủ từ chối yêu cầu nhiều phương án, ứng dụng thử lại với một tuyến. VIETMAP vẫn dùng kết quả mặc định. Dữ liệu đường, hạn chế xe và thời gian ước tính có thể khác Google Maps.
+### Chọn đường và giữ tuyến
+
+1. Tìm theo tên địa điểm, địa chỉ hoặc tọa độ. Gợi ý Photon ưu tiên gần điểm đi hoặc tâm bản đồ. Bấm **Tìm thêm ở Việt Nam · Nominatim** để tra cứu thủ công. Mục đã lưu và tối đa sáu kết quả gần đây hỗ trợ tìm không dấu. Dùng **Xóa lịch sử** để xóa danh sách gần đây.
+2. Mở **⋮ → Ưu tiên và tránh đường** hoặc chạm tiêu chí trên bảng tuyến. Chọn **Ngắn nhất**, **Nhanh nhất**, **Dễ đi** hoặc **Ít rẽ**. Ứng dụng xếp hạng các tuyến tìm được, loại đường gần trùng và hiển thị tối đa bốn lựa chọn. Dễ đi ưu tiên ít thao tác và tính thêm chi phí cho đường nhỏ khi có dữ liệu. Thời gian là ước tính, không có giao thông trực tiếp.
+3. Chạm một thẻ hoặc nét xám để chọn đường xanh. Chọn thủ công sẽ khóa tuyến. **Kéo chỉnh tuyến** mở dấu cộng, kéo bản đồ đến vị trí cần đi qua, sau đó bấm **Đi qua tâm bản đồ**. Có thể thêm tối đa ba điểm trước khi chạy. Sửa điểm hoặc bộ lọc sẽ tính lại, hãy kiểm tra đường và trạng thái khóa lần cuối.
+4. Khi **Đã khóa tuyến**, S5 vẫn báo đi lệch. Muốn tự tìm đường mới khi đi sai, tắt khóa trước khi bắt đầu. Google Routes và ngoại tuyến luôn giữ tuyến. Các điểm dừng chưa đi qua được giữ khi tự tính lại.
+5. Xe máy dùng Valhalla với cấu hình motorcycle, thử cả chi phí quãng đường và thời gian. Ô tô so sánh OSRM và Valhalla. Xe đạp và đi bộ dùng OSRM. Các bộ lọc phí, mặt đường, cao tốc và ưu tiên hẻm phụ thuộc dữ liệu và khả năng của từng nguồn. Không có bảo đảm tránh hết đường cấm hay tìm được đường ngắn nhất tuyệt đối. Luôn kiểm tra biển báo.
+6. Nếu tự vận hành GraphHopper, vào **⋮ → GraphHopper · Máy chủ riêng**, nhập địa chỉ gốc HTTPS có cấu hình `motorcycle`. Máy chủ này nhận điểm đi và đích khi chọn xe máy, không có điểm dừng và không bật bộ lọc tránh đường. Chọn **Tắt** để xóa địa chỉ. VIETMAP và Google Routes vẫn là nguồn riêng.
+
+### Bản đồ ngoại tuyến
+
+1. Khi còn mạng, đưa tâm bản đồ đến nơi sắp đi rồi mở **⋮ → Bản đồ ngoại tuyến → Tải quanh tâm bản đồ**. Có thể chọn theo điểm đi, đích hoặc một trong ba vùng mẫu. Kiểm tra dung lượng rồi tải. Mỗi lần chọn phủ vùng khoảng 18 × 18 km và có thể gồm cả các ô lân cận.
+2. Khi tải xong, ứng dụng chuyển sang chế độ ngoại tuyến. Thử **xe máy** hoặc **ô tô**, nhập hai tọa độ trong vùng rồi chọn **Mô phỏng**. Có thể tra tên đường gần điểm đi hoặc tâm bản đồ. Kết quả tên đường là vị trí gần nhất trên đường có tên, không tra số nhà. Điểm đầu và cuối cần ở trong vòng 140 m từ nút đường phù hợp. Nếu khoảng cách vượt 35 m, hãy kiểm tra cảnh báo trước khi đi. Chọn lại điểm đến khi nằm xa đường, chẳng hạn giữa sông.
+3. Điện thoại tính đường và vẽ đường bộ cho cả hai màn hình. S5 vẫn cần kết nối với điện thoại qua Mi Fitness. Không có ảnh vệ tinh mới, cảnh báo giao thông trực tiếp hay tra cứu liên kết trong chế độ này. Tải thêm vùng liên tiếp nếu hai điểm cách xa. Giới hạn bộ nhớ phù hợp hành trình nội đô, khu vực quá rộng hoặc quá dày đường có thể phải chia chặng.
+4. Mở **⋮ → Bản đồ ngoại tuyến** để xem dung lượng, xóa các vùng đã tải hoặc trở về trực tuyến. Gói đã tải nằm trên điện thoại đến khi bạn xóa. S5 chỉ nhận ảnh và chỉ dẫn của phiên hiện tại.
+
+Các [gói đường bộ Việt Nam](https://github.com/xuantruongg03/WristBridge/tree/vietnam-roads-v1/offline) là cơ sở dữ liệu dẫn xuất © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Nguồn [Geofabrik](https://download.geofabrik.de/asia/vietnam.html) ngày 26/12/2026. GitHub nhận yêu cầu tải gói vùng. Tạo lại bằng `python tools/offline.py vietnam-261226.osm.pbf` với osmium 4.4.0. Ứng dụng đối chiếu kích thước và SHA-256 trước khi dùng. Có xử lý đường một chiều và hạn chế rẽ tại nút giao, chưa xử lý đầy đủ hạn chế theo giờ hoặc qua nhiều đoạn đường.
 
 Trên đồng hồ tròn Amazfit, dùng **Đồng hồ → Amazfit Cheetah Round** trong bản đồ để chia sẻ tuyến GPX hoặc thử [ứng dụng Zepp OS riêng](../cheetah/README.md). Trong bản thử Cheetah 0.23.0, dán WB3 rồi bật **Vệ tinh EOX** trong cài đặt WristBridge của Zepp. Có thể bật **Mô phỏng** để xem tuyến khi chưa có GPS. Nền này chỉ áp dụng trong ứng dụng riêng trên Cheetah.
 
@@ -14,7 +30,7 @@ Trên đồng hồ tròn Amazfit, dùng **Đồng hồ → Amazfit Cheetah Round
 
 1. Khi đã chọn tuyến, kiểm tra lại điểm đi. Dùng vị trí thực nếu muốn dẫn đường từ nơi đang đứng. Nếu dùng đồng hồ, kết nối theo hướng dẫn dành cho thiết bị trước khi đi.
 2. Bấm **Bắt đầu** và cho phép định vị chính xác khi ứng dụng hỏi. Bật thông báo để dùng các chỉ dẫn và nút dừng. Đợi giao diện cập nhật vị trí rồi mới khóa điện thoại. Android có thể hạn chế chạy nền nếu bật tiết kiệm pin.
-3. Với Google Routes, ứng dụng cảnh báo và giữ tuyến. Với các nguồn khác, khi lệch tuyến đủ lâu và tín hiệu GPS đủ tốt, ứng dụng yêu cầu tính lại tuyến theo tiêu chí đã chọn. Kiểm tra biển báo thực tế và chỉ thao tác khi đã dừng ở nơi an toàn.
+3. Khi đã khóa đường, dùng ngoại tuyến hoặc Google Routes, ứng dụng cảnh báo và giữ tuyến. Khi không khóa đường, khi lệch tuyến đủ lâu và tín hiệu GPS đủ tốt, ứng dụng yêu cầu tính lại tuyến theo tiêu chí đã chọn. Kiểm tra biển báo thực tế và chỉ thao tác khi đã dừng ở nơi an toàn.
 4. Khi xong, chọn **Dừng** trong ứng dụng hoặc trên thông báo trên điện thoại. Tệp GPX và mã WB3 đã chia sẻ trước đó không tự đổi khi điện thoại tính lại tuyến.
 
 ## Thử tuyến không cần GPS
@@ -55,9 +71,11 @@ Mặc định vẫn dùng EOX. Tùy chọn Google Maps dùng [Map Tiles API](htt
 - Mặc định **Theo hướng đi**. Khi ảnh đã xoay theo hướng đi, mũi tên trắng hướng lên. Điện thoại xoay ảnh trước khi gửi. S5 ghép vị trí và cảnh báo theo đúng ảnh đang hiển thị, giữ khung ảnh cố định như bản 0.20.0. Khi rẽ hoặc chuyển sang hướng Bắc, góc nhìn đổi sau khi nhận ảnh mới. Ảnh tải trước giữ hướng Bắc. Dừng đèn đỏ giữ hướng gần nhất khi GPS còn hợp lệ. Mũi tên vàng ở dải dưới chỉ thao tác sắp tới.
 - Chạm vùng bản đồ rồi chạm **Theo hướng đi** để chuyển sang **Cố định Bắc** hoặc chạm lại để đổi về. Bắc cố định chỉ áp dụng khi xem bảng zoom. Khi đóng hoặc nhận chỉ dẫn mới, bản đồ trở lại **Theo hướng đi**. Khi chưa có hướng GPS đáng tin cậy, vị trí là chấm tròn.
 - Chạm **+** hoặc **−** trên S5 để đổi tỉ lệ so với mức tự động. Chạm hệ số giữa hai nút để trở lại **Tự động**. Chạm vùng trống để đóng. Thay đổi này chỉ áp dụng cho ảnh S5 trong phiên hiện tại. Đợi điện thoại gửi ảnh mới qua Mi Fitness. Đổi mức khi đang dùng ảnh tải trước sẽ chuyển sang truyền trực tiếp.
-- Dùng WristBridge cùng WristKit từ 0.25.0 rồi chạy dẫn đường hoặc mô phỏng. Chế độ chỉ nhận thông báo Google Maps và ảnh tĩnh không có các nút này.
+- Dùng WristBridge cùng WristKit từ 1.0.0 rồi chạy dẫn đường hoặc mô phỏng. Chế độ chỉ nhận thông báo Google Maps và ảnh tĩnh không có các nút này.
 
 ## Chỉ dẫn và rung trên S5
+
+Từ bản 1.0.0, sau khi có vị trí, điện thoại gửi sơ đồ nhỏ trước, sau đó gửi ảnh chi tiết. Khi ảnh đang truyền, S5 giữ tên đường, thao tác và khoảng cách trên nền riêng. Nếu dùng Google Routes mà chưa bật nền Google, S5 chỉ nhận sơ đồ. Thời gian thực tế phụ thuộc GPS, mạng, Mi Fitness và mức tiết kiệm pin. Trong lúc chờ, hãy đi theo biển báo thực tế.
 
 | Rẽ sau 3,2 km | Vòng xuyến, lối ra 2 |
 | --- | --- |
@@ -65,7 +83,7 @@ Mặc định vẫn dùng EOX. Tùy chọn Google Maps dùng [Map Tiles API](htt
 
 *Hình mô phỏng giao diện. Số lớn là khoảng cách đến thao tác sắp tới. Dòng xanh phía dưới là quãng đường và thời gian ước tính đến đích. Mũi tên nhỏ cạnh chữ “rồi” báo thao tác sau đó nếu hai lần rẽ cách nhau tối đa 400 m.*
 
-Trong chế độ trực tiếp, khi GPS đủ tin cậy, vị trí cách điểm khớp trên tuyến tối đa 12 m và hướng lệch tối đa 35°, điện thoại đặt mũi tên trên đoạn đường đó. GPS gốc vẫn dùng để phát hiện lệch tuyến. Trong lúc truyền ảnh, mũi tên dùng một trong 64 góc tương ứng với hướng đi trên ảnh đang hiển thị. Chấm xanh chỉ dùng khi thiếu hướng đáng tin cậy. Khi rẽ gấp từ 35°, ứng dụng có thể dừng truyền ảnh cũ. Hai lần bắt đầu truyền ảnh tự động cách nhau tối thiểu 2 giây. Độ trễ thực tế phụ thuộc GPS, nguồn ảnh và Mi Fitness.
+Trong chế độ trực tiếp, khi GPS đủ tin cậy, vị trí cách điểm khớp trên tuyến tối đa 12 m và hướng lệch tối đa 35°, điện thoại đặt mũi tên trên đoạn đường đó. GPS gốc vẫn dùng để phát hiện lệch tuyến. Trong lúc truyền ảnh, mũi tên dùng một trong 64 góc tương ứng với hướng đi trên ảnh đang hiển thị. Chấm xanh chỉ dùng khi thiếu hướng đáng tin cậy. Khi rẽ gấp từ 35°, ứng dụng có thể dừng truyền ảnh cũ. Sau ảnh đầu và lần nâng độ chi tiết, hai lần gửi ảnh tự động cách nhau tối thiểu 2 giây khi rẽ. Độ trễ thực tế phụ thuộc GPS, nguồn ảnh và Mi Fitness.
 
 Mở **Bản đồ → Đồng hồ → Xiaomi Watch S5 → Rung theo hướng rẽ**. Tùy chọn được lưu trên điện thoại, mặc định bật. Dùng **Thử từng kiểu rung trên S5** khi đã kết nối và chưa bắt đầu dẫn đường.
 
@@ -86,14 +104,14 @@ Số mét trắng trên nền đen chuyển vàng khi tới mốc gần. Mỗi �
 
 1. Trong Google Maps mở tuyến và chọn **Chia sẻ đường đi → WristBridge**. Có thể dán liên kết HTTPS vào ô tìm điểm đến. Với liên kết rút gọn, ứng dụng theo tối đa ba lần chuyển hướng trên các tên miền Google Maps được hỗ trợ.
 2. Xem bảng **Hành trình từ Google Maps**. Kiểm tra điểm đi, tối đa ba điểm dừng và điểm đến theo thứ tự. Nếu không có điểm đi, ứng dụng dùng GPS. Bấm **Tìm theo tên trên Photon** và chọn kết quả cho từng điểm chỉ có tên. Khi đó tên được gửi tới Photon. Kiểm tra phương tiện, đặc biệt khi liên kết không ghi rõ xe máy hoặc ô tô.
-3. Chọn **Tính tuyến**. Nguồn mặc định nhận tọa độ các điểm và tính đường nối chúng. Valhalla dùng cho xe máy, OSRM cho ô tô, xe đạp và đi bộ. Với nhiều chặng, chọn nguồn mặc định hoặc Google Routes. Chấm cam là điểm dừng. Khi tính lại do lệch đường, ứng dụng giữ các điểm dừng chưa qua. Chọn **Bỏ điểm dừng** để tính lại chỉ với hai đầu.
+3. Chọn **Tính tuyến**. Nguồn mặc định nhận tọa độ các điểm và tính đường nối chúng. Valhalla dùng cho xe máy, OSRM và Valhalla cho ô tô, OSRM cho xe đạp và đi bộ. Với nhiều chặng, chọn nguồn mặc định hoặc Google Routes. Chấm cam là điểm dừng. Khi tính lại do lệch đường, ứng dụng giữ các điểm dừng chưa qua. Chọn **Bỏ điểm dừng** để tính lại chỉ với hai đầu.
 4. Xem trước và chọn **Mô phỏng** hoặc **Bắt đầu**. Nếu muốn giữ điểm xuất phát đang chọn và chỉ nhận đích mới, chọn **Chỉ dùng điểm đến** khi nhập liên kết.
 
 Liên kết phải cung cấp các điểm có thể đọc được, chẳng hạn đường dẫn `/maps/dir/…` hoặc các tham số `origin`, `waypoints`, `destination`. Ứng dụng không lấy tâm khung nhìn làm đích. Liên kết chỉ chứa địa điểm sẽ mở tìm kiếm đích. Với link không đọc được, hãy dán tọa độ. Không thể lấy chính xác toàn bộ nét xanh, tuyến thay thế, tùy chọn tránh đường hoặc giao thông trực tiếp chỉ từ link chia sẻ.
 
 **B · Đi theo chỉ dẫn của Google Maps.** Mở Bản đồ trên S5, kết nối XMS và chọn **Theo chỉ dẫn Google Maps** trong mục Đồng hồ trên điện thoại. Cấp quyền đọc thông báo của Android, quay lại bật phiên và bắt đầu dẫn đường trong Google Maps. Trình chuyển chỉ dẫn chỉ nhận thông báo Google Maps đang chạy hoặc thuộc nhóm chỉ đường của hồ sơ hiện tại, bỏ thông báo bí mật và thông báo nhóm. Ứng dụng gửi chữ, khoảng cách và hướng nhận diện được bằng tiếng Việt hoặc tiếng Anh cho S5. Thẻ riêng biến mất khi thông báo bị xóa hoặc sau 30 giây không cập nhật. Không lưu lịch sử chỉ dẫn Google. Dừng bằng thông báo WristBridge hoặc bắt đầu một tuyến trong ứng dụng. Chế độ này phụ thuộc nội dung thông báo của phiên bản Google Maps trên điện thoại. Không có ảnh nền, hình học tuyến hay cảnh báo OSM trong chế độ B. Với Cheetah Round, bật thông báo Google Maps trong Zepp.
 
-**Chọn nguồn cho phương án A hoặc tuyến tạo trong ứng dụng.** Mở **⋮ → Nguồn tuyến**. Nguồn mặc định là Valhalla cho xe máy và OSRM cho ô tô. Tùy chọn thử nghiệm [VIETMAP Route v4](https://maps.vietmap.vn/docs/map-api/route-version/route-v4/) cần khóa cá nhân có quyền truy cập. Khóa chỉ ở bộ nhớ cho phiên bản đồ, gửi qua HTTPS đến VIETMAP cùng hai tọa độ, chế độ xe và thời điểm xuất phát cho cả lần tìm đầu và các lần tính lại. Chi phí tùy gói VIETMAP. Chuyển về Mặc định để bỏ khóa. Đi bộ và xe đạp dùng OSRM trừ khi chọn Google Routes. Lớp đường phố dùng OpenFreeMap. Không có dữ liệu camera thương mại kèm khóa định tuyến.
+**Chọn nguồn cho phương án A hoặc tuyến tạo trong ứng dụng.** Mở **⋮ → Nguồn tuyến**. Nguồn mặc định là Valhalla cho xe máy, OSRM và Valhalla cho ô tô. Tùy chọn thử nghiệm [VIETMAP Route v4](https://maps.vietmap.vn/docs/map-api/route-version/route-v4/) cần khóa cá nhân có quyền truy cập. Khóa chỉ ở bộ nhớ cho phiên bản đồ, gửi qua HTTPS đến VIETMAP cùng hai tọa độ, chế độ xe và thời điểm xuất phát cho cả lần tìm đầu và các lần tính lại. Chi phí tùy gói VIETMAP. Chuyển về Mặc định để bỏ khóa. Đi bộ và xe đạp dùng OSRM trừ khi chọn Google Routes. Lớp đường phố dùng OpenFreeMap. Không có dữ liệu camera thương mại kèm khóa định tuyến.
 
 ## Bản đồ và cảnh báo
 
@@ -112,5 +130,5 @@ Liên kết phải cung cấp các điểm có thể đọc được, chẳng h�
 
 - Dịch vụ vị trí tiền cảnh yêu cầu GPS khoảng 2 giây một lần. Ảnh tự xoay theo hướng đi. Tốc độ gửi phụ thuộc GPS, mạng, Mi Fitness và S5. Khi dữ liệu cũ quá 12 giây, đồng hồ ẩn chấm hoặc chỉ dẫn tương ứng. Khi thiếu dữ liệu nền, ứng dụng có thể chỉ vẽ tuyến đường. Hãy dừng xe trước khi thao tác.
 - Mũi tên và số lớn cho biết khoảng cách đến thao tác kế tiếp. Dải dưới cho biết quãng đường đến đích. Xe máy và ô tô báo trước 200 m và nhắc lại ở 50 m khi tín hiệu đủ tốt. Xe đạp dùng 100/30 m, đi bộ 50/15 m. Rung tùy cài đặt S5. Tắt phản chiếu thông báo WristBridge trong Mi Fitness nếu thấy rung trùng.
-- MapLibre dùng dữ liệu theo vùng xem từ EOX cho nền vệ tinh mặc định, OpenFreeMap và OpenMapTiles, © OpenStreetMap contributors. Photon nhận từ khóa. Valhalla nhận tọa độ hai đầu cho xe máy, OSRM nhận tọa độ cho ô tô, xe đạp và đi bộ. Khi xác nhận lệch đường, ứng dụng gửi lại vị trí và điểm đến để tính lại tuyến kể cả khi khóa màn hình. Cần Internet và dữ liệu có thể thiếu biển cấm. Luôn tuân theo biển báo.
+- MapLibre dùng dữ liệu theo vùng xem từ EOX cho nền vệ tinh mặc định, OpenFreeMap và OpenMapTiles, © OpenStreetMap contributors. Photon nhận từ khóa và điểm đi hoặc tâm bản đồ để ưu tiên tìm gần. Nominatim chỉ nhận truy vấn khi bấm tìm thêm. Các nguồn định tuyến trực tuyến nêu trên nhận các tọa độ theo chế độ đã chọn. Khi không khóa tuyến và đã xác nhận lệch đường, ứng dụng gửi lại vị trí và điểm đến để tính lại tuyến kể cả khi khóa màn hình. Cần Internet và dữ liệu có thể thiếu biển cấm. Luôn tuân theo biển báo.
 - Vào **Đồng hồ** trong bản đồ để lưu GPX hoặc chia sẻ tuyến qua Zepp nếu mẫu Amazfit hỗ trợ. Tệp GPX và mã WB1, WB2 hoặc WB3 đều có tọa độ hành trình. Chỉ chia sẻ với ứng dụng bạn tin cậy.

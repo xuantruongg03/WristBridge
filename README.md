@@ -8,7 +8,9 @@ Tìm đường trên điện thoại, xem bản đồ trên **Xiaomi Watch S5** 
 
 Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên kết luôn trỏ tới bản phát hành mới nhất. Muốn giữ đúng một phiên bản, chọn tệp trong [lịch sử phát hành](https://github.com/xuantruongg03/WristBridge/releases).
 
-> **Cập nhật S5** · Sau khi cài APK, vào **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài**. Mở lại Bản đồ trên S5. Bản **0.25.0** chứa WristKit **mã 30**, hỗ trợ mũi tên xoay trong lúc nhận ảnh mới.
+> **Cập nhật S5** · Sau khi cài APK, vào **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài**. Mở lại Bản đồ trên S5. Bản **1.0.0** chứa WristKit **mã 31**. Cần cập nhật cả đồng hồ để tên đường và quãng đường còn lại hiển thị trên lớp nền riêng.
+
+**Tìm đường không dùng Google** · Mở **Bản đồ**, chọn đích rồi chạm một tuyến xám hoặc thẻ quãng đường. Nét xanh là tuyến được chọn. Chọn **Kéo chỉnh tuyến** để đi qua một điểm. Muốn giữ đường vừa chọn, bật **Khóa tuyến** trước khi bắt đầu. Xem [tùy chọn tuyến và bản đồ ngoại tuyến](docs/dan-duong.md#tìm-đường).
 
 ## Chọn đúng đồng hồ
 
@@ -79,6 +81,8 @@ WristBridge dùng thứ tự các điểm trong liên kết và tự tính đư�
 *Hình mô phỏng. Cả hai mẫu dùng nền EOX và dữ liệu đường OpenStreetMap. Xem [nguồn dữ liệu, giới hạn và quyền riêng tư](docs/dan-duong.md). Chưa kiểm chứng đầy đủ các thao tác trên hai đồng hồ thật.*
 
 ## Thay đổi gần đây
+
+- **1.0.0** gộp các hạng mục 0.26–0.30 cho Android và S5. Tìm tên không dấu trong mục đã lưu và gần đây, so sánh tuyến, thêm điểm đi qua, khóa tuyến, tải đường bộ Việt Nam và dẫn đường ngoại tuyến cho xe máy hoặc ô tô. S5 nhận sơ đồ trước ảnh chi tiết. Bản Zepp OS giữ phiên bản 0.23.0.
 
 - **0.25.0** hỗ trợ chọn và giữ tuyến Google Routes trên S5. Mũi tên xoay theo góc của ảnh đang hiển thị, kể cả lúc truyền ảnh. Bản Cheetah giữ phiên bản 0.23.0.
 - **0.24.0** sửa mũi tên lệch đường khi ảnh về chậm trên S5. Điện thoại dùng hướng đoạn đường ngay tại vị trí đã khớp. Bảng chỉ dẫn có dòng riêng cho thao tác và lối ra. Nhập điểm đi, điểm đến và các điểm dừng từ liên kết Google Maps. Bản Cheetah giữ phiên bản 0.23.0.

@@ -51,9 +51,27 @@ final class WatchRenderer {
     app = context.getApplicationContext();
   }
 
+  void first(Route route, WatchPlan.Frame frame, BiConsumer<byte[], Boolean> result) {
+    int job = ++serial;
+    credit = null;
+    encoder.execute(
+        () -> {
+          byte[] data = null;
+          try {
+            data = draw(frame, route, null, true);
+          } catch (RuntimeException ignored) {
+          }
+          byte[] jpeg = data;
+          main.post(
+              () -> {
+                if (job == serial) result.accept(jpeg, true);
+              });
+        });
+  }
+
   void render(Route route, WatchPlan.Frame frame, BiConsumer<byte[], Boolean> result) {
     credit = null;
-    String uri = route.google ? "" : style();
+    String uri = route.google || route.local != null ? "" : style();
     if (!uri.equals(currentStyle)) {
       stop();
       currentStyle = uri;
@@ -195,20 +213,27 @@ final class WatchRenderer {
           byte[] jpeg = data;
           main.post(
               () -> {
-                if (job == serial) result.accept(jpeg, background == null);
+                if (job == serial) result.accept(jpeg, background == null && route.local == null);
               });
         });
   }
 
   private static byte[] draw(WatchPlan.Frame frame, Route route, Bitmap background) {
+    return draw(frame, route, background, false);
+  }
+
+  private static byte[] draw(WatchPlan.Frame frame, Route route, Bitmap background, boolean small) {
     int size = WatchPlan.SIZE;
-    Bitmap image = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+    int output = small ? 144 : size;
+    Bitmap image = Bitmap.createBitmap(output, output, Bitmap.Config.ARGB_8888);
     try {
       Canvas canvas = new Canvas(image);
+      if (small) canvas.scale((float) output / size, (float) output / size);
       Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
       if (background != null)
         canvas.drawBitmap(background, null, new Rect(0, 0, size, size), paint);
-      else canvas.drawColor(0xff060a0f);
+      else if (route.local != null && !small) LocalLayer.watch(canvas, route.local, frame);
+      else canvas.drawColor(0xff132a3a);
       // Project into the same heading-up, pitch-zero Web Mercator plane as the snapshot.
       Path path = new Path();
       float lastX = 0, lastY = 0;
@@ -237,17 +262,17 @@ final class WatchRenderer {
       paint.setStyle(Paint.Style.FILL);
       paint.setColor(0xffeb532d);
       canvas.drawCircle(lastX, lastY, 6, paint);
-      if (background == null) {
+      if (background == null && !small && route.local == null) {
         paint.setColor(Color.WHITE);
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setTextSize(14);
         canvas.drawText("Chỉ tuyến · Không có nền", size / 2f, 74, paint);
       }
       ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-      for (int quality : new int[] {82, 72, 60, 48, 36}) {
+      for (int quality : small ? new int[] {55, 38, 25} : new int[] {80, 69, 55, 45, 36}) {
         bytes.reset();
         if (!image.compress(Bitmap.CompressFormat.JPEG, quality, bytes)) return null;
-        if (bytes.size() <= 30 * 672) break;
+        if (bytes.size() <= (small ? 4 : 26) * 672) break;
       }
       return bytes.size() > 64 * 672 ? null : bytes.toByteArray();
     } finally {

@@ -52,7 +52,11 @@ final class Route {
   final List<Double> along = new ArrayList<>();
   double length;
   int minutes;
-  private double seconds;
+  double seconds, minorMeters;
+  LocalMap local;
+  boolean locked, toll, dirt, highway;
+  String source = "";
+  List<Route> candidates = java.util.Collections.emptyList();
   int choices = 1;
   boolean google;
   int reportedDistance;
@@ -152,6 +156,7 @@ final class Route {
     JSONArray routes = root.getJSONArray("routes");
     Route shortest = null, fastest = null;
     int valid = 0;
+    List<Route> accepted = new ArrayList<>();
     JSONException error = new JSONException("Empty routes");
     // One primary plus at most two alternatives. Validate every candidate independently.
     for (int i = 0; i < Math.min(3, routes.length()); i++) {
@@ -164,6 +169,7 @@ final class Route {
             || r.seconds < fastest.seconds
             || (r.seconds == fastest.seconds && r.length < fastest.length)) fastest = r;
         valid++;
+        accepted.add(r);
       } catch (IllegalArgumentException invalidPoint) {
         if (!(error instanceof Motorway)) error = new JSONException("Invalid coordinates");
       } catch (JSONException invalid) {
@@ -172,6 +178,7 @@ final class Route {
     }
     if (shortest == null) throw error;
     shortest.fastest = fastest;
+    shortest.candidates = accepted;
     fastest.shortest = shortest;
     shortest.choices = fastest.choices = valid;
     return shortest;
@@ -194,7 +201,7 @@ final class Route {
       int firstCue = r.cues.size();
       for (int i = 0; i < steps.length(); i++) {
         JSONObject step = steps.getJSONObject(i);
-        if (motorcycle) checkRoadClasses(step.optJSONArray("intersections"));
+        r.checkRoadClasses(step.optJSONArray("intersections"), motorcycle);
         JSONObject maneuver = step.getJSONObject("maneuver");
         if (!"depart".equals(maneuver.optString("type"))
             && !"arrive".equals(maneuver.optString("type"))) {
@@ -246,13 +253,17 @@ final class Route {
   }
 
   // The public server disallows hard exclusions. Reject any motorway it explicitly flags.
-  private static void checkRoadClasses(JSONArray nodes) throws JSONException {
+  private void checkRoadClasses(JSONArray nodes, boolean motorcycle) throws JSONException {
     if (nodes == null) return;
     for (int i = 0; i < nodes.length(); i++) {
       JSONArray classes = nodes.getJSONObject(i).optJSONArray("classes");
       if (classes == null) continue;
       for (int j = 0; j < classes.length(); j++) {
-        if ("motorway".equals(classes.optString(j))) throw new Motorway();
+        String kind = classes.optString(j);
+        highway |= kind.equals("motorway");
+        toll |= kind.equals("toll");
+        dirt |= kind.equals("unpaved");
+        if (motorcycle && highway) throw new Motorway();
       }
     }
   }

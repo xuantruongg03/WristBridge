@@ -141,6 +141,13 @@ public final class NavigationService extends Service implements LocationListener
       gps.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000, 0, this);
       link.turn(guidance);
       timer.postDelayed(stale, 25000);
+      // Reuse a very recent GPS sample from the planner. Older or coarse fixes wait for GPS.
+      Location initial = gps.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+      if (initial != null
+          && initial.hasAccuracy()
+          && initial.getAccuracy() <= 25
+          && SystemClock.elapsedRealtime() - initial.getElapsedRealtimeNanos() / 1000000L <= 5000)
+        onLocationChanged(initial);
     } catch (RuntimeException failure) {
       end();
       throw failure;

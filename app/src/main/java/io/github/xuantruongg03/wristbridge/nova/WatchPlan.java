@@ -171,6 +171,23 @@ final class WatchPlan {
         <= 171;
   }
 
+  // A small first frame may still be used after a turn. WristKit rotates
+  // the pointer locally, but the image must still contain the current fix.
+  boolean coversFirst(Frame f, long now) {
+    Frame pos = current(now);
+    if (f == null || pos == null || pos.time < f.time || f.north != north || f.level != level)
+      return false;
+    Frame v = f.lookAhead();
+    return Math.hypot(v.watchX(pos.center) - 240, v.watchY(pos.center) - 240) <= 155;
+  }
+
+  void firstDelivered(Frame f) {
+    delivered(f, true);
+    upgrade = true;
+    earliest = 0;
+  }
+
+  private boolean upgrade;
   private Frame latest, shown, attempted;
   private long earliest, turnEarliest;
   private boolean retryBackground;
@@ -267,13 +284,15 @@ final class WatchPlan {
             ? 0
             : Math.abs(Math.IEEEremainder(latest.heading - attempted.heading, 360));
     if (now < earliest && (now < turnEarliest || change <= 8)) return null;
-    if (shown != null
+    if (!upgrade
+        && shown != null
         && shown.level == level
         && shown.north == north
         && shown.approach == latest.approach
         && shown.center.distance(latest.center) < 12
         && Math.abs(Math.IEEEremainder(latest.heading - shown.heading, 360)) <= 8
         && !(retryBackground && now - shown.time >= 20000)) return null;
+    upgrade = false;
     attempted = latest;
     earliest = now + period;
     turnEarliest = now + 2000;
@@ -294,7 +313,7 @@ final class WatchPlan {
   }
 
   void reset() {
-    retryBackground = false;
+    upgrade = retryBackground = false;
     level = 0;
     north = false;
     latest = shown = attempted = null;
