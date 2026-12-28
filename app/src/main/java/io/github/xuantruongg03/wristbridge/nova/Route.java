@@ -54,6 +54,10 @@ final class Route {
   int minutes;
   private double seconds;
   int choices = 1;
+  boolean google;
+  int reportedDistance;
+  String description = "";
+  final List<String> warnings = new ArrayList<>();
   final List<Point> stops = new ArrayList<>();
   final List<Double> stopOffsets = new ArrayList<>();
 
@@ -300,7 +304,7 @@ final class Route {
   }
 
   String summary() {
-    return distance(length) + "  ·  " + minutes + " phút";
+    return distance(google ? reportedDistance : length) + "  ·  " + minutes + " phút";
   }
 
   String gpx() {

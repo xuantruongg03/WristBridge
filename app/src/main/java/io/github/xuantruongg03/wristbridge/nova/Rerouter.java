@@ -84,6 +84,9 @@ final class Rerouter {
       recovered();
       return null;
     }
+    // Google candidates are pinned to the selected geometry for this trip.
+    // Continue detecting a U-turn, but never submit coordinates to another provider.
+    if (guide.route.google) return null;
     if (strikes++ == 0) since = time;
     if (strikes < 3 || time - since < 3500 || pending != null || now < earliest) return null;
     earliest = now + 15000;

@@ -8,7 +8,7 @@ Tìm đường trên điện thoại, xem bản đồ trên **Xiaomi Watch S5** 
 
 Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên kết luôn trỏ tới bản phát hành mới nhất. Muốn giữ đúng một phiên bản, chọn tệp trong [lịch sử phát hành](https://github.com/xuantruongg03/WristBridge/releases).
 
-> **Cập nhật giao diện S5** · Sau khi cài APK, vào **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài** rồi mở lại Bản đồ trên S5. Giao diện mới nằm trong RPK. Dùng APK và WristKit **0.24.0** (mã 29). Bản này có bảng dưới cao 232 px, tên thao tác màu xanh và biểu tượng vàng trong hình tròn.
+> **Cập nhật S5** · Sau khi cài APK, vào **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài**. Mở lại Bản đồ trên S5. Bản **0.25.0** chứa WristKit **mã 30**, hỗ trợ mũi tên xoay trong lúc nhận ảnh mới.
 
 ## Chọn đúng đồng hồ
 
@@ -39,17 +39,25 @@ Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên
 
 - **Cài lần đầu**. Ghép S5 trong Mi Fitness. Tại **Đồng hồ**, chọn đúng S5, đọc hướng dẫn trong **Nhập AuthKey** nếu chưa lưu khóa. Chọn **Cài / cập nhật WristKit → Kiểm tra và cài**. Giữ kín khóa và nhật ký. Chờ đồng hồ xác nhận hoàn tất.
 - **Dùng hằng ngày**. Khi kết nối trực tiếp đã đóng, chờ Mi Fitness đồng bộ rồi chọn **Đồng hồ → Mở bản đồ S5 qua Mi Fitness**. Nếu chưa thấy bảng chỉ dẫn lớn, kiểm tra phiên bản WristKit trên đồng hồ và cập nhật từ APK.
-- **Chỉnh bản đồ**. Khi dẫn đường trực tiếp, điện thoại xoay ảnh theo hướng GPS và mũi tên trắng hướng lên. Khi góc ảnh cũ chưa khớp hướng đường, đồng hồ tạm dùng chấm xanh cho đến khi nhận ảnh mới. Chạm bản đồ rồi chạm **Theo hướng đi** để tạm xem theo hướng Bắc. Đóng bảng zoom để trở về chỉ đường. Dùng **+ / −** để chỉnh 0,5× đến 2×. Chạm hệ số để về tự động.
+- **Chỉnh bản đồ** · Khi đang chờ ảnh mới, mũi tên trắng xoay theo hướng đi trên ảnh hiện tại. Ảnh mới khớp hướng đi sẽ đưa mũi tên trở lại hướng lên. Chạm bản đồ rồi chạm **Theo hướng đi** để tạm xem theo hướng Bắc. Dùng **+ / −** để chỉnh 0,5× đến 2×. Chạm hệ số để về tự động.
 
 [Hướng dẫn S5 từng bước, kèm ảnh và xử lý sự cố](docs/xiaomi.md)
 
 ### Amazfit Cheetah Round
 
 - **Nhận chỉ dẫn**. Ghép đồng hồ trong Zepp, bật chuyển thông báo của WristBridge. Vào **Bản đồ → Đồng hồ → Amazfit Cheetah Round → Thử thông báo đồng hồ**.
-- **Chuyển GPX**. Tìm tuyến trước, chọn **Chia sẻ tuyến với Zepp** hoặc **Lưu GPX** rồi nhập trong Zepp và gửi sang thiết bị nếu được hỗ trợ.
+- **Chuyển GPX**. Tìm tuyến bằng nguồn mặc định hoặc VIETMAP, chọn **Chia sẻ tuyến với Zepp** hoặc **Lưu GPX** rồi nhập trong Zepp và gửi sang thiết bị nếu được hỗ trợ.
 - **Thử ứng dụng Zepp OS**. Cài bản 0.23.0 bằng Zeus. Chọn **Sao chép WB3 và mở Zepp**, dán mã vào cài đặt WristBridge trong Zepp, bật **Vệ tinh EOX** rồi mở lại ứng dụng trên đồng hồ. Bật thêm **Mô phỏng** để thử tại chỗ. Hai tùy chọn mặc định tắt. Zepp cần Internet và Bluetooth để tải ảnh theo vị trí. Chế độ GPX và thông báo giữ nguyên giao diện của Zepp.
 
 [Hướng dẫn Amazfit và bản thử Zepp OS](cheetah/README.md)
+
+## Giữ tuyến Google trên Xiaomi Watch S5
+
+1. Vào **Bản đồ → ⋮ → Nguồn tuyến → Google Routes**. Nhập khóa Routes API của bạn. Muốn có ảnh vệ tinh, bật thêm Map Tiles API và chọn **Dùng cùng khóa cho ảnh vệ tinh Google Maps** hoặc cấu hình khóa ảnh riêng. Google Cloud có thể tính phí cả hai dịch vụ.
+2. Chọn phương tiện và điểm đến. Chạm từng thẻ tuyến để xem đường màu xanh, số phút và quãng đường. Nếu có điểm dừng trung gian, Google chỉ trả một tuyến.
+3. Mở **Bản đồ** trên S5 và kết nối qua Mi Fitness. Chọn **Mô phỏng** để thử hoặc **Bắt đầu** để dẫn đường bằng GPS. S5 bám đúng tuyến được chọn trong WristBridge. Khi lệch đường, ứng dụng báo lệch và giữ nguyên tuyến.
+
+[Thiết lập Google Cloud, giới hạn khóa và cách đổi tuyến](docs/dan-duong.md#google-routes)
 
 ## Nhập hành trình từ Google Maps
 
@@ -72,6 +80,7 @@ WristBridge dùng thứ tự các điểm trong liên kết và tự tính đư�
 
 ## Thay đổi gần đây
 
+- **0.25.0** hỗ trợ chọn và giữ tuyến Google Routes trên S5. Mũi tên xoay theo góc của ảnh đang hiển thị, kể cả lúc truyền ảnh. Bản Cheetah giữ phiên bản 0.23.0.
 - **0.24.0** sửa mũi tên lệch đường khi ảnh về chậm trên S5. Điện thoại dùng hướng đoạn đường ngay tại vị trí đã khớp. Bảng chỉ dẫn có dòng riêng cho thao tác và lối ra. Nhập điểm đi, điểm đến và các điểm dừng từ liên kết Google Maps. Bản Cheetah giữ phiên bản 0.23.0.
 - **0.23.0** khôi phục khung ảnh cố định và dải chỉ dẫn gọn của S5 0.20.0. Điện thoại xử lý góc xoay trước khi gửi ảnh. Bản thử Cheetah Round có lớp vệ tinh EOX tùy chọn, mô phỏng riêng và mã WB3 cho tên đường, lối ra và thời gian ước tính.
 - **0.22.0** phát hành APK, RPK và ZAB cùng nhau trên GitHub Releases. S5 dùng bảng đen cao hơn, tách số khỏi đơn vị, giữ mũi tên hướng lên khi dẫn đường và cập nhật ảnh sớm khi đổi hướng mạnh. Cheetah Round hiển thị chỉ dẫn và khoảng cách trên hai dòng lớn.

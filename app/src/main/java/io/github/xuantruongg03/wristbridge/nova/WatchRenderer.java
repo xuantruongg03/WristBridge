@@ -53,7 +53,7 @@ final class WatchRenderer {
 
   void render(Route route, WatchPlan.Frame frame, BiConsumer<byte[], Boolean> result) {
     credit = null;
-    String uri = style();
+    String uri = route.google ? "" : style();
     if (!uri.equals(currentStyle)) {
       stop();
       currentStyle = uri;

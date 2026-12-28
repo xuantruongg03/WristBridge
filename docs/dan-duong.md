@@ -14,7 +14,7 @@ Trên đồng hồ tròn Amazfit, dùng **Đồng hồ → Amazfit Cheetah Round
 
 1. Khi đã chọn tuyến, kiểm tra lại điểm đi. Dùng vị trí thực nếu muốn dẫn đường từ nơi đang đứng. Nếu dùng đồng hồ, kết nối theo hướng dẫn dành cho thiết bị trước khi đi.
 2. Bấm **Bắt đầu** và cho phép định vị chính xác khi ứng dụng hỏi. Bật thông báo để dùng các chỉ dẫn và nút dừng. Đợi giao diện cập nhật vị trí rồi mới khóa điện thoại. Android có thể hạn chế chạy nền nếu bật tiết kiệm pin.
-3. Khi lệch tuyến đủ lâu và tín hiệu GPS đủ tốt, ứng dụng yêu cầu tính lại tuyến theo tiêu chí đã chọn. Kiểm tra biển báo thực tế và chỉ thao tác khi đã dừng ở nơi an toàn.
+3. Với Google Routes, ứng dụng cảnh báo và giữ tuyến. Với các nguồn khác, khi lệch tuyến đủ lâu và tín hiệu GPS đủ tốt, ứng dụng yêu cầu tính lại tuyến theo tiêu chí đã chọn. Kiểm tra biển báo thực tế và chỉ thao tác khi đã dừng ở nơi an toàn.
 4. Khi xong, chọn **Dừng** trong ứng dụng hoặc trên thông báo trên điện thoại. Tệp GPX và mã WB3 đã chia sẻ trước đó không tự đổi khi điện thoại tính lại tuyến.
 
 ## Thử tuyến không cần GPS
@@ -26,19 +26,36 @@ Trên đồng hồ tròn Amazfit, dùng **Đồng hồ → Amazfit Cheetah Round
 
 ## Vệ tinh Google Maps cho điện thoại và Xiaomi Watch S5
 
-Mặc định vẫn dùng EOX. Tùy chọn Google Maps dùng [Map Tiles API](https://developers.google.com/maps/documentation/tile/satellite) trực tuyến, có thể phát sinh phí. Độ nét phụ thuộc vùng phủ ảnh của Google, mức zoom, kích thước mặt đồng hồ và thời gian truyền. Nền vệ tinh này độc lập với việc chuyển thông báo chỉ đường Google Maps. Tuyến do WristBridge tính bằng nguồn định tuyến bạn chọn.
+Mặc định vẫn dùng EOX. Tùy chọn Google Maps dùng [Map Tiles API](https://developers.google.com/maps/documentation/tile/satellite) trực tuyến, có thể phát sinh phí. Độ nét phụ thuộc vùng phủ ảnh của Google, mức zoom, kích thước mặt đồng hồ và thời gian truyền. Nền vệ tinh này độc lập với việc chuyển thông báo chỉ đường Google Maps. Tuyến được tính bằng nguồn bạn chọn. Khi dùng Google Routes, nền EOX tự ẩn.
 
 1. Cài APK mới nhất và cập nhật **WristKit trên S5** trong tab Đồng hồ. Mở **Bản đồ** trên S5 rồi kết nối qua Mi Fitness. Chọn chu kỳ ảnh 3, 5 hoặc 10 giây để nhận bản đồ trực tiếp.
 2. Trên [Google Cloud Console](https://console.cloud.google.com/), dùng dự án của bạn đã bật tài khoản thanh toán và Map Tiles API. Đọc [giá và hạn mức](https://developers.google.com/maps/documentation/tile/usage-and-billing). Đặt hạn mức trước khi bật, đặc biệt khi di chuyển liên tục hoặc phát thử nhanh. Giới hạn khóa cho Map Tiles API. Ứng dụng gửi tên gói `io.github.xuantruongg03.wristbridge` và SHA-1 chứng thư đang ký theo các yêu cầu tới Google. Không gửi khóa cho người khác hoặc đưa khóa vào mã nguồn.
-3. Trong **Bản đồ → ⋮ → Nền vệ tinh → Google Maps · Dùng khóa riêng**, nhập khóa và chọn **Bật Google Maps cho phiên này**. Cả hai màn hình cần mạng từ điện thoại. Google nhận vùng bản đồ, có thể gồm vị trí của bạn ngay cả khi màn hình điện thoại khóa trong lúc chỉ đường. Chỉ giữ khóa trong bộ nhớ dịch vụ. Chạm **Tắt Google** để trở về nền trước và kết thúc phiên.
+3. Trong **Bản đồ → ⋮ → Nền vệ tinh → Google Maps · Dùng khóa riêng**, nhập khóa và chọn **Bật Google Maps cho phiên này**. Cả hai màn hình cần mạng từ điện thoại. Google nhận vùng bản đồ, có thể gồm vị trí của bạn ngay cả khi màn hình điện thoại khóa trong lúc chỉ đường. Chỉ giữ khóa trong bộ nhớ dịch vụ. Chạm **Tắt ảnh** để trở về nền trước và kết thúc phiên.
 4. **Google Maps · Nguồn ảnh** hiển thị bản quyền theo vùng ảnh. Chạm bản đồ S5 rồi chọn **Xem nguồn ảnh**. Quyền sử dụng và lưu ảnh theo [chính sách của Google](https://developers.google.com/maps/documentation/tile/policies). Không hỗ trợ tải trước, lưu ảnh thủ công hoặc bản đồ ngoại tuyến cho nền này. Ảnh S5 chỉ được gửi khi đã nhận xác nhận phiên bản, nguồn và thời hạn lưu tạm hợp lệ. Khi thiếu dữ liệu, S5 có thể chỉ hiển thị nét tuyến. Kiểm tra khóa, hạn mức, mạng và phiên bản nếu không thấy ảnh.
+
+## Google Routes
+
+### Cài đặt lần đầu
+
+1. Trong [Google Cloud Console](https://console.cloud.google.com/), chọn dự án có thanh toán và bật [Routes API](https://console.cloud.google.com/apis/library/routes.googleapis.com). Muốn xem ảnh vệ tinh trên cả hai màn hình, bật thêm [Map Tiles API](https://console.cloud.google.com/apis/library/tile.googleapis.com). Kiểm tra [giá Google Maps Platform](https://developers.google.com/maps/billing-and-pricing/pricing) và đặt hạn mức trước khi thử.
+2. Tạo khóa trong **APIs & Services → Credentials**. Giới hạn theo Android với gói `io.github.xuantruongg03.wristbridge` và SHA-1 bản phát hành chính thức `A4:A8:5B:C2:24:87:9A:79:15:CE:DB:FE:14:46:D9:4E:75:EA:2A:C7`. Bản tự ký dùng SHA-1 của chứng thư riêng. Chỉ cho phép các API bạn dùng.
+3. Trong **Bản đồ → ⋮ → Nguồn tuyến → Google Routes**, nhập khóa. Với riêng Routes API, ứng dụng vẽ sơ đồ trên nền trơn. Nếu đã bật Map Tiles API cho cùng khóa, chọn **Dùng cùng khóa cho ảnh vệ tinh Google Maps**. Có thể dùng khóa ảnh riêng trong **Nền vệ tinh**. Ảnh trên điện thoại và S5 tính phí riêng theo lượt tải, kể cả khi chạy nền.
+4. Chạm **Dùng Google Routes** hoặc **Tính tuyến bằng Google Routes**. Nếu đã có điểm đến, ứng dụng gửi yêu cầu ngay. Tìm theo tên vẫn dùng Photon. Google nhận tọa độ, phương tiện và thứ tự các điểm qua HTTPS. Khóa chỉ ở bộ nhớ điện thoại trong phiên. Không gửi khóa lên đồng hồ. Để quên cả hai khóa, chọn lại nguồn **Mặc định** và tắt riêng ảnh Google.
+
+### Chọn và giữ tuyến
+
+- Chọn **Xe máy**, **Ô tô**, **Xe đạp** hoặc **Đi bộ** theo thực tế. Một số phương tiện chỉ hoạt động ở khu vực được hỗ trợ. Tuân thủ biển báo và giới hạn lưu thông thực tế.
+- Khi đi thẳng từ A tới B, Google có thể trả về [tối đa ba tuyến thay thế](https://developers.google.com/maps/documentation/routes/alternative-routes) ngoài tuyến chính. Vuốt ngang các thẻ tuyến, chạm từng thẻ để xem nét xanh. Đổi thẻ không phát sinh yêu cầu tính đường mới. Đi qua điểm dừng trung gian sẽ chỉ có một tuyến. Liên kết Google Maps cung cấp các điểm, lựa chọn tuyến thực hiện **trong WristBridge**.
+- Trên S5 mở **WristKit → Bản đồ**. Trong mục **Đồng hồ** của bản đồ điện thoại, chọn Xiaomi Watch S5 và **Mở trên S5 qua Mi Fitness**, bật cập nhật ảnh. Bấm **Mô phỏng** để thử hoặc **Bắt đầu** để dùng GPS. Mô phỏng cần giữ màn hình thử mở. Khi dẫn đường thật, đợi vị trí và thông báo GPS rồi khóa điện thoại.
+- Khi lệch tuyến, ứng dụng tiếp tục cập nhật vị trí thật và giữ đường đã chọn, không gọi lại Google hay chuyển sang nguồn khác. Muốn đổi đường, dừng chỉ đường rồi chạm nút GPS để tính từ vị trí hiện tại. Chỉ dùng thao tác này khi đã dừng xe. Các nguồn khác vẫn có thể tính lại tự động.
+- Chế độ này dùng sơ đồ hoặc nền Google, hỗ trợ xem trực tiếp và không xuất GPX, mã Zepp hoặc tải ảnh trước. Nếu thấy lỗi khóa, kiểm tra đúng API, gói, SHA-1, thanh toán và hạn mức. Nếu chỉ thấy đường màu xanh, kiểm tra Map Tiles API, tùy chọn nền ảnh và mạng.
 
 ## Hướng bản đồ và thu phóng trên S5
 
-- Mặc định **Theo hướng đi**. Khi có hướng GPS, mũi tên trắng hướng lên. Điện thoại xoay ảnh trước khi gửi. S5 ghép vị trí và cảnh báo theo đúng ảnh đang hiển thị, giữ khung ảnh cố định như bản 0.20.0. Khi rẽ hoặc chuyển sang hướng Bắc, góc nhìn đổi sau khi nhận ảnh mới. Ảnh tải trước giữ hướng Bắc. Dừng đèn đỏ giữ hướng gần nhất khi GPS còn hợp lệ. Mũi tên vàng ở dải dưới chỉ thao tác sắp tới.
+- Mặc định **Theo hướng đi**. Khi ảnh đã xoay theo hướng đi, mũi tên trắng hướng lên. Điện thoại xoay ảnh trước khi gửi. S5 ghép vị trí và cảnh báo theo đúng ảnh đang hiển thị, giữ khung ảnh cố định như bản 0.20.0. Khi rẽ hoặc chuyển sang hướng Bắc, góc nhìn đổi sau khi nhận ảnh mới. Ảnh tải trước giữ hướng Bắc. Dừng đèn đỏ giữ hướng gần nhất khi GPS còn hợp lệ. Mũi tên vàng ở dải dưới chỉ thao tác sắp tới.
 - Chạm vùng bản đồ rồi chạm **Theo hướng đi** để chuyển sang **Cố định Bắc** hoặc chạm lại để đổi về. Bắc cố định chỉ áp dụng khi xem bảng zoom. Khi đóng hoặc nhận chỉ dẫn mới, bản đồ trở lại **Theo hướng đi**. Khi chưa có hướng GPS đáng tin cậy, vị trí là chấm tròn.
 - Chạm **+** hoặc **−** trên S5 để đổi tỉ lệ so với mức tự động. Chạm hệ số giữa hai nút để trở lại **Tự động**. Chạm vùng trống để đóng. Thay đổi này chỉ áp dụng cho ảnh S5 trong phiên hiện tại. Đợi điện thoại gửi ảnh mới qua Mi Fitness. Đổi mức khi đang dùng ảnh tải trước sẽ chuyển sang truyền trực tiếp.
-- Dùng WristBridge cùng WristKit từ 0.24.0 rồi chạy dẫn đường hoặc mô phỏng. Chế độ chỉ nhận thông báo Google Maps và ảnh tĩnh không có các nút này.
+- Dùng WristBridge cùng WristKit từ 0.25.0 rồi chạy dẫn đường hoặc mô phỏng. Chế độ chỉ nhận thông báo Google Maps và ảnh tĩnh không có các nút này.
 
 ## Chỉ dẫn và rung trên S5
 
@@ -48,7 +65,7 @@ Mặc định vẫn dùng EOX. Tùy chọn Google Maps dùng [Map Tiles API](htt
 
 *Hình mô phỏng giao diện. Số lớn là khoảng cách đến thao tác sắp tới. Dòng xanh phía dưới là quãng đường và thời gian ước tính đến đích. Mũi tên nhỏ cạnh chữ “rồi” báo thao tác sau đó nếu hai lần rẽ cách nhau tối đa 400 m.*
 
-Trong chế độ trực tiếp, khi GPS đủ tin cậy, vị trí cách điểm khớp trên tuyến tối đa 12 m và hướng lệch tối đa 35°, điện thoại đặt mũi tên trên đoạn đường đó. GPS gốc vẫn dùng để phát hiện lệch tuyến. Khi ảnh cũ lệch hướng hơn 8°, đồng hồ tạm hiện chấm xanh và điện thoại ưu tiên ảnh mới. Khi rẽ gấp từ 35°, ứng dụng có thể dừng truyền ảnh cũ. Hai lần bắt đầu truyền ảnh tự động cách nhau tối thiểu 2 giây. Độ trễ thực tế phụ thuộc GPS, nguồn ảnh và Mi Fitness.
+Trong chế độ trực tiếp, khi GPS đủ tin cậy, vị trí cách điểm khớp trên tuyến tối đa 12 m và hướng lệch tối đa 35°, điện thoại đặt mũi tên trên đoạn đường đó. GPS gốc vẫn dùng để phát hiện lệch tuyến. Trong lúc truyền ảnh, mũi tên dùng một trong 64 góc tương ứng với hướng đi trên ảnh đang hiển thị. Chấm xanh chỉ dùng khi thiếu hướng đáng tin cậy. Khi rẽ gấp từ 35°, ứng dụng có thể dừng truyền ảnh cũ. Hai lần bắt đầu truyền ảnh tự động cách nhau tối thiểu 2 giây. Độ trễ thực tế phụ thuộc GPS, nguồn ảnh và Mi Fitness.
 
 Mở **Bản đồ → Đồng hồ → Xiaomi Watch S5 → Rung theo hướng rẽ**. Tùy chọn được lưu trên điện thoại, mặc định bật. Dùng **Thử từng kiểu rung trên S5** khi đã kết nối và chưa bắt đầu dẫn đường.
 
@@ -69,14 +86,14 @@ Số mét trắng trên nền đen chuyển vàng khi tới mốc gần. Mỗi �
 
 1. Trong Google Maps mở tuyến và chọn **Chia sẻ đường đi → WristBridge**. Có thể dán liên kết HTTPS vào ô tìm điểm đến. Với liên kết rút gọn, ứng dụng theo tối đa ba lần chuyển hướng trên các tên miền Google Maps được hỗ trợ.
 2. Xem bảng **Hành trình từ Google Maps**. Kiểm tra điểm đi, tối đa ba điểm dừng và điểm đến theo thứ tự. Nếu không có điểm đi, ứng dụng dùng GPS. Bấm **Tìm theo tên trên Photon** và chọn kết quả cho từng điểm chỉ có tên. Khi đó tên được gửi tới Photon. Kiểm tra phương tiện, đặc biệt khi liên kết không ghi rõ xe máy hoặc ô tô.
-3. Chọn **Tính tuyến**. Nguồn mặc định nhận tọa độ các điểm và tính đường nối chúng. Valhalla dùng cho xe máy, OSRM cho ô tô, xe đạp và đi bộ. Với nhiều chặng, chuyển từ VIETMAP về nguồn mặc định. Chấm cam là điểm dừng. Khi tính lại do lệch đường, ứng dụng giữ các điểm dừng chưa qua. Chọn **Bỏ điểm dừng** để tính lại chỉ với hai đầu.
+3. Chọn **Tính tuyến**. Nguồn mặc định nhận tọa độ các điểm và tính đường nối chúng. Valhalla dùng cho xe máy, OSRM cho ô tô, xe đạp và đi bộ. Với nhiều chặng, chọn nguồn mặc định hoặc Google Routes. Chấm cam là điểm dừng. Khi tính lại do lệch đường, ứng dụng giữ các điểm dừng chưa qua. Chọn **Bỏ điểm dừng** để tính lại chỉ với hai đầu.
 4. Xem trước và chọn **Mô phỏng** hoặc **Bắt đầu**. Nếu muốn giữ điểm xuất phát đang chọn và chỉ nhận đích mới, chọn **Chỉ dùng điểm đến** khi nhập liên kết.
 
 Liên kết phải cung cấp các điểm có thể đọc được, chẳng hạn đường dẫn `/maps/dir/…` hoặc các tham số `origin`, `waypoints`, `destination`. Ứng dụng không lấy tâm khung nhìn làm đích. Liên kết chỉ chứa địa điểm sẽ mở tìm kiếm đích. Với link không đọc được, hãy dán tọa độ. Không thể lấy chính xác toàn bộ nét xanh, tuyến thay thế, tùy chọn tránh đường hoặc giao thông trực tiếp chỉ từ link chia sẻ.
 
 **B · Đi theo chỉ dẫn của Google Maps.** Mở Bản đồ trên S5, kết nối XMS và chọn **Theo chỉ dẫn Google Maps** trong mục Đồng hồ trên điện thoại. Cấp quyền đọc thông báo của Android, quay lại bật phiên và bắt đầu dẫn đường trong Google Maps. Trình chuyển chỉ dẫn chỉ nhận thông báo Google Maps đang chạy hoặc thuộc nhóm chỉ đường của hồ sơ hiện tại, bỏ thông báo bí mật và thông báo nhóm. Ứng dụng gửi chữ, khoảng cách và hướng nhận diện được bằng tiếng Việt hoặc tiếng Anh cho S5. Thẻ riêng biến mất khi thông báo bị xóa hoặc sau 30 giây không cập nhật. Không lưu lịch sử chỉ dẫn Google. Dừng bằng thông báo WristBridge hoặc bắt đầu một tuyến trong ứng dụng. Chế độ này phụ thuộc nội dung thông báo của phiên bản Google Maps trên điện thoại. Không có ảnh nền, hình học tuyến hay cảnh báo OSM trong chế độ B. Với Cheetah Round, bật thông báo Google Maps trong Zepp.
 
-**Chọn nguồn cho phương án A hoặc tuyến tạo trong ứng dụng.** Mở **⋮ → Nguồn tuyến xe máy và ô tô**. Nguồn mặc định là Valhalla cho xe máy và OSRM cho ô tô. Tùy chọn thử nghiệm [VIETMAP Route v4](https://maps.vietmap.vn/docs/map-api/route-version/route-v4/) cần khóa cá nhân có quyền truy cập. Khóa chỉ ở bộ nhớ cho phiên bản đồ, gửi qua HTTPS đến VIETMAP cùng hai tọa độ, chế độ xe và thời điểm xuất phát cho cả lần tìm đầu và các lần tính lại. Chi phí tùy gói VIETMAP. Chuyển về Mặc định để bỏ khóa. Đi bộ và xe đạp luôn dùng OSRM. Lớp đường phố dùng OpenFreeMap. Không có dữ liệu camera thương mại kèm khóa định tuyến.
+**Chọn nguồn cho phương án A hoặc tuyến tạo trong ứng dụng.** Mở **⋮ → Nguồn tuyến**. Nguồn mặc định là Valhalla cho xe máy và OSRM cho ô tô. Tùy chọn thử nghiệm [VIETMAP Route v4](https://maps.vietmap.vn/docs/map-api/route-version/route-v4/) cần khóa cá nhân có quyền truy cập. Khóa chỉ ở bộ nhớ cho phiên bản đồ, gửi qua HTTPS đến VIETMAP cùng hai tọa độ, chế độ xe và thời điểm xuất phát cho cả lần tìm đầu và các lần tính lại. Chi phí tùy gói VIETMAP. Chuyển về Mặc định để bỏ khóa. Đi bộ và xe đạp dùng OSRM trừ khi chọn Google Routes. Lớp đường phố dùng OpenFreeMap. Không có dữ liệu camera thương mại kèm khóa định tuyến.
 
 ## Bản đồ và cảnh báo
 

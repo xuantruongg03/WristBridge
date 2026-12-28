@@ -7,7 +7,7 @@ Hướng dẫn này áp dụng cho **Xiaomi Watch S5 46 mm Bluetooth Global** (`
 | Tình trạng | Việc cần làm |
 | --- | --- |
 | Lần đầu dùng S5 với WristBridge | Làm các bước 1 đến 3 bên dưới |
-| Đang dùng WristKit 0.23.0 hoặc cũ hơn | Cập nhật APK và làm bước 2 để nhận giao diện mới. Cần WristKit 0.24.0, mã 29 trở lên |
+| Đang dùng WristKit 0.24.0 hoặc cũ hơn | Cập nhật APK và làm bước 2 để nhận giao diện mới. Cần WristKit 0.25.0, mã 30 trở lên |
 | Đã có đúng phiên bản trong APK | Mở lại Bản đồ trên S5 và đến bước 3 |
 | Vẫn thấy ô Học N5 trên S5 hoặc thiếu nút zoom | Kiểm tra gói trên đồng hồ, cập nhật theo bước 2 rồi đóng và mở lại WristKit |
 | Đã có bản mới hơn | Giữ nguyên. Tránh gỡ ứng dụng để bảo toàn dữ liệu |
@@ -43,9 +43,11 @@ Hướng dẫn này áp dụng cho **Xiaomi Watch S5 46 mm Bluetooth Global** (`
 
 ## Kiểm tra hướng di chuyển
 
-<img src="setup/s5-le-duan.png" width="300" alt="Mô phỏng rẽ phải vào Lê Duẩn sau 291 mét, đường xanh thẳng theo chiều mũi tên" />
+| Đang chờ ảnh mới | Ảnh mới khớp hướng |
+| --- | --- |
+| <img src="setup/s5-wait.png" width="300" alt="Mũi tên cùng hướng đoạn đường nằm ngang" /> | <img src="setup/s5-le-duan.png" width="300" alt="Mũi tên và đường cùng hướng lên" /> |
 
-Hình mô phỏng một đoạn đường đến Lê Duẩn. Ở chế độ truyền trực tiếp, mũi tên trắng bám theo hướng đoạn đường. Nếu đã qua khúc rẽ mà ảnh cũ chưa đổi, đồng hồ tạm hiển thị chấm xanh. Chỉ dẫn rẽ và khoảng cách tiếp tục cập nhật qua kênh riêng. Khi đi lệch, ứng dụng giữ vị trí GPS thực. Ảnh tải trước và chế độ cố định Bắc có cách hiển thị hướng riêng.
+Mô phỏng cùng một điểm, còn 291 m đến chỗ rẽ vào Lê Duẩn. Mũi tên trắng chỉ hướng di chuyển trên ảnh hiện tại. Mũi tên vàng chỉ lần rẽ sắp tới. Hình dùng nền EOX để thử góc xoay. [Cách chọn và giữ tuyến Google Routes](dan-duong.md#google-routes).
 
 Khi dùng **Bắt đầu**, có thể khóa màn hình sau khi thấy thông báo **WristBridge · GPS → S5** và vị trí trên đồng hồ. Cho phép WristBridge và Mi Fitness chạy nền, giữ Internet cùng Bluetooth và tránh vuốt bỏ WristBridge khỏi danh sách ứng dụng gần đây. Mô phỏng trên Android dừng khi rời màn hình thử. Việc duy trì màn hình đồng hồ khi ngủ còn tùy firmware.
 
@@ -53,7 +55,7 @@ Khi dùng **Bắt đầu**, có thể khóa màn hình sau khi thấy thông bá
 
 | Hiện tượng | Kiểm tra |
 | --- | --- |
-| Ảnh chỉ còn một dải ở trên hoặc mũi tên lệch xa tuyến | Cập nhật cả APK và WristKit lên 0.24.0. Đóng trang Bản đồ trên S5 rồi mở lại, chạy thử tuyến mẫu ở chu kỳ 3 giây. Từ bản này điện thoại xoay ảnh trước, S5 hiển thị khung vuông cố định. |
+| Ảnh chỉ còn một dải ở trên hoặc mũi tên lệch xa tuyến | Cập nhật cả APK và WristKit lên 0.25.0. Đóng trang Bản đồ trên S5 rồi mở lại, chạy thử tuyến mẫu ở chu kỳ 3 giây. Từ bản này điện thoại xoay ảnh trước, S5 hiển thị khung vuông cố định. |
 | Vẫn thấy giao diện cũ hoặc khoảng cách bị cắt | Kiểm tra phiên bản trên **đồng hồ**. Làm bước 2, đợi xác nhận cài thành công, sau đó đóng và mở lại WristKit. Không cần gỡ ứng dụng. |
 | Không thấy S5 trong WristBridge | Xác nhận đúng thiết bị đã ghép, bật Bluetooth, cấp quyền Thiết bị ở gần và làm mới danh sách. |
 | Kết nối trực tiếp bị lỗi trước khi xác thực | Kiểm tra kênh Bluetooth đang bận. Lỗi trước bước xác thực chưa chứng minh khóa sai. |

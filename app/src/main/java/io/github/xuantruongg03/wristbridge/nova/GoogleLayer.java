@@ -20,16 +20,19 @@ final class GoogleLayer {
       "{\"version\":8,\"sources\":{},\"layers\":[{\"id\":\"empty\",\"type\":\"background\",\"paint\":{\"background-color\":\"#122334\"}}]}";
 
   static GoogleTiles session(Context c, String key) throws Exception {
-    String pkg = c.getPackageName();
+    return new GoogleTiles(key, c.getPackageName(), fingerprint(c));
+  }
+
+  static String fingerprint(Context c) throws Exception {
     byte[] cert =
         c.getPackageManager()
-            .getPackageInfo(pkg, PackageManager.GET_SIGNATURES)
+            .getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNATURES)
             .signatures[0]
             .toByteArray();
     StringBuilder fp = new StringBuilder();
     for (byte b : MessageDigest.getInstance("SHA-1").digest(cert))
       fp.append(String.format(Locale.ROOT, "%02X", b & 255));
-    return new GoogleTiles(key, pkg, fp.toString());
+    return fp.toString();
   }
 
   static Bitmap bitmap(GoogleTiles.Photo photo, WatchPlan.Frame frame) throws IOException {

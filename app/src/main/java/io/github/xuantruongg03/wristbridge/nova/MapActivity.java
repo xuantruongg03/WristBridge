@@ -52,7 +52,38 @@ public final class MapActivity extends ComponentActivity implements LocationList
     }
   }
 
-  private String shared = "", vietKey = "";
+  private String shared = "", vietKey = "", routesKey = "";
+  private boolean googleRouting;
+  private List<Route> alternatives = java.util.Collections.emptyList();
+
+  // Keep selection across a configuration change, never serialize keys or Google geometry.
+  private record Preview(
+      String key,
+      List<Route> routes,
+      Route selected,
+      Point from,
+      Point to,
+      String label,
+      String start,
+      String mode,
+      long gps) {}
+
+  @Override
+  public Object onRetainCustomNonConfigurationInstance() {
+    return googleRouting && route != null
+        ? new Preview(
+            routesKey,
+            alternatives,
+            route,
+            origin,
+            destination,
+            target,
+            fromLabel,
+            profile,
+            gpsFixTime)
+        : null;
+  }
+
   private String fromLabel = "";
   private boolean following = true, serviceReady;
   private boolean quickSearch, openS5;
@@ -129,7 +160,19 @@ public final class MapActivity extends ComponentActivity implements LocationList
             WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
     profile = getSharedPreferences("planner", MODE_PRIVATE).getString("mode", "motorcycle");
-    if (state != null && !state.getBoolean("temporaryProvider", false)) {
+    if (getLastCustomNonConfigurationInstance() instanceof Preview savedTrip) {
+      googleRouting = true;
+      routesKey = savedTrip.key;
+      alternatives = savedTrip.routes;
+      route = savedTrip.selected;
+      via.addAll(route.stops);
+      origin = savedTrip.from;
+      destination = savedTrip.to;
+      target = savedTrip.label;
+      fromLabel = savedTrip.start;
+      profile = savedTrip.mode;
+      gpsFixTime = savedTrip.gps;
+    } else if (state != null && !state.getBoolean("temporaryProvider", false)) {
       origin = parse(state.getString("from"));
       String[] saved = state.getStringArray("via");
       if (saved != null)
@@ -206,7 +249,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
     int request = ++loadToken;
     GoogleTiles session = google();
     map.setStyle(
-        session != null
+        session != null || googleRouting
             ? new Style.Builder().fromJson(GoogleLayer.BASE)
             : satellite()
                 ? new Style.Builder().fromJson(SatelliteStyle.JSON)
@@ -252,6 +295,10 @@ public final class MapActivity extends ComponentActivity implements LocationList
   protected void onSaveInstanceState(Bundle b) {
     super.onSaveInstanceState(b);
     view.onSaveInstanceState(b);
+    if (googleRouting) {
+      b.putBoolean("temporaryProvider", true);
+      return;
+    }
     if (origin != null) b.putString("from", origin.display());
     String[] saved = new String[via.size()];
     for (int i = 0; i < saved.length; i++) saved[i] = via.get(i).display();
@@ -354,6 +401,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   private void changed() {
     if (nav != null && !active()) nav.maps.invalidate();
     invalidatePlan();
+    alternatives = java.util.Collections.emptyList();
     route = null;
     draw(true);
     refresh();
@@ -370,6 +418,8 @@ public final class MapActivity extends ComponentActivity implements LocationList
 
   private void refresh() {
     planner.setGoogle(google() != null);
+    planner.setGoogleRouting(googleRouting);
+    planner.setAlternatives(alternatives);
     planner.setSatellite(satellite());
     planner.setActive(active());
     planner.setRoadText(active() ? nav.roadText : "");
@@ -548,7 +598,11 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void priority(boolean distance) {
-    if (!canChange() || route == null || !route.vietKey.isEmpty() || pendingRoute != null) return;
+    if (!canChange()
+        || route == null
+        || route.google
+        || !route.vietKey.isEmpty()
+        || pendingRoute != null) return;
     getSharedPreferences("planner", 0).edit().putBoolean("preferDistance", distance).apply();
     Route next = distance ? route.shortest : route.fastest;
     if (next == route) {
@@ -557,6 +611,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
     }
     if (nav != null) nav.maps.invalidate();
     invalidatePlan();
+    alternatives = java.util.Collections.emptyList();
     route = null;
     draw(true);
     plan(next);
@@ -590,6 +645,13 @@ public final class MapActivity extends ComponentActivity implements LocationList
       planner.setError("Hai điểm quá gần nhau. Chọn điểm khác.");
       return;
     }
+    final boolean requestGoogle = googleRouting;
+    final String apiKey = routesKey;
+    if (requestGoogle && apiKey.isEmpty()) {
+      planner.setError("Nhập lại khóa Google Routes trong Tùy chọn tuyến.");
+      refresh();
+      return;
+    }
     int token = ++generation;
     Point a = origin, b = destination;
     List<Point> stops = new ArrayList<>(via);
@@ -599,14 +661,21 @@ public final class MapActivity extends ComponentActivity implements LocationList
         worker.submit(
             () -> {
               try {
+                List<Route> options =
+                    requestGoogle
+                        ? GoogleRoutes.fetch(getApplicationContext(), apiKey, a, b, selected, stops)
+                        : java.util.Collections.emptyList();
                 Route result =
-                    candidate == null
-                        ? Services.plan(getApplicationContext(), a, b, selected, key, stops)
-                        : Services.prepare(getApplicationContext(), candidate, selected);
+                    requestGoogle
+                        ? Services.prepare(getApplicationContext(), options.get(0), selected)
+                        : candidate == null
+                            ? Services.plan(getApplicationContext(), a, b, selected, key, stops)
+                            : Services.prepare(getApplicationContext(), candidate, selected);
                 main.post(
                     () -> {
                       if (token != generation || isFinishing() || active()) return;
                       pendingRoute = null;
+                      alternatives = options;
                       route = result;
                       draw(true);
                       refresh();
@@ -622,11 +691,15 @@ public final class MapActivity extends ComponentActivity implements LocationList
                       pendingRoute = null;
                       sampleRequested = false;
                       planner.setError(
-                          !key.isEmpty()
-                              ? "VIETMAP chưa trả tuyến. Kiểm tra khóa hoặc đổi nguồn trong Tùy"
-                                  + " chọn."
-                              : getString(
-                                  e instanceof Route.Motorway ? R.string.motorway : R.string.busy));
+                          requestGoogle
+                              ? GoogleRoutes.message(e)
+                              : !key.isEmpty()
+                                  ? "VIETMAP chưa trả tuyến. Kiểm tra khóa hoặc đổi nguồn trong Tùy"
+                                      + " chọn."
+                                  : getString(
+                                      e instanceof Route.Motorway
+                                          ? R.string.motorway
+                                          : R.string.busy));
                       refresh();
                     });
               }
@@ -774,6 +847,16 @@ public final class MapActivity extends ComponentActivity implements LocationList
 
   private void syncTrip() {
     route = nav.guide.route;
+    if (googleRouting != route.google) {
+      googleRouting = route.google;
+      alternatives =
+          route.google
+              ? java.util.Collections.singletonList(route)
+              : java.util.Collections.emptyList();
+      routesKey = "";
+      vietKey = "";
+      load();
+    }
     via.clear();
     via.addAll(route.stops);
     if (!route.vietKey.isEmpty()) vietKey = route.vietKey;
@@ -869,6 +952,10 @@ public final class MapActivity extends ComponentActivity implements LocationList
       useGoogle("");
       return;
     }
+    if (googleRouting) {
+      toast("Bật nền Google Maps trong Tùy chọn tuyến để xem ảnh vệ tinh.");
+      return;
+    }
     boolean enable = !satellite();
     var prefs =
         getSharedPreferences("planner", MODE_PRIVATE).edit().putBoolean("satellite", enable);
@@ -892,7 +979,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
     target = "Thảo Cầm Viên";
     gpsFixTime = 0;
     changed();
-    sampleRequested = true;
+    sampleRequested = !googleRouting;
   }
 
   void simulate() {
@@ -1044,8 +1131,59 @@ public final class MapActivity extends ComponentActivity implements LocationList
         .show();
   }
 
+  void chooseGoogle(Route next) {
+    if (!canChange()
+        || pendingRoute != null
+        || !googleRouting
+        || next == route
+        || !alternatives.contains(next)) return;
+    if (nav != null) nav.maps.invalidate();
+    int token = ++generation;
+    String mode = profile;
+    pendingRoute =
+        worker.submit(
+            () -> {
+              try {
+                Services.prepare(getApplicationContext(), next, mode);
+                main.post(
+                    () -> {
+                      if (token != generation || isFinishing() || active()) return;
+                      pendingRoute = null;
+                      route = next;
+                      draw(true);
+                      refresh();
+                    });
+              } catch (Exception ignored) {
+                main.post(
+                    () -> {
+                      if (token != generation || isFinishing()) return;
+                      pendingRoute = null;
+                      planner.setError("Chưa thể mở tuyến đã chọn.");
+                      refresh();
+                    });
+              }
+            });
+    refresh();
+  }
+
+  void routesProvider(String key) {
+    if (!canChange() || !GoogleTiles.validKey(key)) return;
+    vietKey = "";
+    routesKey = key;
+    googleRouting = true;
+    route = null;
+    load();
+    changed();
+  }
+
   void provider(String key) {
-    if (!canChange() || key.equals(vietKey)) return;
+    if (!canChange() || (!googleRouting && key.equals(vietKey))) return;
+    if (googleRouting) {
+      googleRouting = false;
+      routesKey = "";
+      route = null;
+      load();
+    }
     vietKey = key;
     changed();
   }
@@ -1099,7 +1237,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void preload() {
-    if (google() != null) return;
+    if (google() != null || googleRouting) return;
     if (simulation != null || active() || nav == null || nav.mirroring || route == null) return;
     nav.maps.preload(route);
     deviceStatus(nav.link.status);
@@ -1192,7 +1330,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void snapshot() {
-    if (google() != null || satellite()) {
+    if (googleRouting || google() != null || satellite()) {
       toast("Chuyển sang nền đường phố để lưu ảnh thủ công.");
       return;
     }
@@ -1254,6 +1392,20 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void info() {
+    if (googleRouting) {
+      new AlertDialog.Builder(this)
+          .setTitle("Google Maps · Google Routes")
+          .setMessage(
+              (google() == null ? "Sơ đồ tuyến, chưa bật nền Google Maps." : googleLayer.credit())
+                  + "\n\n"
+                  + "Tuyến và chỉ dẫn từ Google Maps. Cảnh báo riêng từ OpenStreetMap và các điểm"
+                  + " bạn đã thêm. Khi lệch tuyến, ứng dụng giữ đường đã chọn. Muốn tìm đường mới,"
+                  + " dừng chỉ đường rồi chọn lại vị trí GPS.\n\n"
+                  + "Hãy tuân thủ biển báo thực tế. Có thể phát sinh phí Google Cloud.")
+          .setPositiveButton("Đóng", null)
+          .show();
+      return;
+    }
     if (google() != null) {
       new AlertDialog.Builder(this)
           .setTitle("Google Maps · Nguồn ảnh")
@@ -1316,6 +1468,10 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void copyRoute(int format, boolean openZepp) {
+    if (googleRouting) {
+      toast("Tuyến Google chỉ dùng trong phiên dẫn đường.");
+      return;
+    }
     Route selected = route;
     if (selected == null) return;
     worker.execute(
@@ -1354,6 +1510,10 @@ public final class MapActivity extends ComponentActivity implements LocationList
   void export(boolean share) {
     if (route == null) {
       toast("Tìm tuyến trước khi xuất");
+      return;
+    }
+    if (googleRouting) {
+      toast("Tuyến Google chỉ dùng trong phiên dẫn đường.");
       return;
     }
     Route selected = route;

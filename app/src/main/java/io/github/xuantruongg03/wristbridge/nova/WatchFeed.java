@@ -65,6 +65,7 @@ final class WatchFeed {
   }
 
   void preload(Route path) {
+    if (path.google) return;
     if (preparing) {
       invalidate();
       link.state("Đã hủy tải trước");
@@ -245,7 +246,7 @@ final class WatchFeed {
 
   private void pump() {
     if (plan == null || !link.connected() || route == null) return;
-    if (satellite != null && !link.canDisplayGoogle()) return;
+    if ((satellite != null || route.google) && !link.canDisplayGoogle()) return;
     if (shownCredit != null && shownCredit.seconds() < 6) {
       plan.delivered(null);
       shownCredit = null;
@@ -260,7 +261,10 @@ final class WatchFeed {
     java.util.function.BiConsumer<byte[], Boolean> done =
         (jpeg, fallback) -> {
           if (request != plan || version != revision) return;
-          GoogleTiles.Credit credit = renderer.credit();
+          GoogleTiles.Credit credit =
+              route.google && renderer.credit() == null
+                  ? new GoogleTiles.Credit("Tuyến từ Google Routes", GoogleTiles.now() + 60000)
+                  : renderer.credit();
           rendering = false;
           if (jpeg == null || link.busy() || !link.connected() || plan.current(now()) == null) {
             plan.failed(now());
