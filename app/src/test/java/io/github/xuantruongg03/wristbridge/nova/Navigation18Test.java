@@ -10,7 +10,7 @@ import org.junit.Test;
 
 public class Navigation18Test {
   @Test
-  public void shareOnlyDestinationAndAllowlistedRedirects() throws Exception {
+  public void shareDestinationAndAllowlistedRedirects() throws Exception {
     MapsShare.Place p =
         MapsShare.resolve(
             "Điểm đến https://maps.app.goo.gl/abc123?g_st=i",
@@ -224,5 +224,70 @@ public class Navigation18Test {
     String full = ZeppTrack.detailed(r);
     assertTrue(full.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 2047);
     assertTrue(full.contains("|93uw.3"));
+  }
+
+  @Test
+  public void importDirectionsInOrderAndIgnoreMapCamera() throws Exception {
+    MapsShare.Place trip =
+        MapsShare.resolve(
+            "https://maps.app.goo.gl/abc123",
+            url ->
+                "https://www.google.com/maps/dir/?api=1&origin=10%2C106&destination=11%2C106&waypoints=10.3%2C106%7C10.7%2C106&travelmode=two-wheeler");
+    assertEquals("motorcycle", trip.profile);
+    assertEquals(List.of("10,106", "10.3,106", "10.7,106", "11,106"), trip.stops);
+    assertEquals(
+        List.of("", "Hồ Gươm", "21,105"),
+        MapsShare.resolve(
+                "https://www.google.com/maps/dir//H%E1%BB%93+G%C6%B0%C6%A1m/21,105/@40,108,8z/data=!3d33!4d114")
+            .stops);
+    assertEquals(
+        List.of("", "21,105"), MapsShare.resolve("https://maps.google.com/?daddr=21,105").stops);
+    assertTrue(MapsShare.resolve("https://google.com/maps/place/Ho+Guom").stops.isEmpty());
+    assertThrows(
+        IOException.class, () -> MapsShare.resolve("https://google.com/maps/dir/A/B/C/D/E/F"));
+    assertThrows(
+        IOException.class, () -> MapsShare.resolve("https://google.com/maps/dir/99,105/21,105"));
+    assertThrows(
+        IOException.class,
+        () -> MapsShare.resolve("https://google.com/maps/dir/A/https%3A%2F%2Fexample.org/B"));
+  }
+
+  @Test
+  public void routingKeepsStopsAndReroutesOnlyTheRemainingLegs() throws Exception {
+    Route.Point start = new Route.Point(21, 105), end = new Route.Point(21.001, 105.002);
+    List<Route.Point> stops = List.of(new Route.Point(21.001, 105));
+    String url = Services.endpoint(start, end, "car", false, stops);
+    assertTrue(url.contains("/105.000000,21.000000;105.000000,21.001000;105.002000,21.001000?"));
+    assertFalse(url.contains("alternatives"));
+    String moto = Services.endpoint(start, end, "motorcycle", false, stops);
+    JSONObject request =
+        new JSONObject(java.net.URLDecoder.decode(moto.split("json=")[1], "UTF-8"));
+    assertEquals(3, request.getJSONArray("locations").length());
+    assertEquals(
+        21.001, request.getJSONArray("locations").getJSONObject(1).getDouble("lat"), .000001);
+    String body =
+        """
+{"code":"Ok","routes":[{"duration":120,"legs":[
+  {"steps":[{"maneuver":{"type":"depart"},"geometry":{"coordinates":[[105,21],[105,21.001]]}}]},
+  {"steps":[{"maneuver":{"type":"depart"},"geometry":{"coordinates":[[105,21.001],[105.002,21.001]]}}]}
+]}]}
+""";
+    Route route = Route.parse(body, false, stops);
+    assertEquals(3, route.points.size());
+    assertEquals(1, route.stopOffsets.size());
+    assertEquals("right", route.cues.get(0).direction);
+    assertEquals(111, route.stopOffsets.get(0), 1);
+    assertThrows(JSONException.class, () -> Route.parse(body));
+    for (double progress : new double[] {20, 140}) {
+      Route.Guide guide = new Route.Guide(route);
+      guide.update(route.pointAt(progress));
+      Rerouter reroute = new Rerouter(end, "car");
+      Route.Point lost = new Route.Point(21.003, 105.0002);
+      guide.update(lost);
+      reroute.observe(guide, lost, 0, 4, 0);
+      reroute.observe(guide, lost, 2000, 4, 2000);
+      Rerouter.Request retry = reroute.observe(guide, lost, 4000, 4, 4000);
+      assertEquals(progress < 110 ? stops : List.of(), retry.stops);
+    }
   }
 }

@@ -72,13 +72,7 @@ final class RouteSimulation {
   }
 
   double course() {
-    Route.Point a = route.pointAt(cursor.progress - 2), b = route.pointAt(cursor.progress + 8);
-    return (360
-            + Math.toDegrees(
-                Math.atan2(
-                    Math.IEEEremainder(b.lon - a.lon, 360) * Math.cos(Math.toRadians(a.lat)),
-                    b.lat - a.lat)))
-        % 360;
+    return route.courseAt(cursor.progress);
   }
 
   double left() {

@@ -122,7 +122,7 @@ final class RoadAtlas {
       Route.Point p = route.pointAt(e.getKey());
       int x = (int) Math.round(frame.x(p) * 480 / WatchPlan.SIZE);
       int y = (int) Math.round(frame.y(p) * 480 / WatchPlan.SIZE);
-      if (Math.hypot(x - 240, y - 240) > 230 || y < 50 || y > 296) continue;
+      if (Math.hypot(x - 240, y - 240) > 230 || y < 50 || y > 241) continue;
       out.put(new org.json.JSONArray().put(x).put(y).put(e.getValue()).put(meters));
     }
     return out;

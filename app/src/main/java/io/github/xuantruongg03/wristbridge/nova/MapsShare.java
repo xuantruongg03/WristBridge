@@ -4,6 +4,9 @@ import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URLDecoder;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -20,8 +23,18 @@ final class MapsShare {
 
   static class Place {
     final String name, point;
+    // When present, the first field is the start (empty means current GPS),
+    // then zero to three ordered stops, then the destination.
+    final List<String> stops;
+    final String profile;
 
     Place(String name, String point) {
+      this(name, point, Collections.emptyList(), "");
+    }
+
+    Place(String name, String point, List<String> stops, String profile) {
+      this.stops = Collections.unmodifiableList(stops);
+      this.profile = profile;
       this.name = name;
       this.point = point;
     }
@@ -33,6 +46,65 @@ final class MapsShare {
     } catch (IllegalArgumentException e) {
       throw new IOException();
     }
+  }
+
+  // Maps URLs describe stops, never a guaranteed polyline. Ignore camera
+  // coordinates, opaque place IDs and private data fields.
+  private static Place directions(URI uri) throws IOException {
+    String start = "", end = "", via = "", mode = "";
+    if (uri.getRawQuery() != null)
+      for (String arg : uri.getRawQuery().split("&")) {
+        int eq = arg.indexOf('=');
+        if (eq < 0) continue;
+        String value = decode(arg.substring(eq + 1));
+        switch (arg.substring(0, eq)) {
+          case "origin", "saddr" -> start = value;
+          case "destination", "daddr" -> end = value;
+          case "waypoints" -> via = value;
+          case "travelmode" -> mode = value;
+        }
+      }
+    List<String> stops = new ArrayList<>();
+    if (!end.isEmpty()) {
+      stops.add(start);
+      if (!via.isEmpty()) Collections.addAll(stops, via.split("\\|", -1));
+      stops.add(end);
+    } else if (uri.getRawPath().startsWith("/maps/dir/")) {
+      for (String item : uri.getRawPath().substring(10).split("/")) {
+        String name = decode(item);
+        if (name.startsWith("@") || name.startsWith("data=")) break;
+        stops.add(name);
+      }
+      if (stops.size() == 1) stops.add(0, "");
+    } else return null;
+    if (stops.size() < 2 || stops.size() > 5) throw new IOException("stops");
+    if (stops.get(0).equalsIgnoreCase("Your location")
+        || stops.get(0).equalsIgnoreCase("Vị trí của bạn")) stops.set(0, "");
+    for (int i = 0; i < stops.size(); i++) {
+      String v = stops.get(i).trim();
+      if (i == 0 && v.isEmpty()) continue;
+      if (v.isEmpty()
+          || v.length() > 180
+          || v.startsWith("@")
+          || v.startsWith("place_id:")
+          || v.contains("://")
+          || v.matches(".*[\\p{Cntrl}].*")
+          || v.contains("\n")
+          || v.contains("\r")) throw new IOException();
+      String coord = Coordinates.parse(v);
+      if (coord == null && v.matches("[-+., 0-9]+")) throw new IOException();
+      stops.set(i, coord == null ? v : coord);
+    }
+    end = stops.get(stops.size() - 1);
+    String profile =
+        switch (mode) {
+          case "two-wheeler" -> "motorcycle";
+          case "driving" -> "car";
+          case "bicycling" -> "bike";
+          case "walking" -> "foot";
+          default -> "";
+        };
+    return new Place(end, Coordinates.parse(end), stops, profile);
   }
 
   static Place resolve(String text) throws IOException {
@@ -68,7 +140,7 @@ final class MapsShare {
         throw new IOException();
       URI uri;
       try {
-        uri = URI.create(value);
+        uri = URI.create(value.replace("|", "%7C"));
       } catch (IllegalArgumentException e) {
         throw new IOException();
       }
@@ -88,28 +160,24 @@ final class MapsShare {
               || raw.startsWith("/maps/")
               || host.startsWith("maps.") && (raw.isEmpty() || raw.equals("/"))))
         throw new IOException();
+      Place route = directions(uri);
+      if (route != null) return route;
       String name = "", pin = null;
       if (uri.getRawQuery() != null)
         for (String item : uri.getRawQuery().split("&")) {
           int j = item.indexOf('=');
           if (j < 0) continue;
           String k = item.substring(0, j), v = decode(item.substring(j + 1));
-          if (k.equals("destination") || k.equals("daddr") || k.equals("q") || k.equals("query")) {
+          if (k.equals("q") || k.equals("query")) {
             name = v;
             pin = Coordinates.parse(v);
-            if (k.equals("destination") || k.equals("daddr")) break;
+            break;
           }
         }
       if (name.isEmpty()) {
         String[] parts = raw.split("/");
         if (parts.length >= 4 && parts[1].equals("maps")) {
           if (parts[2].equals("place") || parts[2].equals("search")) name = decode(parts[3]);
-          if (parts[2].equals("dir"))
-            for (int i = 3; i < parts.length; i++) {
-              String part = decode(parts[i]);
-              if (part.startsWith("@") || part.startsWith("data=")) break;
-              if (!part.isEmpty()) name = part;
-            }
         }
         pin = Coordinates.parse(name);
       }

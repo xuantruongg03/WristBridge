@@ -63,6 +63,7 @@ internal class Planner {
         sharedQuery = value
         pane = Pane.Destination
     }
+    var viaCount by mutableIntStateOf(0)
     var origin by mutableStateOf("")
     var target by mutableStateOf("")
     var preferDistance by mutableStateOf(true)
@@ -296,7 +297,7 @@ internal class Planner {
                             if (trip.vietKey.isEmpty() && !simulating) Priority(trip)
                             Summary(trip)
                             val provider = if (trip.vietKey.isNotEmpty()) "VIETMAP" else if (profile == "motorcycle") "Valhalla" else "OSRM"
-                            Text("Khi đi lệch, GPS và đích được gửi tới $provider để tính lại, cả khi khóa màn hình." +
+                            Text("Khi đi lệch, GPS và các điểm còn lại được gửi tới $provider để tính lại, cả khi khóa màn hình." +
                                 if (profile == "motorcycle") " Tuân theo biển cấm xe máy." else "",
                                 fontSize = 12.sp, lineHeight = 16.sp, color = colors.onSurfaceVariant,
                                 modifier = Modifier.clickable(onClick = host::info))
@@ -365,6 +366,9 @@ internal class Planner {
                 Column(Modifier.weight(1f)) {
                     Endpoint(origin.ifEmpty { "Vị trí của bạn" }, true)
                     HorizontalDivider(Modifier.padding(start = 32.dp), color = colors.outlineVariant)
+                    if (viaCount > 0) TextButton(host::clearStops, enabled = !simulating && !active) {
+                        Text("$viaCount điểm dừng  ·  Bỏ điểm dừng")
+                    }
                     Endpoint(target, false)
                 }
                 IconButton(host::swap, enabled = origin.isNotEmpty() && !locating) {
@@ -679,6 +683,84 @@ internal class Planner {
     }
 
     @Composable
+    private fun SharedTrip(trip: MapsShare.Place, dismiss: () -> Unit) {
+        val keyboard = LocalSoftwareKeyboardController.current
+        val choices = remember { mutableStateListOf<Pair<String,String>?>().apply {
+            trip.stops.forEach { raw ->
+                val point = Coordinates.parse(raw)
+                add(when {
+                    raw.isEmpty() -> "Vị trí của bạn" to ""
+                    point != null -> raw to point
+                    else -> null
+                })
+            }
+        } }
+        var resolving by remember { mutableIntStateOf(-1) }
+        var options by remember { mutableStateOf(emptyList<Pair<String,String>>()) }
+        var waiting by remember { mutableStateOf(false) }
+        LaunchedEffect(trip) { keyboard?.hide() }
+        LaunchedEffect(resolving) {
+            if (resolving < 0) return@LaunchedEffect
+            val name = trip.stops[resolving]
+            waiting = true
+            options = emptyList()
+            try {
+                options = runInterruptible(Dispatchers.IO) {
+                    Services.search(name).map { it.name to it.point.display() }.distinct()
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { options = emptyList() }
+            finally { waiting = false }
+        }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Hành trình từ Google Maps", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Text("Kiểm tra các điểm theo thứ tự. WristBridge sẽ tính lại đường đi bằng nguồn đã chọn. Tuyến có thể khác Google Maps.",
+                fontSize = 14.sp, color = colors.onSurfaceVariant)
+            trip.stops.forEachIndexed { i, raw ->
+                val choice = choices[i]
+                val title = when (i) { 0 -> "Điểm đi"; trip.stops.lastIndex -> "Điểm đến"; else -> "Điểm dừng $i" }
+                val lookup = raw.isNotEmpty() && Coordinates.parse(raw) == null
+                Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceVariant) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                        Text(title, color = colors.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(choice?.first ?: raw, fontSize = 16.sp)
+                        if (lookup) {
+                            if (choice != null) Text(choice.second, fontSize = 13.sp)
+                            TextButton({ resolving = if (resolving == i) -1 else i }) {
+                                Text(if (resolving == i) "Đóng" else if (choice != null) "Đổi địa điểm" else "Tìm theo tên trên Photon")
+                            }
+                            if (resolving == i) {
+                                if (waiting) LinearProgressIndicator(Modifier.fillMaxWidth())
+                                else if (options.isEmpty()) Text("Chưa có kết quả. Thử liên kết chứa tọa độ.")
+                                options.forEach { result ->
+                                    Option(result.first + "  ·  " + result.second, Icons.Default.LocationOn) {
+                                        choices[i] = result
+                                        resolving = -1
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            val selected = trip.profile.ifEmpty { profile }
+            Button({
+                val confirmed = choices.filterNotNull()
+                if (confirmed.size == trip.stops.size) {
+                    dismiss()
+                    host.importDirections(confirmed.map { it.second }, confirmed.first().first, confirmed.last().first, selected)
+                }
+            },enabled = choices.all { it != null }, modifier = Modifier.fillMaxWidth().heightIn(min=52.dp)) {
+                Text("Tính tuyến · "+modes[selected].orEmpty())
+            }
+            choices.last()?.let { last ->
+                TextButton({ dismiss(); host.select(last.second, last.first, false) }) { Text("Chỉ dùng điểm đến") }
+            }
+        }
+    }
+
+    @Composable
     private fun Search(activity: MapActivity, from: Boolean, dismiss: () -> Unit, select: (String,String,Boolean) -> Unit) {
         var query by remember(sharedQuery) { mutableStateOf(sharedQuery) }
         val saved = remember {
@@ -691,7 +773,8 @@ internal class Planner {
                 }
             }.getOrDefault(emptyList())
         }
-        var results by remember { mutableStateOf(emptyList<Pair<String,String>>()) }
+        var directions by remember(query) { mutableStateOf<MapsShare.Place?>(null) }
+        var results by remember(query) { mutableStateOf(emptyList<Pair<String,String>>()) }
         var message by remember { mutableStateOf("") }
         var submitted by remember { mutableIntStateOf(0) }
         val term = query.trim()
@@ -713,14 +796,19 @@ internal class Planner {
             message = "Đang tìm…"
             if (submitted == 0) delay(550)
             try {
+                val place = if (web) runInterruptible(Dispatchers.IO) { MapsShare.resolve(term) } else null
+                if (!from && place != null && place.stops.isNotEmpty()) {
+                    directions = place
+                    message = ""
+                    return@LaunchedEffect
+                }
                 results = runInterruptible(Dispatchers.IO) {
-                    val place = if (web) MapsShare.resolve(term) else null
                     if (place?.point != null) listOf(place.name to place.point)
                     else Services.search(place?.name ?: term).map { it.name to it.point.display() }.distinct()
                 }
                 message = if (results.isEmpty()) "Không tìm thấy. Thử thêm tên quận hoặc tỉnh." else ""
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { message = if (web) "Chưa đọc được đích. Chia sẻ một địa điểm Google Maps hoặc dán tọa độ." else "Không thể tìm. Kiểm tra mạng rồi bấm Tìm để thử lại." }
+            catch (e: Exception) { message = if (web && e.message == "stops") "Liên kết cần có đích và tối đa 3 điểm dừng." else if (web) "Chưa đọc được đích. Chia sẻ một địa điểm Google Maps hoặc dán tọa độ." else "Không thể tìm. Kiểm tra mạng rồi bấm Tìm để thử lại." }
         }
         Dialog(dismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             val focus = remember { FocusRequester() }
@@ -745,7 +833,10 @@ internal class Planner {
                         else Spacer(Modifier.width(12.dp))
                     }
                     LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
-                        if (web || term.isEmpty()) item {
+                        directions?.let { trip ->
+                            item { key(trip) { SharedTrip(trip, dismiss) } }
+                        }
+                        if (directions == null && (web || term.isEmpty())) item {
                             Text(if (web) "Xác nhận điểm đến. WristBridge sẽ tính lại tuyến nên đường đi có thể khác Google Maps."
                                 else "Bạn cũng có thể dán liên kết Google Maps hoặc tọa độ.",
                                 Modifier.padding(12.dp), color = colors.primary, fontSize = 14.sp)
@@ -772,7 +863,7 @@ internal class Planner {
                             }
                             HorizontalDivider(color = colors.outlineVariant)
                         }
-                        item {
+                        if (directions == null) item {
                             Text("Gợi ý từ Photon. Chọn đích để tự lấy GPS và tính tuyến qua nguồn đã chọn.",
                                 Modifier.padding(12.dp).clickable(onClick = host::info), color = colors.onSurfaceVariant, fontSize = 12.sp)
                         }

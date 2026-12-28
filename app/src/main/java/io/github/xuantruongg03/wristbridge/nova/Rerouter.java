@@ -5,8 +5,14 @@ final class Rerouter {
   static final class Request {
     final Route.Point start, destination;
     final String profile;
+    final java.util.List<Route.Point> stops;
 
-    Request(Route.Point start, Route.Point destination, String profile) {
+    Request(
+        Route.Point start,
+        Route.Point destination,
+        String profile,
+        java.util.List<Route.Point> stops) {
+      this.stops = stops;
       this.start = start;
       this.destination = destination;
       this.profile = profile;
@@ -81,7 +87,7 @@ final class Rerouter {
     if (strikes++ == 0) since = time;
     if (strikes < 3 || time - since < 3500 || pending != null || now < earliest) return null;
     earliest = now + 15000;
-    pending = new Request(fix, destination, profile);
+    pending = new Request(fix, destination, profile, guide.route.remainingStops(guide.progress));
     return pending;
   }
 

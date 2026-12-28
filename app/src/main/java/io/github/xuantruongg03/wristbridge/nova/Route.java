@@ -54,6 +54,15 @@ final class Route {
   int minutes;
   private double seconds;
   int choices = 1;
+  final List<Point> stops = new ArrayList<>();
+  final List<Double> stopOffsets = new ArrayList<>();
+
+  List<Point> remainingStops(double progress) {
+    int first = 0;
+    while (first < stopOffsets.size() && stopOffsets.get(first) <= progress + 5) first++;
+    return new ArrayList<>(stops.subList(first, stops.size()));
+  }
+
   Route shortest = this, fastest = this;
   String vietKey = "";
   RoadAtlas roads = new RoadAtlas();
@@ -114,11 +123,26 @@ final class Route {
     return new Point(a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f);
   }
 
+  // Tangent of the actual blue segment under the pin. A look-ahead chord can
+  // point diagonally across a bend or turn before reaching the intersection.
+  double courseAt(double meters) {
+    int i = java.util.Collections.binarySearch(along, Math.max(0, meters));
+    int end = Math.max(1, Math.min(points.size() - 1, i < 0 ? -i - 1 : i + 1));
+    Point a = points.get(end - 1), b = points.get(end);
+    double east =
+        Math.IEEEremainder(b.lon - a.lon, 360) * Math.cos(Math.toRadians((a.lat + b.lat) * .5));
+    return (360 + Math.toDegrees(Math.atan2(east, b.lat - a.lat))) % 360;
+  }
+
   static Route parse(String body) throws JSONException {
     return parse(body, false);
   }
 
   static Route parse(String body, boolean motorcycle) throws JSONException {
+    return parse(body, motorcycle, java.util.Collections.emptyList());
+  }
+
+  static Route parse(String body, boolean motorcycle, List<Point> stops) throws JSONException {
     JSONObject root = new JSONObject(body);
     if (!"Ok".equals(root.optString("code"))) throw new JSONException("No route");
     JSONArray routes = root.getJSONArray("routes");
@@ -128,7 +152,7 @@ final class Route {
     // One primary plus at most two alternatives. Validate every candidate independently.
     for (int i = 0; i < Math.min(3, routes.length()); i++) {
       try {
-        Route r = readPath(routes.getJSONObject(i), motorcycle);
+        Route r = readPath(routes.getJSONObject(i), motorcycle, stops);
         if (shortest == null
             || r.length < shortest.length
             || (r.length == shortest.length && r.seconds < shortest.seconds)) shortest = r;
@@ -149,35 +173,61 @@ final class Route {
     return shortest;
   }
 
-  private static Route readPath(JSONObject path, boolean motorcycle) throws JSONException {
+  private static Route readPath(JSONObject path, boolean motorcycle, List<Point> stops)
+      throws JSONException {
     if (motorcycle && !"motorcycle".equals(path.optString("weight_name")))
       throw new JSONException("Wrong routing profile");
     Route r = new Route();
     r.seconds = path.getDouble("duration");
-    if (!Double.isFinite(r.seconds) || r.seconds < 0 || path.getJSONArray("legs").length() != 1)
+    if (!Double.isFinite(r.seconds)
+        || r.seconds < 0
+        || path.getJSONArray("legs").length() != stops.size() + 1)
       throw new JSONException("Invalid route");
     r.minutes = Math.max(1, (int) Math.round(r.seconds / 60));
-    JSONArray steps = path.getJSONArray("legs").getJSONObject(0).getJSONArray("steps");
-    for (int i = 0; i < steps.length(); i++) {
-      JSONObject step = steps.getJSONObject(i);
-      if (motorcycle) checkRoadClasses(step.optJSONArray("intersections"));
-      JSONObject maneuver = step.getJSONObject("maneuver");
-      if (!"depart".equals(maneuver.optString("type"))
-          && !"arrive".equals(maneuver.optString("type"))) {
-        r.cues.add(
-            new Cue(r.length, instruction(maneuver, step.optString("name")), direction(maneuver)));
-      }
-      JSONArray coords = step.getJSONObject("geometry").getJSONArray("coordinates");
-      for (int j = 0; j < coords.length(); j++) {
-        Point p = Point.read(coords.getJSONArray(j));
-        if (!r.points.isEmpty()) {
-          double d = p.distance(r.points.get(r.points.size() - 1));
-          if (d < 0.05) continue;
-          r.length += d;
+    for (int leg = 0; leg <= stops.size(); leg++) {
+      JSONArray steps = path.getJSONArray("legs").getJSONObject(leg).getJSONArray("steps");
+      double before = r.length;
+      int firstCue = r.cues.size();
+      for (int i = 0; i < steps.length(); i++) {
+        JSONObject step = steps.getJSONObject(i);
+        if (motorcycle) checkRoadClasses(step.optJSONArray("intersections"));
+        JSONObject maneuver = step.getJSONObject("maneuver");
+        if (!"depart".equals(maneuver.optString("type"))
+            && !"arrive".equals(maneuver.optString("type"))) {
+          r.cues.add(
+              new Cue(
+                  r.length, instruction(maneuver, step.optString("name")), direction(maneuver)));
         }
-        if (r.points.size() >= 30000) throw new JSONException("Route too long");
-        r.points.add(p);
-        r.along.add(r.length);
+        JSONArray coords = step.getJSONObject("geometry").getJSONArray("coordinates");
+        for (int j = 0; j < coords.length(); j++) {
+          Point p = Point.read(coords.getJSONArray(j));
+          if (!r.points.isEmpty()) {
+            double d = p.distance(r.points.get(r.points.size() - 1));
+            if (d < 0.05) continue;
+            r.length += d;
+          }
+          if (r.points.size() >= 30000) throw new JSONException("Route too long");
+          r.points.add(p);
+          r.along.add(r.length);
+        }
+      }
+      if (r.length <= before) throw new JSONException("Empty leg");
+      if (leg > 0) {
+        // Providers split a waypoint into arrive/depart. Recover the
+        // maneuver from the incoming and outgoing geometry at that seam.
+        double diff = Math.IEEEremainder(r.courseAt(before) - r.courseAt(before - .01), 360);
+        double angle = Math.abs(diff);
+        String side = diff < 0 ? "left" : "right";
+        String modifier =
+            angle > 155 ? "uturn" : angle > 48 ? side : angle > 22 ? "slight " + side : "straight";
+        JSONObject maneuver = new JSONObject().put("type", "turn").put("modifier", modifier);
+        r.cues.add(
+            firstCue,
+            new Cue(before, instruction(maneuver, "Điểm dừng " + leg), direction(maneuver)));
+      }
+      if (leg < stops.size()) {
+        r.stops.add(stops.get(leg));
+        r.stopOffsets.add(r.length);
       }
     }
     if (r.points.size() < 2) throw new JSONException("Empty route");

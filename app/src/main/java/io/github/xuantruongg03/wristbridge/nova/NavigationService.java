@@ -244,7 +244,9 @@ public final class NavigationService extends Service implements LocationListener
 
   private void fetchRoute(Rerouter.Request request, String key) {
     try {
-      Route route = Services.plan(this, request.start, request.destination, request.profile, key);
+      Route route =
+          Services.plan(
+              this, request.start, request.destination, request.profile, key, request.stops);
       timer.post(() -> acceptRoute(request, route));
     } catch (Exception unavailable) {
       timer.post(() -> acceptRoute(request, null));

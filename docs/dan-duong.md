@@ -38,7 +38,7 @@ Mặc định vẫn dùng EOX. Tùy chọn Google Maps dùng [Map Tiles API](htt
 - Mặc định **Theo hướng đi**. Khi có hướng GPS, mũi tên trắng hướng lên. Điện thoại xoay ảnh trước khi gửi. S5 ghép vị trí và cảnh báo theo đúng ảnh đang hiển thị, giữ khung ảnh cố định như bản 0.20.0. Khi rẽ hoặc chuyển sang hướng Bắc, góc nhìn đổi sau khi nhận ảnh mới. Ảnh tải trước giữ hướng Bắc. Dừng đèn đỏ giữ hướng gần nhất khi GPS còn hợp lệ. Mũi tên vàng ở dải dưới chỉ thao tác sắp tới.
 - Chạm vùng bản đồ rồi chạm **Theo hướng đi** để chuyển sang **Cố định Bắc** hoặc chạm lại để đổi về. Bắc cố định chỉ áp dụng khi xem bảng zoom. Khi đóng hoặc nhận chỉ dẫn mới, bản đồ trở lại **Theo hướng đi**. Khi chưa có hướng GPS đáng tin cậy, vị trí là chấm tròn.
 - Chạm **+** hoặc **−** trên S5 để đổi tỉ lệ so với mức tự động. Chạm hệ số giữa hai nút để trở lại **Tự động**. Chạm vùng trống để đóng. Thay đổi này chỉ áp dụng cho ảnh S5 trong phiên hiện tại. Đợi điện thoại gửi ảnh mới qua Mi Fitness. Đổi mức khi đang dùng ảnh tải trước sẽ chuyển sang truyền trực tiếp.
-- Dùng WristBridge cùng WristKit từ 0.23.0 rồi chạy dẫn đường hoặc mô phỏng. Chế độ chỉ nhận thông báo Google Maps và ảnh tĩnh không có các nút này.
+- Dùng WristBridge cùng WristKit từ 0.24.0 rồi chạy dẫn đường hoặc mô phỏng. Chế độ chỉ nhận thông báo Google Maps và ảnh tĩnh không có các nút này.
 
 ## Chỉ dẫn và rung trên S5
 
@@ -48,7 +48,7 @@ Mặc định vẫn dùng EOX. Tùy chọn Google Maps dùng [Map Tiles API](htt
 
 *Hình mô phỏng giao diện. Số lớn là khoảng cách đến thao tác sắp tới. Dòng xanh phía dưới là quãng đường và thời gian ước tính đến đích. Mũi tên nhỏ cạnh chữ “rồi” báo thao tác sau đó nếu hai lần rẽ cách nhau tối đa 400 m.*
 
-Khi hướng thay đổi từ 30° so với ảnh đang xem, điện thoại có thể gửi ảnh mới sớm hơn chu kỳ đã chọn. Hai lần bắt đầu truyền ảnh tự động cách nhau tối thiểu 2 giây. Độ trễ thực tế phụ thuộc GPS, nguồn ảnh và Mi Fitness.
+Trong chế độ trực tiếp, khi GPS đủ tin cậy, vị trí cách điểm khớp trên tuyến tối đa 12 m và hướng lệch tối đa 35°, điện thoại đặt mũi tên trên đoạn đường đó. GPS gốc vẫn dùng để phát hiện lệch tuyến. Khi ảnh cũ lệch hướng hơn 8°, đồng hồ tạm hiện chấm xanh và điện thoại ưu tiên ảnh mới. Khi rẽ gấp từ 35°, ứng dụng có thể dừng truyền ảnh cũ. Hai lần bắt đầu truyền ảnh tự động cách nhau tối thiểu 2 giây. Độ trễ thực tế phụ thuộc GPS, nguồn ảnh và Mi Fitness.
 
 Mở **Bản đồ → Đồng hồ → Xiaomi Watch S5 → Rung theo hướng rẽ**. Tùy chọn được lưu trên điện thoại, mặc định bật. Dùng **Thử từng kiểu rung trên S5** khi đã kết nối và chưa bắt đầu dẫn đường.
 
@@ -65,7 +65,14 @@ Số mét trắng trên nền đen chuyển vàng khi tới mốc gần. Mỗi �
 
 ## Chọn cách dẫn đường
 
-**A · Nhận điểm đến từ Google Maps.** Trong Google Maps, chọn địa điểm → Chia sẻ → WristBridge. Cũng có thể dán liên kết HTTPS vào ô tìm kiếm. WristBridge theo tối đa ba chuyển hướng qua tên miền chia sẻ Google Maps, lấy đích từ tọa độ hoặc tìm tên qua Photon. Kiểm tra đúng địa điểm trước khi chọn. Ứng dụng tính tuyến mới bằng nguồn đã chọn nên có thể khác tuyến Google, đặc biệt khi Google Maps có điểm dừng trung gian. Khi liên kết không cung cấp đích, hãy chia sẻ từng địa điểm hoặc dán tọa độ.
+**A · Nhập các điểm từ Google Maps để hiện bản đồ.**
+
+1. Trong Google Maps mở tuyến và chọn **Chia sẻ đường đi → WristBridge**. Có thể dán liên kết HTTPS vào ô tìm điểm đến. Với liên kết rút gọn, ứng dụng theo tối đa ba lần chuyển hướng trên các tên miền Google Maps được hỗ trợ.
+2. Xem bảng **Hành trình từ Google Maps**. Kiểm tra điểm đi, tối đa ba điểm dừng và điểm đến theo thứ tự. Nếu không có điểm đi, ứng dụng dùng GPS. Bấm **Tìm theo tên trên Photon** và chọn kết quả cho từng điểm chỉ có tên. Khi đó tên được gửi tới Photon. Kiểm tra phương tiện, đặc biệt khi liên kết không ghi rõ xe máy hoặc ô tô.
+3. Chọn **Tính tuyến**. Nguồn mặc định nhận tọa độ các điểm và tính đường nối chúng. Valhalla dùng cho xe máy, OSRM cho ô tô, xe đạp và đi bộ. Với nhiều chặng, chuyển từ VIETMAP về nguồn mặc định. Chấm cam là điểm dừng. Khi tính lại do lệch đường, ứng dụng giữ các điểm dừng chưa qua. Chọn **Bỏ điểm dừng** để tính lại chỉ với hai đầu.
+4. Xem trước và chọn **Mô phỏng** hoặc **Bắt đầu**. Nếu muốn giữ điểm xuất phát đang chọn và chỉ nhận đích mới, chọn **Chỉ dùng điểm đến** khi nhập liên kết.
+
+Liên kết phải cung cấp các điểm có thể đọc được, chẳng hạn đường dẫn `/maps/dir/…` hoặc các tham số `origin`, `waypoints`, `destination`. Ứng dụng không lấy tâm khung nhìn làm đích. Liên kết chỉ chứa địa điểm sẽ mở tìm kiếm đích. Với link không đọc được, hãy dán tọa độ. Không thể lấy chính xác toàn bộ nét xanh, tuyến thay thế, tùy chọn tránh đường hoặc giao thông trực tiếp chỉ từ link chia sẻ.
 
 **B · Đi theo chỉ dẫn của Google Maps.** Mở Bản đồ trên S5, kết nối XMS và chọn **Theo chỉ dẫn Google Maps** trong mục Đồng hồ trên điện thoại. Cấp quyền đọc thông báo của Android, quay lại bật phiên và bắt đầu dẫn đường trong Google Maps. Trình chuyển chỉ dẫn chỉ nhận thông báo Google Maps đang chạy hoặc thuộc nhóm chỉ đường của hồ sơ hiện tại, bỏ thông báo bí mật và thông báo nhóm. Ứng dụng gửi chữ, khoảng cách và hướng nhận diện được bằng tiếng Việt hoặc tiếng Anh cho S5. Thẻ riêng biến mất khi thông báo bị xóa hoặc sau 30 giây không cập nhật. Không lưu lịch sử chỉ dẫn Google. Dừng bằng thông báo WristBridge hoặc bắt đầu một tuyến trong ứng dụng. Chế độ này phụ thuộc nội dung thông báo của phiên bản Google Maps trên điện thoại. Không có ảnh nền, hình học tuyến hay cảnh báo OSM trong chế độ B. Với Cheetah Round, bật thông báo Google Maps trong Zepp.
 

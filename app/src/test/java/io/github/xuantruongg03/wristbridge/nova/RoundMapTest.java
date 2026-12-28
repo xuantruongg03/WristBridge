@@ -16,7 +16,7 @@ public class RoundMapTest {
       assertEquals(f.zoom, v.zoom, 0);
       assertEquals(f.heading, v.heading, 0);
       assertEquals(240, v.watchX(here));
-      assertEquals(252, v.watchY(here));
+      assertEquals(216, v.watchY(here));
     }
   }
 
@@ -77,5 +77,35 @@ public class RoundMapTest {
     text = g.update(r.pointAt(210));
     assertFalse(new JSONObject(t.update(g, text, null, 5, 50).encode(11, null)).has("after"));
     assertFalse(new JSONObject(t.update(g, text, null, 5, 8500).encode(12, null)).has("mins"));
+  }
+
+  @Test
+  public void rightAngleDoesNotRotateEarlyAndTheArrowFollowsTheActualSegment() {
+    Route r = route();
+    r.points.add(new Route.Point(21.02, 105.02));
+    double corner = r.length;
+    r.length += r.points.get(1).distance(r.points.get(2));
+    r.along.add(r.length);
+    for (double offset : new double[] {-50, -4, -.1, 0, 2, 20, 75}) {
+      double at = corner + offset;
+      Route.Point exact = r.pointAt(at);
+      RouteSimulation sim = new RouteSimulation(r, "car", 0);
+      sim.seek(at, 1);
+      assertEquals(offset < 0 ? 0 : 90, sim.course(), .001);
+      WatchPlan.Frame image = new WatchPlan.Frame(sim.location(), 1, 6, sim.course()).lookAhead();
+      Route.Point ahead = r.pointAt(at + Math.min(5, offset < 0 ? -offset : 5));
+      assertEquals(180, image.x(exact), .001);
+      assertEquals(180, image.x(ahead), .001);
+      assertTrue(image.y(ahead) < image.y(exact));
+      int screenY = (image.watchY(exact) - 60) * 4 / 3;
+      assertTrue(screenY + 24 < 248);
+    }
+    Route.Point jitter = new Route.Point(21.01, 105.00005);
+    WatchPlan.Position p = WatchPlan.position(r, jitter, corner / 2, 358, true);
+    assertEquals(105, p.point.lon, 1e-8);
+    assertEquals(0, p.course, 1e-6);
+    assertSame(jitter, WatchPlan.position(r, jitter, corner / 2, 175, true).point);
+    assertSame(jitter, WatchPlan.position(r, jitter, corner / 2, 2, false).point);
+    assertSame(jitter, WatchPlan.position(r, jitter, corner / 2 + 50, 2, true).point);
   }
 }

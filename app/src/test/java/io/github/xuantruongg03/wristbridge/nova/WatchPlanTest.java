@@ -140,7 +140,7 @@ public class WatchPlanTest {
     assertEquals(2, zoom.lookAhead().level);
     assertEquals(initial.world * 2, zoom.world, 0.001);
     assertEquals(initial.time, zoom.time);
-    assertEquals(252, zoom.lookAhead().watchY(START));
+    assertEquals(216, zoom.lookAhead().watchY(START));
     p.delivered(zoom);
     assertTrue(p.fix(START, 10, 15, 10, 90, 35));
     assertEquals(WatchPlan.zoom(15, 35) + 1, p.current(10).zoom, 0.001);
@@ -199,6 +199,29 @@ public class WatchPlanTest {
     assertFalse(restored.north);
     assertEquals(190, restored.heading, 0);
     assertEquals(1, restored.level);
-    assertEquals(252, restored.lookAhead().watchY(START));
+    assertEquals(216, restored.lookAhead().watchY(START));
+  }
+
+  @Test
+  public void leDuanRejectsDelayedCrossStreetImageAndBypassesTenSecondPeriod() {
+    WatchPlan p = new WatchPlan(10);
+    p.fix(START, 0, 6, 0, 42);
+    WatchPlan.Frame old = p.take(0, false);
+    p.fix(east(12), 2000, 6, 2000, 312);
+    assertFalse(p.coversLatest(old, 2000));
+    assertTrue(p.superseded(2000));
+    assertNull(p.take(2000, true));
+    WatchPlan.Frame turn = p.take(2000, false);
+    assertEquals(312, turn.heading, 0);
+    assertTrue(p.coversLatest(turn, 2000));
+    assertFalse(p.superseded(2000));
+    p.delivered(turn);
+    p.fix(east(15), 4500, 6, 4500, 321);
+    assertNotNull(p.take(4500, false));
+    p.reset();
+    p.fix(START, 5000, 5, 5000, 359);
+    WatchPlan.Frame north = p.take(5000, false);
+    p.fix(east(2), 6000, 6, 6000, 2);
+    assertTrue(p.coversLatest(north, 6000));
   }
 }

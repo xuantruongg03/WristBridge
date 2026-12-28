@@ -15,7 +15,7 @@ final class WatchFeed {
   private final Runnable expiry = this::pause;
   private WatchPlan plan;
   private int interval;
-  private boolean rendering;
+  private boolean rendering, sendingLive;
   private String shownId;
   private long lastPin;
   private Route route;
@@ -191,6 +191,10 @@ final class WatchFeed {
       boolean hasHeading) {
     if (plan == null || !link.connected()) return;
     long now = now();
+    WatchPlan.Position position =
+        WatchPlan.position(path, fix, progress, heading, showMarkers && hasHeading);
+    fix = position.point;
+    heading = position.course;
     if (!plan.fix(fix, measured, speed, now, heading, left)) return;
     route = path;
     roadAt = showMarkers ? progress : -1;
@@ -209,6 +213,13 @@ final class WatchFeed {
       }
     }
     if (cached != null) invalidate();
+    if ((rendering || sendingLive) && plan.superseded(now)) {
+      revision++;
+      if (rendering) renderer.stop();
+      if (sendingLive) link.cancelLive();
+      sendingLive = rendering = false;
+      release();
+    }
     pin(now);
     pump();
   }
@@ -261,12 +272,14 @@ final class WatchFeed {
             pump();
             return;
           }
+          sendingLive = true;
           link.liveImage(
               jpeg,
               fallback,
               credit != null,
               id -> {
                 if (request != plan || revision != version) return;
+                sendingLive = false;
                 release();
                 if (id == null) {
                   plan.failed(now());
@@ -307,6 +320,7 @@ final class WatchFeed {
     link.cancelLive();
     if (shownId != null && link.connected()) link.position(shownId, -1, -1, 0);
     shownId = null;
+    sendingLive = false;
     lastPin = -1;
     rendering = false;
     if (plan != null) plan.reset();

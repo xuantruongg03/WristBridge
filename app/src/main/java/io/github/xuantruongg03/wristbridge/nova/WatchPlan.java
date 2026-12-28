@@ -58,8 +58,8 @@ final class WatchPlan {
     // including while a new snapshot is in flight. Preloaded north-up sheets stay centered.
     Frame lookAhead() {
       if (north) return this;
-      // Anchor the 48 px marker at y=256, safely above the y=302 cap.
-      double offset = 12 / world;
+      // On the 480 px face the marker occupies y=184..232. The new panel starts at 248.
+      double offset = -24 / world;
       double lat = Math.toDegrees(Math.atan(Math.sinh(2 * Math.PI * (centerY + cos * offset))));
       double lon = Math.IEEEremainder(center.lon + sin * offset * 360, 360);
       return new Frame(new Route.Point(lat, lon), time, heading, zoom, approach, level, north);
@@ -95,6 +95,29 @@ final class WatchPlan {
     int watchY(Route.Point p) {
       return (int) Math.round(60 + 360 * y(p) / SIZE);
     }
+  }
+
+  /** Map matching is for presentation only. GPS and rerouting use the original fix. */
+  static final class Position {
+    final Route.Point point;
+    final double course;
+
+    Position(Route.Point point, double course) {
+      this.point = point;
+      this.course = course;
+    }
+  }
+
+  static Position position(Route route, Route.Point gps, double at, double heading, boolean match) {
+    if (match && at >= 0 && at <= route.length && Double.isFinite(heading)) {
+      Route.Point projected = route.pointAt(at);
+      double tangent = route.courseAt(at);
+      // Never snap onto the planned road when turning away or travelling in reverse.
+      if (projected.distance(gps) <= 12
+          && Math.abs(Math.IEEEremainder(heading - tangent, 360)) <= 35)
+        return new Position(projected, tangent);
+    }
+    return new Position(gps, heading);
   }
 
   static double zoom(double speed, double left) {
@@ -139,14 +162,16 @@ final class WatchPlan {
         || pending == null
         || pending.level != level
         || pending.north != north
-        || pending.time > position.time) return false;
+        || pending.time > position.time
+        || (!north && Math.abs(Math.IEEEremainder(pending.heading - position.heading, 360)) > 8))
+      return false;
     Frame viewport = pending.lookAhead();
     return Math.hypot(
             viewport.watchX(position.center) - 240, viewport.watchY(position.center) - 240)
         <= 171;
   }
 
-  private Frame latest, shown;
+  private Frame latest, shown, attempted;
   private long earliest, turnEarliest;
   private boolean retryBackground;
   private final int period;
@@ -222,20 +247,34 @@ final class WatchPlan {
     return shown;
   }
 
+  // A sharp corner makes the old transfer unusable. Wait for the rate
+  // limit but do not queue the rest of a JPEG that will never be shown.
+  boolean superseded(long now) {
+    return current(now) != null
+        && attempted != null
+        && now >= turnEarliest
+        && !north
+        && !attempted.north
+        && Math.abs(Math.IEEEremainder(latest.heading - attempted.heading, 360)) >= 35;
+  }
+
   Frame take(long now, boolean busy) {
     if (busy || current(now) == null) return null;
     // A substantial change of course gets a fresh, already rotated JPEG.
     // Skip the normal cadence only after two seconds and never bypass a failed send.
     double change =
-        shown == null ? 0 : Math.abs(Math.IEEEremainder(latest.heading - shown.heading, 360));
-    if (now < earliest && (now < turnEarliest || change < 30)) return null;
+        attempted == null
+            ? 0
+            : Math.abs(Math.IEEEremainder(latest.heading - attempted.heading, 360));
+    if (now < earliest && (now < turnEarliest || change <= 8)) return null;
     if (shown != null
         && shown.level == level
         && shown.north == north
         && shown.approach == latest.approach
         && shown.center.distance(latest.center) < 12
-        && change < 15
+        && Math.abs(Math.IEEEremainder(latest.heading - shown.heading, 360)) <= 8
         && !(retryBackground && now - shown.time >= 20000)) return null;
+    attempted = latest;
     earliest = now + period;
     turnEarliest = now + 2000;
     return latest;
@@ -258,7 +297,7 @@ final class WatchPlan {
     retryBackground = false;
     level = 0;
     north = false;
-    latest = shown = null;
+    latest = shown = attempted = null;
     earliest = turnEarliest = 0;
   }
 }

@@ -31,7 +31,7 @@ final class Services {
     limiter.await();
     HttpURLConnection c = (HttpURLConnection) new URL(endpoint).openConnection();
     c.setRequestProperty(
-        "User-Agent", "WristBridge/0.23 (+https://github.com/xuantruongg03/WristBridge)");
+        "User-Agent", "WristBridge/0.24 (+https://github.com/xuantruongg03/WristBridge)");
     c.setConnectTimeout(10000);
     c.setReadTimeout(15000);
     c.setInstanceFollowRedirects(false);
@@ -72,15 +72,21 @@ final class Services {
   }
 
   static Route route(Route.Point a, Route.Point b, String mode) throws Exception {
+    return route(a, b, mode, java.util.Collections.emptyList());
+  }
+
+  private static Route route(Route.Point a, Route.Point b, String mode, List<Route.Point> stops)
+      throws Exception {
     String body;
     try {
-      body = get(endpoint(a, b, mode), ROUTING);
+      body = get(endpoint(a, b, mode, stops.isEmpty(), stops), ROUTING);
     } catch (IOException e) {
       // Some deployments disallow alternatives on long trips.
-      if (!"HTTP 400".equals(e.getMessage()) && !"HTTP 422".equals(e.getMessage())) throw e;
-      body = get(endpoint(a, b, mode, false), ROUTING);
+      if (!stops.isEmpty()
+          || (!"HTTP 400".equals(e.getMessage()) && !"HTTP 422".equals(e.getMessage()))) throw e;
+      body = get(endpoint(a, b, mode, false, stops), ROUTING);
     }
-    return Route.parse(body, "motorcycle".equals(mode));
+    return Route.parse(body, "motorcycle".equals(mode), stops);
   }
 
   static String vietEndpoint(Route.Point a, Route.Point b, String profile, String key)
@@ -102,12 +108,24 @@ final class Services {
   static Route plan(
       android.content.Context context, Route.Point a, Route.Point b, String profile, String key)
       throws Exception {
+    return plan(context, a, b, profile, key, java.util.Collections.emptyList());
+  }
+
+  static Route plan(
+      android.content.Context context,
+      Route.Point a,
+      Route.Point b,
+      String profile,
+      String key,
+      List<Route.Point> stops)
+      throws Exception {
     Route r;
     if (key.isEmpty()) {
-      r = route(a, b, profile);
+      r = route(a, b, profile, stops);
       if (!context.getSharedPreferences("planner", 0).getBoolean("preferDistance", true))
         r = r.fastest;
     } else {
+      if (!stops.isEmpty()) throw new IOException("VIETMAP stops");
       r = Route.viet(get(vietEndpoint(a, b, profile, key), ROUTING));
       r.vietKey = key;
     }
@@ -134,16 +152,26 @@ final class Services {
   }
 
   static String endpoint(Route.Point a, Route.Point b, String mode) throws Exception {
-    return endpoint(a, b, mode, true);
+    return endpoint(a, b, mode, true, java.util.Collections.emptyList());
   }
 
-  private static String endpoint(Route.Point a, Route.Point b, String mode, boolean alternatives)
+  static String endpoint(
+      Route.Point a, Route.Point b, String mode, boolean alternatives, List<Route.Point> stops)
       throws Exception {
+    if (stops.size() > 3) throw new IllegalArgumentException("stops");
+    JSONArray locations = new JSONArray().put(waypoint(a));
+    StringBuilder coords = new StringBuilder(a.query());
+    for (Route.Point via : stops) {
+      locations.put(waypoint(via));
+      coords.append(';').append(via.query());
+    }
+    coords.append(';').append(b.query());
+    locations.put(waypoint(b));
     if ("motorcycle".equals(mode)) {
       JSONObject options = new JSONObject().put("use_highways", 0).put("use_trails", 0);
       JSONObject request =
           new JSONObject()
-              .put("locations", new JSONArray().put(waypoint(a)).put(waypoint(b)))
+              .put("locations", locations)
               .put("costing", mode)
               .put("costing_options", new JSONObject().put(mode, options))
               .put("format", "osrm")
@@ -158,9 +186,7 @@ final class Services {
     return "https://routing.openstreetmap.de/routed-"
         + mode
         + "/route/v1/driving/"
-        + a.query()
-        + ";"
-        + b.query()
+        + coords
         + "?steps=true&overview=false&geometries=geojson"
         + (alternatives ? "&alternatives=2" : "");
   }

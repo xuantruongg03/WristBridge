@@ -66,6 +66,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   private boolean rendered, visible, ready, waitingGps, takingPicture;
   private boolean redrawRoute;
   private Point origin, destination;
+  private final List<Point> via = new ArrayList<>();
   private Route route;
   private String target = "", profile = "motorcycle", pendingGpx;
   private LocationManager location;
@@ -130,6 +131,12 @@ public final class MapActivity extends ComponentActivity implements LocationList
     profile = getSharedPreferences("planner", MODE_PRIVATE).getString("mode", "motorcycle");
     if (state != null && !state.getBoolean("temporaryProvider", false)) {
       origin = parse(state.getString("from"));
+      String[] saved = state.getStringArray("via");
+      if (saved != null)
+        for (String stop : saved) {
+          Point p = parse(stop);
+          if (p != null) via.add(p);
+        }
       destination = parse(state.getString("to"));
       target = state.getString("label", "");
       profile = state.getString("profile", profile);
@@ -246,6 +253,9 @@ public final class MapActivity extends ComponentActivity implements LocationList
     super.onSaveInstanceState(b);
     view.onSaveInstanceState(b);
     if (origin != null) b.putString("from", origin.display());
+    String[] saved = new String[via.size()];
+    for (int i = 0; i < saved.length; i++) saved[i] = via.get(i).display();
+    b.putStringArray("via", saved);
     if (destination != null) b.putString("to", destination.display());
     b.putBoolean("temporaryProvider", !vietKey.isEmpty());
     b.putString("label", target);
@@ -369,6 +379,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
     planner.setLocating(waitingGps);
     planner.setOrigin(origin == null ? "" : fromLabel.isEmpty() ? origin.display() : fromLabel);
     planner.setTarget(destination == null ? "" : target);
+    planner.setViaCount(via.size());
     planner.setProfile(profile);
     planner.setPreferDistance(
         getSharedPreferences("planner", 0).getBoolean("preferDistance", true));
@@ -384,6 +395,32 @@ public final class MapActivity extends ComponentActivity implements LocationList
             : pendingRoute != null ? "Đang tính tuyến…" : "");
   }
 
+  void importDirections(List<String> points, String startName, String endName, String mode) {
+    if (!canChange() || points.size() < 2 || points.size() > 5) return;
+    List<Point> parsed = new ArrayList<>();
+    for (String value : points) {
+      Point p = parse(value);
+      if (p == null && (!parsed.isEmpty() || !value.isEmpty())) return;
+      parsed.add(p);
+    }
+    cancelGps();
+    origin = parsed.remove(0);
+    destination = parsed.remove(parsed.size() - 1);
+    via.clear();
+    via.addAll(parsed);
+    fromLabel = origin == null ? "" : startName;
+    target = endName;
+    gpsFixTime = 0;
+    if (!mode.isEmpty()) profile = mode;
+    changed();
+  }
+
+  void clearStops() {
+    if (!canChange()) return;
+    via.clear();
+    changed();
+  }
+
   void select(String point, String name, boolean from) {
     if (!canChange()) return;
     Point p = parse(point);
@@ -395,6 +432,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
       origin = p;
       gpsFixTime = 0;
     } else {
+      via.clear();
       target = label;
       destination = p;
     }
@@ -403,6 +441,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
 
   void swap() {
     if (!canChange() || waitingGps || origin == null || destination == null) return;
+    java.util.Collections.reverse(via);
     Point tmp = origin;
     String label = gpsFixTime > 0 ? tmp.display() : fromLabel;
     gpsFixTime = 0;
@@ -416,6 +455,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   void reset() {
     if (!canChange()) return;
     cancelGps();
+    via.clear();
     destination = origin = null;
     fromLabel = target = "";
     gpsFixTime = 0;
@@ -481,6 +521,13 @@ public final class MapActivity extends ComponentActivity implements LocationList
     if (origin != null)
       map.addMarker(
           new MarkerOptions().position(latLng(origin)).icon(pin(0xff088d7e)).title("Điểm đi"));
+    int number = 0;
+    for (Point stop : via)
+      map.addMarker(
+          new MarkerOptions()
+              .position(latLng(stop))
+              .icon(pin(0xffff9d00))
+              .title("Điểm dừng " + (++number)));
     if (destination != null)
       map.addMarker(
           new MarkerOptions().position(latLng(destination)).icon(pin(0xffec582e)).title(target));
@@ -531,12 +578,21 @@ public final class MapActivity extends ComponentActivity implements LocationList
       locate();
       return;
     }
-    if (origin.distance(destination) < 20) {
+    if (!via.isEmpty()
+        && !vietKey.isEmpty()
+        && (profile.equals("car") || profile.equals("motorcycle"))) {
+      planner.setError(
+          "Tuyến có điểm dừng cần nguồn mặc định. Đổi nguồn trong Tùy chọn hoặc bỏ điểm dừng.");
+      refresh();
+      return;
+    }
+    if (via.isEmpty() && origin.distance(destination) < 20) {
       planner.setError("Hai điểm quá gần nhau. Chọn điểm khác.");
       return;
     }
     int token = ++generation;
     Point a = origin, b = destination;
+    List<Point> stops = new ArrayList<>(via);
     String selected = profile;
     String key = (profile.equals("car") || profile.equals("motorcycle")) ? vietKey : "";
     pendingRoute =
@@ -545,7 +601,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
               try {
                 Route result =
                     candidate == null
-                        ? Services.plan(getApplicationContext(), a, b, selected, key)
+                        ? Services.plan(getApplicationContext(), a, b, selected, key, stops)
                         : Services.prepare(getApplicationContext(), candidate, selected);
                 main.post(
                     () -> {
@@ -718,6 +774,8 @@ public final class MapActivity extends ComponentActivity implements LocationList
 
   private void syncTrip() {
     route = nav.guide.route;
+    via.clear();
+    via.addAll(route.stops);
     if (!route.vietKey.isEmpty()) vietKey = route.vietKey;
     origin = route.points.get(0);
     if (destination != nav.trip.destination
@@ -827,6 +885,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
       return;
     }
     // Explicit city pair. Neither endpoint nor playback consults LocationManager.
+    via.clear();
     origin = new Point(10.7721, 106.6980);
     fromLabel = "Chợ Bến Thành";
     destination = new Point(10.7867, 106.7056);
