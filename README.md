@@ -8,9 +8,11 @@ Tìm đường trên Android 8 trở lên. Xem bản đồ trên **Xiaomi Watch 
 
 Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên kết luôn trỏ tới bản phát hành mới nhất. Muốn giữ đúng một phiên bản, chọn tệp trong [lịch sử phát hành](https://github.com/xuantruongg03/WristBridge/releases).
 
-> **Bản 1.1.2** · Cài APK rồi vào **Bản đồ → Đồng hồ → Đổi** để tìm tên mẫu. Trên S5, vào **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài**, sau đó mở lại Bản đồ. APK đã chứa WristKit 1.1.2 **mã 34**. [Tiết kiệm pin và lộ trình phát triển](docs/lo-trinh.md)
+> **Bản 1.1.3** · Cài APK rồi vào **Bản đồ → Đồng hồ → Đổi** để tìm tên mẫu. Trên S5, vào **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài**, sau đó mở lại Bản đồ. APK đã chứa WristKit 1.1.3 **mã 35**. [Tiết kiệm pin và lộ trình phát triển](docs/lo-trinh.md)
 
 **Tìm đường không dùng Google** · Mở **Bản đồ**, chọn đích rồi chạm một tuyến xám hoặc thẻ quãng đường. Nét xanh là tuyến được chọn. Chọn **Kéo chỉnh tuyến** để đi qua một điểm. Muốn giữ đường vừa chọn, bật **Khóa tuyến** trước khi bắt đầu. Xem [tùy chọn tuyến và bản đồ ngoại tuyến](docs/dan-duong.md#tìm-đường).
+
+**Camera và chạy nền** · Sau khi chọn tuyến, chạm hàng camera để xem cảnh báo và kiểm tra điện thoại trước khi khóa màn hình. Có thể nhập [CSV hoặc GeoJSON chứa camera cố định](docs/dan-duong.md#camera-và-chạy-nền). Dữ liệu chưa đầy đủ. Luôn quan sát biển báo.
 
 ## Chọn đúng đồng hồ
 
@@ -87,6 +89,7 @@ WristBridge dùng thứ tự các điểm trong liên kết và tự tính đư�
 
 ## Thay đổi gần đây
 
+- **1.1.3** vẽ lại mũi tên rẽ phải trên S5 và thu gọn bảng tuyến Android. Nhấn **Chỉnh sửa** để đổi điểm đi hoặc phương tiện. Ứng dụng giảm cập nhật giao diện khi ẩn và hỗ trợ nhập camera tốc độ, đèn đỏ theo chiều đi. ZAB Amazfit vẫn là 1.1.1.
 - **1.1.2** sửa căn tuyến và che mép ảnh khi xoay trên Xiaomi Watch S5. Mở **Bản đồ → Đồng hồ** để xem thời gian dựng ảnh và gửi qua Mi Fitness. Nếu đã đi ra ngoài vùng ảnh, S5 tạm hiện nét tuyến kèm **Chờ nền**. [Kiểm tra với tình huống rẽ vào Pasteur](docs/xiaomi.md#kiểm-tra-hướng-di-chuyển). Bản Amazfit vẫn là 1.1.1.
 
 - **1.1.1** ghim vị trí vào tâm khi theo hướng đi trên Xiaomi, Amazfit và Android. S5 xoay ảnh đang xem trong lúc chờ ảnh mới, kể cả khi rẽ. [So sánh hai thời điểm](docs/xiaomi.md#kiểm-tra-hướng-di-chuyển).

@@ -394,7 +394,11 @@ public final class NavigationService extends Service implements LocationListener
             2,
             new Intent(this, NavigationService.class).setAction(STOP),
             PendingIntent.FLAG_IMMUTABLE);
-    return new Notification.Builder(this, CHANNEL)
+    Notification.Builder builder = new Notification.Builder(this, CHANNEL);
+    if (Build.VERSION.SDK_INT >= 31)
+      builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+    return builder
+        .setStyle(new Notification.BigTextStyle().bigText(text))
         .setContentTitle(
             maps.seconds() > 0 && link.connected()
                 ? "WristBridge · GPS → Xiaomi"

@@ -369,6 +369,13 @@ final class Services {
         /* Navigation works without optional warnings. */
       }
       r.roads.local(r, context.getSharedPreferences("road_marks", 0).getAll());
+      try {
+        r.roads = r.roads.withCameras(r, CameraFile.read(CameraFile.file(context)));
+      } catch (InterruptedIOException e) {
+        throw e;
+      } catch (IOException unavailable) {
+        // Corrupt optional data must not stop a trip or displace existing marks.
+      }
     }
     return r;
   }

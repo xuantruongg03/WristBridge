@@ -12,7 +12,63 @@ final class RoadAtlas {
   private static final String[] MARKS = {
     "", "Camera", "Camera đèn đỏ", "Đường sắt", "Dừng", "Gờ giảm tốc"
   };
-  private final Map<Integer, List<Segment>> cells = new HashMap<>();
+  private final Map<Integer, List<Segment>> cells;
+  private final RoadAtlas base;
+
+  RoadAtlas() {
+    base = null;
+    cells = new HashMap<>();
+  }
+
+  private RoadAtlas(RoadAtlas original) {
+    base = original;
+    cells = original.cells;
+    marks.putAll(original.marks);
+  }
+
+  int cameraCount() {
+    int count = 0;
+    for (int kind : marks.values()) if (kind <= 2) count++;
+    return count;
+  }
+
+  int importedCount() {
+    return base == null ? 0 : cameraCount() - base.cameraCount();
+  }
+
+  // Replacing or clearing the local file must not recalculate the selected route.
+  // Index only cells occupied by cameras, on the planning worker, never on a GPS tick.
+  RoadAtlas withCameras(Route route, List<CameraFile.Camera> cameras)
+      throws InterruptedIOException {
+    RoadAtlas original = base == null ? this : base;
+    if (cameras.isEmpty()) return original;
+    RoadAtlas next = new RoadAtlas(original);
+    Map<Integer, List<Integer>> nearby = new HashMap<>();
+    for (var c : cameras)
+      nearby.computeIfAbsent(cell(c.point().lat, c.point().lon), k -> new ArrayList<>());
+    for (int i = 1; i < route.points.size(); i++) {
+      if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+      Route.Point a = route.points.get(i - 1), b = route.points.get(i);
+      int n =
+          Math.max(
+              1, (int) Math.ceil(Math.max(Math.abs(b.lon - a.lon), Math.abs(b.lat - a.lat)) * 150));
+      for (int t = 0; t <= n; t++) {
+        int key = cell(a.lat + (b.lat - a.lat) * t / n, a.lon + (b.lon - a.lon) * t / n);
+        for (int y = -1; y <= 1; y++)
+          for (int x = -1; x <= 1; x++) {
+            List<Integer> hits = nearby.get(key + 65536 * y + x);
+            if (hits != null && (hits.isEmpty() || hits.get(hits.size() - 1) != i)) hits.add(i);
+          }
+      }
+    }
+    for (var c : cameras) {
+      if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+      List<Integer> candidates = nearby.get(cell(c.point().lat, c.point().lon));
+      if (!candidates.isEmpty()) next.mark(route, c.point(), c.kind(), c.bearing(), candidates);
+    }
+    return next;
+  }
+
   private final TreeMap<Integer, Integer> marks = new TreeMap<>();
 
   java.util.Map<Integer, Integer> hazards() {
@@ -91,9 +147,15 @@ final class RoadAtlas {
   }
 
   private void mark(Route route, Route.Point p, int kind, int bearing) {
+    mark(route, p, kind, bearing, null);
+  }
+
+  private void mark(Route route, Route.Point p, int kind, int bearing, List<Integer> subset) {
     double cos = Math.cos(Math.toRadians(p.lat)), best = kind <= 2 ? 24 : 13;
     int at = -1;
-    for (int i = 1; i < route.points.size(); i++) {
+    int count = subset == null ? route.points.size() - 1 : subset.size();
+    for (int k = 0; k < count; k++) {
+      int i = subset == null ? k + 1 : subset.get(k);
       Route.Point a = route.points.get(i - 1), b = route.points.get(i);
       if (Math.min(a.lat, b.lat) > p.lat + .0003 || Math.max(a.lat, b.lat) < p.lat - .0003)
         continue;
@@ -108,7 +170,9 @@ final class RoadAtlas {
       best = d;
       at = (int) Math.round(route.along.get(i - 1) + a.distance(b) * f);
     }
-    if (at >= 0) marks.merge(at, kind, Math::min);
+    if (at < 0) return;
+    if (subset != null && marks.subMap(at - 25, true, at + 25, true).containsValue(kind)) return;
+    marks.merge(at, kind, Math::min);
   }
 
   // [screen x, screen y, type, meters ahead]. The positions are projections of the

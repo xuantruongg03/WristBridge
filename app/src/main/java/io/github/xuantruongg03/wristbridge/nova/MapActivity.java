@@ -363,7 +363,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   private boolean quickSearch, openS5;
   private long gpsFixTime;
   private Future<?> pendingRoute;
-  private static final int FROM_GPS = 18, START = 19, EXPORT = 20;
+  private static final int FROM_GPS = 18, START = 19, EXPORT = 20, CAMERAS = 21;
 
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
   private final Handler main = new Handler(Looper.getMainLooper());
@@ -615,6 +615,9 @@ public final class MapActivity extends ComponentActivity implements LocationList
   protected void onResume() {
     super.onResume();
     visible = true;
+    planner.setForeground(true);
+    planner.setBackgroundInfo(backgroundInfo());
+    if (nav != null) deviceStatus(nav.link.status);
     view.onResume();
     googleLayer.show(true);
     if (redrawRoute) draw(false);
@@ -625,6 +628,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   @Override
   protected void onPause() {
     visible = false;
+    planner.setForeground(false);
     googleLayer.show(false);
     view.onPause();
     super.onPause();
@@ -707,6 +711,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   private void deviceStatus(String msg) {
+    if (!visible) return;
     planner.setDevice(msg);
     planner.setPhotoTiming(nav == null ? "" : nav.link.photoTiming);
     planner.setPreparing(nav != null && nav.maps.preparing());
@@ -735,6 +740,10 @@ public final class MapActivity extends ComponentActivity implements LocationList
     planner.setProfile(profile);
 
     planner.setRoute(route);
+    if (!active()) {
+      planner.setCameraCount(route == null ? 0 : route.roads.cameraCount());
+      planner.setExtraCount(route == null ? 0 : route.roads.importedCount());
+    }
     planner.setGuidance(active() ? nav.guidance : "");
     planner.setRemaining(
         active()
@@ -1011,7 +1020,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void primary() {
-    if (simulation != null) return;
+    if (simulation != null || planner.getCameraBusy()) return;
     if (active()) {
       nav.end();
       draw(true);
@@ -1020,7 +1029,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   private void begin() {
-    if (nav == null || route == null || simulation != null) return;
+    if (nav == null || route == null || simulation != null || planner.getCameraBusy()) return;
     cancelGps();
     try {
       generation++;
@@ -1181,6 +1190,9 @@ public final class MapActivity extends ComponentActivity implements LocationList
       redrawRoute = true;
       if (visible) draw(false);
     }
+    // The service keeps navigation, rerouting and watch transport alive. Skip phone
+    // recomposition and another route projection for each hidden GPS sample.
+    if (!visible && active()) return;
     refresh();
     if (!active() && "Đã đến đích".equals(nav.guidance)) planner.setGuidance(nav.guidance);
     if (simulation == null) restorePosition();
@@ -1327,7 +1339,8 @@ public final class MapActivity extends ComponentActivity implements LocationList
   }
 
   void simulate() {
-    if (nav == null
+    if (planner.getCameraBusy()
+        || nav == null
         || active()
         || simulation != null
         || route == null
@@ -1429,6 +1442,113 @@ public final class MapActivity extends ComponentActivity implements LocationList
     following = true;
     draw(true);
     refresh();
+  }
+
+  private String backgroundInfo() {
+    ActivityManager manager = getSystemService(ActivityManager.class);
+    PowerManager power = getSystemService(PowerManager.class);
+    NotificationManager alerts = getSystemService(NotificationManager.class);
+    NotificationChannel channel = alerts.getNotificationChannel("guidance");
+    boolean muted =
+        !alerts.areNotificationsEnabled()
+            || (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE);
+    List<String> problems = new ArrayList<>();
+    if (Build.VERSION.SDK_INT >= 28 && manager.isBackgroundRestricted())
+      problems.add("Android đang hạn chế chạy nền.");
+    if (power.isPowerSaveMode()) problems.add("Điện thoại đang tiết kiệm pin.");
+    if (muted) problems.add("Thông báo chỉ đường đang tắt.");
+    if (!location.isProviderEnabled(LocationManager.GPS_PROVIDER)) problems.add("GPS đang tắt.");
+    if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+        != PackageManager.PERMISSION_GRANTED) problems.add("Cần cấp vị trí chính xác khi bắt đầu.");
+    return String.join(" ", problems);
+  }
+
+  void appSettings() {
+    try {
+      startActivity(
+          new Intent(
+              android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+              Uri.fromParts("package", getPackageName(), null)));
+    } catch (ActivityNotFoundException e) {
+      toast("Mở Cài đặt → Ứng dụng → WristBridge.");
+    }
+  }
+
+  void pickCameras() {
+    if (!canChange() || pendingRoute != null || planner.getCameraBusy()) return;
+    try {
+      startActivityForResult(
+          new Intent(Intent.ACTION_OPEN_DOCUMENT)
+              .addCategory(Intent.CATEGORY_OPENABLE)
+              .setType("*/*"),
+          CAMERAS);
+    } catch (ActivityNotFoundException e) {
+      toast("Không tìm thấy ứng dụng chọn tệp.");
+    }
+  }
+
+  void clearCameras() {
+    updateCameras(null);
+  }
+
+  private void updateCameras(Uri uri) {
+    if (!canChange() || pendingRoute != null || planner.getCameraBusy()) return;
+    Route selected = route;
+    boolean motorized = profile.equals("car") || profile.equals("motorcycle");
+    RoadAtlas original = selected == null ? null : selected.roads;
+    planner.setCameraBusy(true);
+    planner.setCameraMessage("");
+    worker.execute(
+        () -> {
+          try {
+            File saved = CameraFile.file(this);
+            List<CameraFile.Camera> points;
+            if (uri == null) points = java.util.Collections.emptyList();
+            else {
+              try (InputStream stream = getContentResolver().openInputStream(uri)) {
+                points = CameraFile.parse(stream);
+              }
+            }
+            RoadAtlas updated =
+                motorized && original != null ? original.withCameras(selected, points) : null;
+            if (uri == null) java.nio.file.Files.deleteIfExists(saved.toPath());
+            else CameraFile.replace(saved, points);
+            main.post(
+                () -> {
+                  if (isDestroyed()) return;
+                  planner.setCameraBusy(false);
+                  if (updated != null
+                      && selected == route
+                      && route.roads == original
+                      && !active()
+                      && simulation == null) {
+                    route.roads = updated;
+                    if (nav != null) nav.maps.invalidate();
+                  }
+                  String msg =
+                      uri == null
+                          ? "Đã xóa tệp camera."
+                          : "Đã lưu " + points.size() + " điểm camera trên máy.";
+                  planner.setCameraMessage(msg);
+                  planner.setCameraSaved(points.size());
+                  refresh();
+                  toast(msg);
+                });
+          } catch (IOException | RuntimeException error) {
+            main.post(
+                () -> {
+                  if (isDestroyed()) return;
+                  planner.setCameraBusy(false);
+                  String msg =
+                      uri == null
+                          ? "Chưa thể xóa tệp."
+                          : "Không nhập được. Kiểm tra định dạng, tọa độ và giới hạn tệp. Dữ liệu"
+                                + " cũ được giữ nguyên.";
+                  planner.setCameraMessage(msg);
+                  toast(msg);
+                });
+          }
+        });
   }
 
   void markHere() {
@@ -1936,6 +2056,13 @@ public final class MapActivity extends ComponentActivity implements LocationList
   @Override
   protected void onActivityResult(int code, int result, Intent data) {
     super.onActivityResult(code, result, data);
+    if (code == CAMERAS) {
+      if (result == RESULT_OK
+          && data != null
+          && data.getData() != null
+          && "content".equals(data.getData().getScheme())) updateCameras(data.getData());
+      return;
+    }
     if (code != EXPORT
         || result != RESULT_OK
         || data == null

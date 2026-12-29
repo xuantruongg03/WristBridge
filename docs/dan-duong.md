@@ -121,6 +121,30 @@ Liên kết phải cung cấp các điểm có thể đọc được, chẳng h�
 
 **Chọn nguồn cho phương án A hoặc tuyến tạo trong ứng dụng.** Mở **⋮ → Nguồn tuyến**. Nguồn mặc định là Valhalla cho xe máy, OSRM và Valhalla cho ô tô. Tùy chọn thử nghiệm [VIETMAP Route v4](https://maps.vietmap.vn/docs/map-api/route-version/route-v4/) cần khóa cá nhân có quyền truy cập. Khóa chỉ ở bộ nhớ cho phiên bản đồ, gửi qua HTTPS đến VIETMAP cùng hai tọa độ, chế độ xe và thời điểm xuất phát cho cả lần tìm đầu và các lần tính lại. Chi phí tùy gói VIETMAP. Chuyển về Mặc định để bỏ khóa. Đi bộ và xe đạp dùng OSRM trừ khi chọn Google Routes. Lớp đường phố dùng OpenFreeMap. Không có dữ liệu camera thương mại kèm khóa định tuyến.
 
+## Camera và chạy nền
+
+Khi đã có tuyến, bảng dưới ưu tiên điểm đến, phương tiện, thời gian đi, quãng đường và giờ đến. Chạm **Chỉnh sửa** để sửa điểm đi, đích, điểm dừng hoặc phương tiện. Các nút **Mô phỏng** và **Bắt đầu** nằm dưới cùng.
+
+### Dữ liệu bổ sung
+
+1. Chọn xe máy hoặc ô tô. Vào **Bản đồ → ⋮ → Camera và chạy nền** hoặc chạm hàng camera phía dưới giờ đến.
+2. Chọn **Nhập tệp camera** và mở một tệp UTF-8 hợp lệ. Chỉ dùng dữ liệu cố định được phép sử dụng từ đơn vị quản lý đường hoặc nhà cung cấp dữ liệu. Nhà cung cấp cần cho phép chuyển dữ liệu lên đồng hồ. Không nhập thông tin cá nhân.
+3. Xem tổng số điểm trùng tuyến và số điểm bổ sung từ tệp. Khi nhập thành công, app giữ nguyên tuyến đã chọn. Kiểm tra bằng **Mô phỏng** trước khi đi. Dừng hành trình để thay hoặc xóa tệp. **Xóa tệp** giữ lại dữ liệu có sẵn và các điểm tự đánh dấu.
+
+Giới hạn mỗi tệp là 2 MiB và 10.000 điểm. Tệp hợp lệ thay toàn bộ lần nhập trước. Tệp hỏng hoặc có dòng sai bị từ chối. Ứng dụng lưu tọa độ, loại và hướng trong thư mục riêng, không giữ quyền đọc tệp gốc. Dữ liệu được lọc tại máy, không gửi tệp cho nhà cung cấp tuyến. Những cảnh báo trùng tuyến có thể được chuyển sang thiết bị ghép đôi hoặc đi kèm mã tuyến Zepp bạn xuất.
+
+- CSV dùng [mẫu tiêu đề](camera-template.csv). Các cột theo thứ tự `lat,lon,type,bearing` hoặc `lat,lon,type`. Dùng dấu chấm thập phân và dấu phẩy hoặc dấu chấm phẩy để phân cách. Mỗi hàng là một điểm. Điền `speed` cho camera tốc độ cố định và `red_light` cho camera đèn đỏ.
+- GeoJSON dùng `FeatureCollection` gồm các `Feature` có `geometry.type` là `Point`, tọa độ theo thứ tự **kinh độ rồi vĩ độ**. Đặt loại camera trong `properties.type` và hướng trong `properties.bearing` nếu có.
+- `bearing` là hướng **xe đi** chịu giám sát, tính theo độ nguyên từ 0 đến 359 theo chiều kim đồng hồ. Bắc là 0, Đông 90, Nam 180 và Tây 270. Bỏ trống nếu áp dụng cả hai chiều.
+- App khớp camera cách nét tuyến dưới 24 m và sai khác hướng tối đa 40° nếu có hướng. Điểm bổ sung cùng loại trong phạm vi 25 m dọc tuyến được gộp. Một con đường song song rất gần vẫn có thể gây báo nhầm. Cảnh báo trước khoảng 250 m, hoặc 400 m từ 60 km/h, khi GPS đủ chính xác. Luôn theo biển báo và quy định thực tế.
+- Dữ liệu tệp không tự cập nhật. Đây là thông tin về điểm giám sát cố định. Ứng dụng không tra cứu biên bản phạt, không có dữ liệu chốt di động theo thời gian thực. Chế độ chỉ chuyển thông báo Google Maps không cung cấp hình học tuyến để khớp camera.
+
+### Khi khóa màn hình
+
+1. Mở **Camera và chạy nền** để xem trạng thái GPS, thông báo, giới hạn nền và chế độ tiết kiệm pin. Nút **Mở cài đặt ứng dụng** mở trang WristBridge của Android. Nếu máy thường ngắt dẫn đường, kiểm tra mục **Pin** và quyền hoạt động nền của WristBridge cùng Mi Fitness hoặc Zepp. Tên mục tùy máy.
+2. Bắt đầu dẫn đường thật khi ứng dụng đang mở. Cấp vị trí chính xác trong khi dùng app và cho phép thông báo. Chờ có vị trí và thông báo chỉ đường, sau đó khóa màn hình. Chạm thông báo để xem lại, hoặc chọn **Dừng** để kết thúc. Mô phỏng sẽ dừng khi rời màn hình bản đồ.
+3. Khi ẩn, điện thoại bỏ qua việc cập nhật vị trí hiển thị sau mỗi mẫu GPS. Dịch vụ tiền cảnh tiếp tục xử lý tuyến, cảnh báo và chuyển chỉ dẫn. Khi mở lại, điện thoại lấy vị trí mới nhất. Không buộc dừng ứng dụng hoặc tắt Bluetooth. Android và các chế độ pin của hãng vẫn có thể ngắt dịch vụ. Kiểm tra trong điều kiện an toàn trước khi sử dụng.
+
 ## Bản đồ và cảnh báo
 
 - Chạm **Vệ tinh** hoặc **Đường phố** trên bản đồ để đổi nền cho điện thoại và S5. Mặc định dùng ảnh ghép Sentinel-2 năm 2025, độ phân giải khoảng 10 m, phủ thêm đường và tên phố. Phóng to không tạo thêm chi tiết. Đây là ảnh theo năm. Nếu tải chậm, có thể chuyển về đường phố.

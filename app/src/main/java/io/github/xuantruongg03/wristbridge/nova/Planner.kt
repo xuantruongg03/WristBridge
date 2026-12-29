@@ -55,10 +55,17 @@ import java.util.*
 
 private val modes = linkedMapOf("motorcycle" to "Xe máy", "car" to "Ô tô", "bike" to "Xe đạp", "foot" to "Đi bộ")
 private val colors @Composable get() = MaterialTheme.colorScheme
-private enum class Pane { Map, Start, Destination, Watch, Tools, Steps }
+private enum class Pane { Map, Start, Destination, Watch, Tools, Steps, Safety }
 
 /** The MapView stays mounted during search and sheet changes. Location belongs to the service. */
 internal class Planner {
+    var foreground by mutableStateOf(false)
+    var backgroundInfo by mutableStateOf("")
+    var cameraSaved by mutableIntStateOf(-1)
+    var cameraBusy by mutableStateOf(false)
+    var cameraMessage by mutableStateOf("")
+    var cameraCount by mutableIntStateOf(0)
+    var extraCount by mutableIntStateOf(0)
     var roadText by mutableStateOf("")
     var mirroring by mutableStateOf(false)
     var preparing by mutableStateOf(false)
@@ -328,9 +335,28 @@ internal class Planner {
                             }
                         }
                     } else {
-                        Endpoints()
-                        Spacer(Modifier.height(9.dp))
-                        Transport()
+                        var expanded by remember(target, route != null) { mutableStateOf(false) }
+                        if (route != null) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(target, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                    Text(listOfNotNull(modes[profile], if (viaCount > 0) "$viaCount điểm dừng" else null,
+                                        origin.ifEmpty { "Vị trí của bạn" }).joinToString("  ·  "),
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        color = colors.onSurfaceVariant, fontSize = 13.sp)
+                                }
+                                TextButton({ expanded = !expanded }) {
+                                    Text(if (expanded) "Thu gọn" else "Chỉnh sửa")
+                                }
+                                if (!expanded) IconButton(host::reset) { Icon(Icons.Default.Close, "Xóa tuyến") }
+                            }
+                        }
+                        if (route == null || expanded) {
+                            Endpoints()
+                            Spacer(Modifier.height(9.dp))
+                            Transport()
+                        }
                         if (target.isEmpty() && origin.isEmpty() && !mirroring && busy.isEmpty()) {
                             TextButton(host::sample, Modifier.fillMaxWidth()) {
                                 Icon(Icons.Default.PlayArrow, null)
@@ -350,9 +376,9 @@ internal class Planner {
                             }
                         }
                         route?.let { trip ->
+                            Summary(trip)
                             if (trip.google) GoogleChoices(trip)
                             else if (trip.vietKey.isEmpty() && !active && !simulating) Choices(trip)
-                            Summary(trip)
                             val provider = if (trip.vietKey.isNotEmpty()) "VIETMAP" else if (profile == "motorcycle") "Valhalla và máy chủ đã bật" else if (profile == "car") "OSRM và Valhalla" else "OSRM"
                             if (!trip.google) Text((if (locked) "Giữ tuyến đã chọn và báo khi đi lệch." else "Khi đi lệch, GPS và các điểm còn lại được gửi tới $provider để tính lại, cả khi khóa màn hình.") +
                                 if (profile == "motorcycle") " Tuân theo biển cấm xe máy." else "",
@@ -370,12 +396,12 @@ internal class Planner {
                         }
                         if (route != null && !active && !mirroring) {
                             FilledTonalButton(host::simulate, Modifier.weight(1f).heightIn(min = 54.dp),
-                                shape = RoundedCornerShape(18.dp), enabled = !preparing && busy.isEmpty(),
+                                shape = RoundedCornerShape(18.dp), enabled = !preparing && !cameraBusy && busy.isEmpty(),
                                 contentPadding = PaddingValues(horizontal = 4.dp)) {
                                 Text("Mô phỏng", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                             }
                         }
-                        Button(host::primary, Modifier.weight(1f).heightIn(min = 54.dp), enabled = busy.isEmpty() && !preparing,
+                        Button(host::primary, Modifier.weight(1f).heightIn(min = 54.dp), enabled = busy.isEmpty() && !preparing && !cameraBusy,
                             contentPadding = PaddingValues(horizontal = 6.dp), shape = RoundedCornerShape(18.dp),
                             colors = if (active) ButtonDefaults.buttonColors(colors.error, colors.onError)
                                 else ButtonDefaults.buttonColors()) {
@@ -531,7 +557,9 @@ internal class Planner {
     private fun Summary(trip: Route) {
         val minutes = trip.minutes
         var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-        LaunchedEffect(trip) { while (true) { now = System.currentTimeMillis(); delay(30000) } }
+        LaunchedEffect(trip, foreground) {
+            while (foreground) { now = System.currentTimeMillis(); delay(30000) }
+        }
         val eta = SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(now + minutes * 60000L))
         Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
@@ -540,6 +568,77 @@ internal class Planner {
             Text(Route.distance(if (trip.google) trip.reportedDistance.toDouble() else trip.length).replace('.', ','), fontWeight = FontWeight.SemiBold)
             Text("Đến $eta", fontSize = 14.sp, color = colors.onSurfaceVariant)
         }
+        Surface(onClick = { pane = Pane.Safety }, color = colors.surfaceVariant,
+            shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+            Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Notifications, null, Modifier.size(19.dp), tint = colors.primary)
+                Spacer(Modifier.width(8.dp))
+                Text(if (cameraBusy) "Đang đọc tệp…" else if (!motorized) "Chạy nền"
+                    else if (cameraCount > 0) "$cameraCount camera trên tuyến" else "Chưa có dữ liệu camera trên tuyến",
+                    Modifier.weight(1f), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.width(6.dp))
+                Text(if (backgroundInfo.isEmpty()) "Tùy chọn" else "Kiểm tra", fontSize = 13.sp,
+                    color = if (backgroundInfo.isEmpty()) colors.primary else colors.error)
+            }
+        }
+    }
+
+    private val motorized get() = profile == "motorcycle" || profile == "car"
+
+    @Composable
+    private fun Safety() {
+        var confirmDelete by remember { mutableStateOf(false) }
+        LaunchedEffect(cameraBusy) {
+            if (cameraSaved < 0 && !cameraBusy) {
+                val saved = withContext(Dispatchers.IO) {
+                    runCatching { CameraFile.read(CameraFile.file(host)).size }.getOrDefault(-2)
+                }
+                if (!cameraBusy) cameraSaved = saved
+            }
+        }
+        Text("Khi khóa màn hình", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text(backgroundInfo.ifEmpty { "Không phát hiện hạn chế GPS, thông báo hoặc chạy nền của Android." },
+            color = if (backgroundInfo.isEmpty()) colors.primary else colors.error,
+            fontSize = 14.sp, modifier = Modifier.padding(vertical = 6.dp))
+        Text("Bắt đầu chỉ đường khi đang mở bản đồ. Khóa màn hình sau khi có thông báo. Chạm thông báo để trở lại hoặc chọn Dừng. Mô phỏng sẽ dừng khi rời bản đồ.",
+            color = colors.onSurfaceVariant, fontSize = 14.sp)
+        TextButton(host::appSettings) { Text("Mở cài đặt ứng dụng") }
+        HorizontalDivider(Modifier.padding(vertical = 10.dp))
+        Text("Camera cố định", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text(when {
+            !motorized -> "Cảnh báo áp dụng cho xe máy và ô tô."
+            route == null -> "Chọn tuyến để lọc camera theo đường và chiều di chuyển."
+            cameraCount == 0 -> "Chưa có điểm trùng tuyến. Vẫn có thể có camera ngoài thực tế."
+            else -> "$cameraCount điểm trên tuyến  ·  $extraCount điểm bổ sung từ tệp"
+        }, fontWeight = FontWeight.Medium, modifier = Modifier.padding(vertical = 6.dp))
+        Text("Nguồn có sẵn gồm OpenStreetMap và các điểm tự đánh dấu. Tệp riêng chỉ bổ sung camera tốc độ hoặc đèn đỏ. Luôn theo biển báo.",
+            fontSize = 14.sp, color = colors.onSurfaceVariant)
+        if (cameraSaved > 0) Text("Tệp trên máy  ·  $cameraSaved điểm", color = colors.primary,
+            modifier = Modifier.padding(top = 10.dp))
+        if (cameraSaved == -2) Text("Không đọc được tệp cũ.", color = colors.error)
+        if (cameraMessage.isNotEmpty()) Text(cameraMessage, fontSize = 14.sp,
+            modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
+        if (active || simulating) {
+            Text("Dừng hành trình để thay đổi tệp camera.", modifier = Modifier.padding(top = 10.dp))
+            return
+        }
+        Text("Chọn CSV hoặc GeoJSON bạn có quyền sử dụng. Tối đa 10.000 điểm và 2 MiB. Nhập mới sẽ thay tệp cũ.",
+            fontSize = 14.sp, color = colors.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Button(host::pickCameras, enabled = !cameraBusy && busy.isEmpty()) {
+                Text(if (cameraBusy) "Đang nhập…" else if (cameraSaved > 0) "Thay tệp" else "Nhập tệp camera")
+            }
+            if (cameraSaved > 0 || cameraSaved == -2) TextButton({ confirmDelete = true },
+                enabled = !cameraBusy && busy.isEmpty()) { Text("Xóa tệp", color = colors.error) }
+        }
+        Text("CSV dùng lat,lon,type,bearing. GeoJSON dùng Point [lon,lat] và properties.type. Loại speed hoặc red_light. Hướng đi từ 0 đến 359°, để trống nếu áp dụng cả hai chiều.",
+            fontSize = 13.sp, lineHeight = 18.sp, color = colors.onSurfaceVariant)
+        if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false },
+            title = { Text("Xóa tệp camera?") },
+            text = { Text("Các điểm tự đánh dấu và dữ liệu có sẵn vẫn được giữ.") },
+            confirmButton = { TextButton({ confirmDelete = false; host.clearCameras() }) { Text("Xóa tệp") } },
+            dismissButton = { TextButton({ confirmDelete = false }) { Text("Hủy") } })
     }
 
     @Composable
@@ -651,6 +750,7 @@ internal class Planner {
             LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
                 item {
                     Text(when (pane) {
+                        Pane.Safety -> "Camera và chạy nền"
                         Pane.Watch -> "Đồng hồ"
                         Pane.Steps -> if (googleRouting) "Từng chặng · Google Maps" else "Từng chặng"
                         else -> "Tùy chọn tuyến"
@@ -658,6 +758,7 @@ internal class Planner {
                     Spacer(Modifier.height(12.dp))
                 }
                 when (pane) {
+                    Pane.Safety -> item { Safety() }
                     Pane.Watch -> item {
                         var pending by remember { mutableStateOf<WatchModel?>(null) }
                         WatchPicker(watches, watch) { next ->
@@ -800,6 +901,7 @@ internal class Planner {
                         HorizontalDivider(color = colors.outlineVariant)
                     }
                     else -> item {
+                        Option("Camera và chạy nền", Icons.Default.Notifications) { pane = Pane.Safety }
                         if (!active && !simulating) {
                             Option(if (offline) "Ngoại tuyến · Quản lý vùng hoặc trở về trực tuyến" else "Bản đồ ngoại tuyến", Icons.Default.LocationOn) { close(); host.offlineMenu() }
                             if (!googleRouting && !viet) {

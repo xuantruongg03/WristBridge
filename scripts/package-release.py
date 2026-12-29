@@ -94,7 +94,9 @@ def prepare(apk, output):
 | Xiaomi Watch S5 | [WristKit.rpk]({repo}/releases/download/{tag}/WristKit.rpk) | {kit} · mã {kit_code} |
 | Amazfit · Zepp OS | [WristBridge-Cheetah-Round.zab]({repo}/releases/download/{tag}/WristBridge-Cheetah-Round.zab) | {zepp} · mã {zepp_code} · bản phát triển |
 
-**Sửa bản đồ Xiaomi Watch S5** · Ghim mũi tên và căn tuyến xanh trước khi xoay khung. S5 tự che mép ảnh khi đang truyền và dùng nét tuyến khi ảnh quá cũ. Xem thời gian dựng ảnh và gửi qua Mi Fitness trong **Bản đồ → Đồng hồ**. [So sánh tại góc rẽ Pasteur]({repo}/blob/{tag}/docs/xiaomi.md#kiểm-tra-hướng-di-chuyển). Đã kiểm tra bằng mô phỏng, chưa xác minh trên đồng hồ thật.
+**Rẽ phải trên S5** · Cập nhật cả WristKit để nhận mũi tên vàng mới. [Xem giao diện mô phỏng]({repo}/blob/{tag}/docs/xiaomi.md#rẽ-phải-trên-s5).
+
+**Android** · Chạm hàng camera dưới giờ đến để nhập tệp CSV hoặc GeoJSON và kiểm tra chạy nền. Điện thoại giảm vẽ lại khi ẩn. [Định dạng và hướng dẫn sử dụng]({repo}/blob/{tag}/docs/dan-duong.md#camera-và-chạy-nền). Chưa xác minh trên đồng hồ thật.
 
 **Đổi đồng hồ** · Mở **Bản đồ → Đồng hồ → Đổi** và tìm tên mẫu. Chọn đúng thiết bị trong ứng dụng ghép đôi. [Danh sách và lộ trình]({repo}/blob/{tag}/docs/lo-trinh.md).
 
