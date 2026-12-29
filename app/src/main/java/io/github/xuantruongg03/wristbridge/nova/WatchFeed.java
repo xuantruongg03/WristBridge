@@ -17,7 +17,7 @@ final class WatchFeed {
   private int interval;
   private boolean rendering, sendingLive, firstAttempted, sendingPreview;
   private String shownId;
-  private long lastPin;
+  private long lastPin, transferStarted;
   private WatchPlan.Frame previousPin;
   private double previousCourse;
   private Route route;
@@ -222,6 +222,7 @@ final class WatchFeed {
     fix = position.point;
     heading = position.course;
     plan.centered = link.centered;
+    plan.adaptive = link.adaptive;
     if (!plan.fix(fix, measured, speed, now, heading, left)) return;
     route = path;
     roadAt = showMarkers ? progress : -1;
@@ -233,7 +234,7 @@ final class WatchFeed {
       int i = Math.min(ids.length - 1, (int) (progress * ids.length / path.length));
       WatchPlan.Frame frame = sheets[i];
       int x = frame.watchX(fix), y = frame.watchY(fix);
-      if (Math.hypot(x - 240, y - 240) < 145) {
+      if (link.adaptive ? WatchPlan.covered(x, y) : Math.hypot(x - 240, y - 240) < 145) {
         WatchPlan.Frame current = plan.current(now);
         if (link.power.enabled && ids[i].equals(pinned) && samePin(current)) return;
         previousPin = current;
@@ -248,6 +249,7 @@ final class WatchFeed {
     }
     if (cached != null) invalidate();
     if (!sendingPreview && (rendering || sendingLive) && plan.superseded(now)) {
+      if (plan.adaptive) plan.observeDelivery(now - transferStarted);
       revision++;
       if (rendering) renderer.stop();
       if (sendingLive) link.cancelLive();
@@ -279,16 +281,21 @@ final class WatchFeed {
     if (!rendering && !link.busy()) awake.acquire(1200);
     lastPin = fix.time;
     WatchPlan.Frame view = shown.lookAhead();
+    int x = view.watchX(fix.center), y = view.watchY(fix.center);
+    boolean waiting = link.adaptive && !WatchPlan.covered(x, y);
     link.position(
         shownId,
-        view.watchX(fix.center),
-        view.watchY(fix.center),
+        x,
+        y,
         view.heading,
         travel,
-        route.roads.markers(route, view, roadAt, link.centered),
+        waiting
+            ? new org.json.JSONArray()
+            : route.roads.markers(route, view, roadAt, link.centered),
         shownCredit,
         view.level,
-        view.north);
+        view.north,
+        waiting ? WatchPlan.trace(route, Double.isFinite(travel) ? roadAt : -1, fix) : null);
   }
 
   private void pump() {
@@ -307,6 +314,7 @@ final class WatchFeed {
     sendingPreview = quick;
     firstAttempted = true;
     rendering = true;
+    final long started = transferStarted = now();
     awake.acquire(26000);
     WatchPlan request = plan;
     int version = revision;
@@ -330,11 +338,13 @@ final class WatchFeed {
             return;
           }
           if (!(quick ? plan.coversFirst(frame, now()) : plan.coversLatest(frame, now()))) {
+            if (plan.adaptive && !quick) plan.observeDelivery(now() - started);
             sendingPreview = false;
             release();
             pump();
             return;
           }
+          final long encoded = now();
           sendingLive = true;
           link.liveImage(
               jpeg,
@@ -344,6 +354,18 @@ final class WatchFeed {
                 if (request != plan || revision != version) return;
                 sendingLive = sendingPreview = false;
                 release();
+                long doneAt = now();
+                if (plan.adaptive && !quick) plan.observeDelivery(doneAt - started);
+                if (!quick) {
+                  boolean usable =
+                      id != null
+                          && plan.coversLatest(frame, doneAt)
+                          && (credit == null || credit.seconds() >= 1);
+                  link.photoTiming =
+                      WatchPlan.receipt(encoded - started, doneAt - encoded, id != null, usable);
+                  // finishImage published the transport status just before this callback.
+                  if (link.listener != null) link.listener.accept(link.status);
+                }
                 if (id == null) {
                   plan.failed(now());
                   return;
@@ -379,6 +401,7 @@ final class WatchFeed {
   void pause() {
     revision++;
     firstAttempted = sendingPreview = false;
+    link.photoTiming = "";
     shownCredit = null;
     if (route != null && cached == null && !preparing) link.purge();
     invalidate();

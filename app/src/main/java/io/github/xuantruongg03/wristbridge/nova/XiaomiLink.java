@@ -26,7 +26,7 @@ final class XiaomiLink {
   private int epoch, index, attempts;
   private long sequence, stamp, frameStamp, lastProbe;
   private boolean modern;
-  boolean centered;
+  boolean centered, adaptive;
   private int mapRequest;
   private boolean confirming;
 
@@ -87,6 +87,7 @@ final class XiaomiLink {
   private final Runnable liveTimeout = () -> finishImage(false);
 
   String status = "Chưa kết nối đồng hồ";
+  String photoTiming = "";
 
   XiaomiLink(Context c) {
     app = (io.github.xuantruongg03.wristbridge.BridgeApp) c.getApplicationContext();
@@ -120,7 +121,7 @@ final class XiaomiLink {
     handler.removeCallbacksAndMessages(null);
     payload = null;
     turnId = null;
-    centered = modern = false;
+    adaptive = centered = modern = false;
     lastProbe = 0;
     ready = false;
     if (node != null) api.removeListener(node);
@@ -307,6 +308,7 @@ final class XiaomiLink {
       }
       if (m.optInt("liveVersion") == 20) {
         centered = m.optInt("center") == 1;
+        adaptive = centered && m.optInt("crop") == 1;
         pageConfirmed();
         return;
       }
@@ -386,7 +388,7 @@ final class XiaomiLink {
 
   void position(
       String imageId, int x, int y, double heading, double course, org.json.JSONArray marks) {
-    position(imageId, x, y, heading, course, marks, null, 0, true);
+    position(imageId, x, y, heading, course, marks, null, 0, true, null);
   }
 
   void position(
@@ -398,9 +400,10 @@ final class XiaomiLink {
       org.json.JSONArray marks,
       GoogleTiles.Credit credit,
       int level,
-      boolean north) {
+      boolean north,
+      org.json.JSONArray trace) {
     if (!ready) return;
-    if (x < 60 || y < 60 || x > 420 || y > 420) x = y = -1;
+    if (trace != null || x < 60 || y < 60 || x > 420 || y > 420) x = y = -1;
     String data =
         "{\"v\":1,\"pin\":\""
             + imageId
@@ -420,6 +423,7 @@ final class XiaomiLink {
             + level
             + ",\"marks\":"
             + marks
+            + (trace == null ? "" : ",\"trace\":" + trace)
             + ",\"stamp\":"
             + stamp()
             + (credit == null ? "" : credit.fields())

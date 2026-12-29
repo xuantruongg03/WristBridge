@@ -708,6 +708,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
 
   private void deviceStatus(String msg) {
     planner.setDevice(msg);
+    planner.setPhotoTiming(nav == null ? "" : nav.link.photoTiming);
     planner.setPreparing(nav != null && nav.maps.preparing());
     planner.setMirroring(nav != null && nav.mirroring);
     planner.setConnected(nav != null && nav.link.connected());

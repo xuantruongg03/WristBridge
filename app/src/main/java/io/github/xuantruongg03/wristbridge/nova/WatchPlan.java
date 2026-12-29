@@ -6,6 +6,9 @@ final class WatchPlan {
   // A centered watch shows 480 of 640 pixels. Extra camera coverage lets it pan
   // the last confirmed photo while the next one is in flight, without zooming in.
   static final double DIAL_MARGIN = Math.log(640.0 / 480) / Math.log(2);
+  // WristKit 1.1.2 can grow a 360px image from 640 to 890 dial pixels.
+  // Beyond that window, send a short, independent course-up route instead.
+  static final int MAX_DRIFT = 82;
   static final long MAX_AGE = 12000;
 
   static final class Frame {
@@ -169,6 +172,45 @@ final class WatchPlan {
     return result;
   }
 
+  // Shown in the watch sheet for the last full live image, not every packet.
+  static String receipt(long renderMs, long ackMs, boolean ack, boolean usable) {
+    String status = !ack ? "Chưa xác nhận" : usable ? "Ảnh gần nhất" : "Đã bỏ ảnh cũ";
+    return status + " · Dựng " + seconds(renderMs) + (ack ? " · Gửi " : " · Chờ ") + seconds(ackMs);
+  }
+
+  private static String seconds(long ms) {
+    long tenths = Math.round(ms / 100.0);
+    return ms < 100 ? "< 0,1 s" : (tenths / 10) + "," + (tenths % 10) + " s";
+  }
+
+  static boolean covered(int x, int y) {
+    return Math.abs(x - 240) <= MAX_DRIFT && Math.abs(y - 240) <= MAX_DRIFT;
+  }
+
+  static boolean covered(Frame image, Route.Point point) {
+    Frame view = image.lookAhead();
+    return covered(view.watchX(point), view.watchY(point));
+  }
+
+  // Send at most 34 points at 8 dial pixels apart, in the current fix's
+  // plane, never in an expired photograph. No synthetic line if off route.
+  static org.json.JSONArray trace(Route route, double progress, Frame fix) {
+    org.json.JSONArray dots = new org.json.JSONArray();
+    if (!(progress >= 0 && progress < route.length) || !Double.isFinite(fix.heading)) return dots;
+    double scale = 640.0 / SIZE;
+    double step = 8 * 40030174 * Math.cos(Math.toRadians(fix.center.lat)) / (scale * fix.world);
+    for (int i = 0; i < 34; i++) {
+      double at = Math.min(route.length, progress + i * step);
+      Route.Point p = route.pointAt(at);
+      int x = 240 + (int) Math.round((fix.x(p) - SIZE / 2.0) * scale);
+      int y = 240 + (int) Math.round((fix.y(p) - SIZE / 2.0) * scale);
+      if (x >= 0 && x <= 480 && y >= 0 && y <= 480)
+        dots.put(new org.json.JSONArray().put(x).put(y));
+      if (at >= route.length) break;
+    }
+    return dots;
+  }
+
   // Never promote a delayed snapshot after the rider has already left its dial.
   boolean coversLatest(Frame pending, long now) {
     Frame position = current(now);
@@ -177,8 +219,11 @@ final class WatchPlan {
         || pending.level != level
         || pending.north != north
         || pending.time > position.time
-        || (!north && Math.abs(Math.IEEEremainder(pending.heading - position.heading, 360)) > 8))
+        || (!adaptive
+            && !north
+            && Math.abs(Math.IEEEremainder(pending.heading - position.heading, 360)) > 8))
       return false;
+    if (adaptive) return covered(pending, position.center);
     Frame viewport = pending.lookAhead();
     return Math.hypot(
             viewport.watchX(position.center) - 240, viewport.watchY(position.center) - 240)
@@ -191,6 +236,7 @@ final class WatchPlan {
     Frame pos = current(now);
     if (f == null || pos == null || pos.time < f.time || f.north != north || f.level != level)
       return false;
+    if (adaptive) return covered(f, pos.center);
     Frame v = f.lookAhead();
     return Math.hypot(v.watchX(pos.center) - 240, v.watchY(pos.center) - 240) <= 155;
   }
@@ -201,7 +247,31 @@ final class WatchPlan {
     earliest = 0;
   }
 
-  boolean saving, centered;
+  boolean saving, centered, adaptive;
+  private long deliveryMs = 3000;
+
+  // Age includes snapshot preparation and the last XMS acknowledgement.
+  // React immediately to a slow link, recover gradually after faster frames.
+  void observeDelivery(long ms) {
+    long sample = Math.max(1000, Math.min(25000, ms));
+    deliveryMs = Math.max(sample, (3 * deliveryMs + sample) / 4);
+  }
+
+  private double fitScale(Route.Point p, double speed, double left) {
+    double scale = zoom(speed, left) - (centered ? DIAL_MARGIN : 0);
+    if (!adaptive || !centered || !(speed > 0) || !Double.isFinite(speed)) return scale;
+    // Reserve enough coverage for delivery and two GPS updates, including
+    // the requested zoom. Quantize only the safety reduction to half-steps.
+    double travel = speed * (deliveryMs + 2000) / 1000.0;
+    double px =
+        travel
+            * 512
+            * Math.pow(2, scale + level * .5)
+            / (40030174 * Math.max(.08, Math.cos(Math.toRadians(p.lat))));
+    if (px > 40) scale -= Math.ceil(2 * Math.log(px / 40) / Math.log(2)) * .5;
+    return Math.max(1, scale);
+  }
+
   private boolean upgrade;
   private Frame latest, shown, attempted;
   private long earliest, turnEarliest;
@@ -264,7 +334,7 @@ final class WatchPlan {
                 p,
                 timestamp,
                 north ? 0 : heading,
-                zoom(speed, left) - (centered ? DIAL_MARGIN : 0),
+                fitScale(p, speed, left),
                 left <= 55 ? 2 : left <= 140 ? 1 : 0,
                 0,
                 north,
@@ -281,9 +351,16 @@ final class WatchPlan {
     return shown;
   }
 
-  // A sharp corner makes the old transfer unusable. Wait for the rate
+  // Legacy clients need a fresh bearing after a corner. Wait for the rate
   // limit but do not queue the rest of a JPEG that will never be shown.
   boolean superseded(long now) {
+    // Rotating clients can finish a turn on the same JPEG. Only cancel
+    // when the fix has left the usable part of that picture.
+    if (adaptive)
+      return current(now) != null
+          && attempted != null
+          && now >= turnEarliest
+          && !covered(attempted, latest.center);
     return current(now) != null
         && attempted != null
         && now >= turnEarliest
@@ -307,7 +384,8 @@ final class WatchPlan {
       double drift =
           Math.hypot(shown.watchX(latest.center) - 240, shown.watchY(latest.center) - 240);
       long elapsed = Math.max(1000, latest.time - shown.time);
-      atEdge = drift >= 36 || (drift >= 12 && drift * (1 + 3000.0 / elapsed) >= 45);
+      long lead = adaptive ? deliveryMs : 3000;
+      atEdge = drift >= 36 || (drift >= 12 && drift * (1 + (double) lead / elapsed) >= 45);
     }
     if (now < earliest && (now < turnEarliest || (change <= 8 && !atEdge))) return null;
     if (!upgrade
@@ -353,6 +431,7 @@ final class WatchPlan {
   }
 
   void reset() {
+    deliveryMs = 3000;
     upgrade = retryBackground = false;
     level = 0;
     north = false;

@@ -111,6 +111,7 @@ internal class Planner {
     var busy by mutableStateOf("")
     var error by mutableStateOf("")
     var device by mutableStateOf("")
+    var photoTiming by mutableStateOf("")
     var connected by mutableStateOf(false)
     var seconds by mutableIntStateOf(0)
     var mapError by mutableStateOf(false)
@@ -679,6 +680,10 @@ internal class Planner {
                                 Text(if (watch.mode == WatchMode.XMS) "Kiểm tra XMS và mở bản đồ" else "Mở trên S5 qua Mi Fitness")
                             }
                             Text(device, color = colors.primary, fontWeight = FontWeight.Medium)
+                            if (connected && photoTiming.isNotEmpty() && (simulating || active)) {
+                                Text(photoTiming, color = colors.onSurfaceVariant, fontSize = 13.sp,
+                                    modifier = Modifier.padding(top = 4.dp))
+                            }
                             var saving by remember { mutableStateOf(prefs.getBoolean("watchSaver", true)) }
                             Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Tiết kiệm pin đồng hồ", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))

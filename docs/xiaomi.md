@@ -7,7 +7,7 @@ Hướng dẫn này áp dụng cho **Xiaomi Watch S5 46 mm Bluetooth Global** (`
 | Tình trạng | Việc cần làm |
 | --- | --- |
 | Lần đầu dùng S5 với WristBridge | Làm các bước 1 đến 3 bên dưới |
-| Đang dùng WristKit 1.1.0 hoặc cũ hơn | Cập nhật APK và làm bước 2 để nhận giao diện mới. Cần WristKit 1.1.1, mã 33 trở lên |
+| Đang dùng WristKit 1.1.1 hoặc cũ hơn | Cập nhật APK và làm bước 2 để nhận giao diện mới. Cần WristKit 1.1.2, mã 34 trở lên |
 | Đã có đúng phiên bản trong APK | Mở lại Bản đồ trên S5 và đến bước 3 |
 | Vẫn thấy ô Học N5 trên S5 hoặc thiếu nút zoom | Kiểm tra gói trên đồng hồ, cập nhật theo bước 2 rồi đóng và mở lại WristKit |
 | Đã có bản mới hơn | Giữ nguyên. Tránh gỡ ứng dụng để bảo toàn dữ liệu |
@@ -49,7 +49,21 @@ Hướng dẫn này áp dụng cho **Xiaomi Watch S5 46 mm Bluetooth Global** (`
 
 Hai ảnh mô phỏng cùng một vị trí, còn 291 m đến chỗ rẽ vào Lê Duẩn. Bên trái, đồng hồ vẫn đang dùng ảnh nhận trước khi đổi hướng. Bên phải, ảnh mới đã tới. Trong cả hai trường hợp, tâm mũi tên trắng trùng với tâm màn hình, đầu mũi tên hướng lên trên tuyến xanh. Mũi tên vàng báo thao tác sắp tới.
 
-Khi tín hiệu chậm và người dùng đi xa khỏi tâm ảnh cũ, có thể thấy một phần mép tối trước khi ảnh tiếp theo tới. Điện thoại yêu cầu ảnh sớm hơn khi dự kiến sắp hết vùng phủ. Nên dùng chu kỳ 3 giây khi đi xe, tùy tốc độ truyền qua Mi Fitness. Khi chưa xác định được hướng, đồng hồ dùng chấm xanh ở tâm. Nếu không có vị trí mới trong 12 giây, ứng dụng ẩn dấu vị trí.
+| Còn 477 m | Còn 214 m, vẫn dùng ảnh cũ | Còn 214 m, nhận ảnh mới |
+| --- | --- | --- |
+| <img src="setup/pasteur-477.png" width="250" alt="Mũi tên giữa đường Lý Tự Trọng" /> | <img src="setup/pasteur-214.png" width="250" alt="Khung đã xoay 12 độ, không lộ mép trên" /> | <img src="setup/pasteur-fresh.png" width="250" alt="Cùng vị trí trên ảnh vừa cập nhật" /> |
+
+Mô phỏng ở 5×, tuyến từ Chợ Bến Thành tới Thảo Cầm Viên. Ở hai mốc đầu, ứng dụng dùng lại cùng một ảnh. Kiểm tra nét xanh đi qua mũi tên trắng ngay cả khi chuyển hướng. Thời gian giữ ảnh trong bài thử được đặt trước, không đo trên đồng hồ thật. Tuyến mẫu có thể thay đổi theo nguồn tìm đường.
+
+**Khi truyền chậm** · Từ 1.1.2, S5 dịch ảnh để vị trí nằm giữa khung, rồi xoay khung quanh tâm cố định. Gần mép, đồng hồ phóng tạm ảnh đang có nên ảnh có thể hơi mềm. Nếu ảnh quá cũ, S5 ghi **Chờ nền** và chỉ vẽ phần tuyến trước mặt khi còn dữ liệu dẫn đường đáng tin cậy. Hết vùng ảnh hoặc thiếu hướng, ứng dụng không tự kéo vị trí về tuyến. Nếu thiếu hướng, vị trí là chấm xanh. Nếu thiếu vị trí mới trong 12 giây, dấu vị trí biến mất.
+
+**Đo thời gian thực tế** · Trong mô phỏng hoặc dẫn đường, mở **Bản đồ → Đồng hồ** trên Android sau khi nhận ảnh chi tiết. Xem dòng **Ảnh gần nhất** dưới trạng thái kết nối.
+
+- **Dựng** đo từ lúc yêu cầu ảnh đến khi nén xong, gồm cả chờ dữ liệu bản đồ.
+- **Gửi** đo từ lúc bắt đầu truyền đến khi WristKit xác nhận đã ghi xong ảnh qua Mi Fitness. Khoảng này gồm cả chờ phản hồi từng gói và không đo lúc màn hình vẽ xong.
+- **Đã bỏ ảnh cũ** xuất hiện khi ảnh không còn khớp vùng nhìn, mức zoom hoặc thời hạn sử dụng. **Chưa xác nhận** hiển thị thời gian chờ nếu chưa có phản hồi cuối cùng.
+
+Chu kỳ 3 giây là nhịp yêu cầu, không bảo đảm mỗi ảnh mất đúng 3 giây. Điện thoại điều chỉnh vùng ảnh kế tiếp theo tốc độ di chuyển và thời gian truyền gần đây. Trên tuyến có mạng yếu, thử tải trước bản đồ EOX trước khi đi.
 
 Ảnh mô phỏng dùng nguồn EOX. [Cách chọn và giữ tuyến Google Routes](dan-duong.md#google-routes).
 
@@ -66,8 +80,8 @@ Khi dùng **Bắt đầu**, có thể khóa màn hình sau khi thấy thông bá
 
 | Hiện tượng | Kiểm tra |
 | --- | --- |
-| Ảnh chỉ còn một dải ở trên hoặc mũi tên lệch xa tuyến | Cập nhật cả APK và WristKit lên 1.1.1. Đóng trang Bản đồ trên S5 rồi mở lại, chạy thử tuyến mẫu ở chu kỳ 3 giây. Kiểm tra đã đóng bảng thu phóng, nhất là khi vừa bật Cố định Bắc. |
-| Tên đường, quãng đường hoặc số phút quá tối | Cài lại từ APK 1.1.1 và kiểm tra WristKit mã 33. Nếu nguồn không có tên đường, S5 chỉ hiển thị chỉ dẫn có sẵn. |
+| Ảnh chỉ còn một dải ở trên hoặc mũi tên lệch xa tuyến | Cập nhật cả APK và WristKit lên 1.1.2. Đóng trang Bản đồ trên S5 rồi mở lại, chạy thử tuyến mẫu ở chu kỳ 3 giây. Kiểm tra đã đóng bảng thu phóng, nhất là khi vừa bật Cố định Bắc. |
+| Tên đường, quãng đường hoặc số phút quá tối | Cài lại từ APK 1.1.2 và kiểm tra WristKit mã 34. Nếu nguồn không có tên đường, S5 chỉ hiển thị chỉ dẫn có sẵn. |
 | Chỉ thấy nền tối khi xuất phát | Mở Bản đồ trong WristKit và kiểm tra chu kỳ ảnh 3, 5 hoặc 10 giây. Khi có vị trí, S5 nhận sơ đồ trước rồi đến ảnh chi tiết. Nếu chỉ dẫn cũng không xuất hiện, kiểm tra kết nối Mi Fitness. Thử mô phỏng để tách lỗi GPS khỏi lỗi truyền. |
 | Vẫn thấy giao diện cũ hoặc khoảng cách bị cắt | Kiểm tra phiên bản trên **đồng hồ**. Làm bước 2, đợi xác nhận cài thành công, sau đó đóng và mở lại WristKit. Không cần gỡ ứng dụng. |
 | Không thấy S5 trong WristBridge | Xác nhận đúng thiết bị đã ghép, bật Bluetooth, cấp quyền Thiết bị ở gần và làm mới danh sách. |
