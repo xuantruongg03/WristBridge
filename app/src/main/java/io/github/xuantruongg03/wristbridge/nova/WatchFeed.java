@@ -77,7 +77,7 @@ final class WatchFeed {
     if (interval == 0) configure(5);
     pause();
     preparing = true;
-    sheets = WatchPlan.sheets(path);
+    sheets = WatchPlan.sheets(path, link.centered);
     ids = new String[sheets.length];
     sendSheet(path, 0, batch);
   }
@@ -135,6 +135,8 @@ final class WatchFeed {
     link.setNorth =
         value -> {
           if (plan == null || route == null || plan.current(now()) == null || preparing) return;
+          // The new watch handles the temporary north preview locally, even on sheets.
+          if (link.centered && !plan.current(now()).north) return;
           boolean changed = plan.setNorth(value == 1);
           if (changed || pinned != null) refreshMap();
         };
@@ -219,6 +221,7 @@ final class WatchFeed {
         WatchPlan.position(path, fix, progress, heading, showMarkers && hasHeading);
     fix = position.point;
     heading = position.course;
+    plan.centered = link.centered;
     if (!plan.fix(fix, measured, speed, now, heading, left)) return;
     route = path;
     roadAt = showMarkers ? progress : -1;
@@ -238,7 +241,8 @@ final class WatchFeed {
         lastPin = current.time;
         pinned = ids[i];
         awake.acquire(1200);
-        link.position(pinned, x, y, 0, travel, route.roads.markers(route, frame, roadAt));
+        link.position(
+            pinned, x, y, 0, travel, route.roads.markers(route, frame, roadAt, link.centered));
         return;
       }
     }
@@ -281,7 +285,7 @@ final class WatchFeed {
         view.watchY(fix.center),
         view.heading,
         travel,
-        route.roads.markers(route, view, roadAt),
+        route.roads.markers(route, view, roadAt, link.centered),
         shownCredit,
         view.level,
         view.north);

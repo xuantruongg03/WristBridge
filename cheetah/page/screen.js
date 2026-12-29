@@ -27,5 +27,5 @@ export function fitScreen(info) {
       }
     }
   }
-  return {full:{x:0,y:0,w:width,h:height},px,box,brush}
+  return {canvasBottom:dy+size,full:{x:0,y:0,w:width,h:height},px,box,brush}
 }

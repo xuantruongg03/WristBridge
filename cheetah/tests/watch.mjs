@@ -74,7 +74,7 @@ for(const [name,{w:width,h:height}] of Object.entries(models)){
   const pos=view.image
   assert.equal(pos.visible,true,name)
   assert(Math.abs(pos.x+pos.center_x-width*.5)<1.1,name)
-  assert(Math.abs(pos.y+pos.center_y-view.canvas.y-203*width/454)<1.1,name)
+  assert(Math.abs(pos.y+pos.center_y-view.canvas.y-227*width/454)<1.1,name)
   for(const widget of d.widgets)if(widget.type!=='img'){
     assert(widget.x>=0&&widget.y>=0&&widget.x+widget.w<=width+1&&widget.y+widget.h<=height+1,name)
   }
@@ -91,8 +91,20 @@ for(const [name,{w:width,h:height}] of Object.entries(models)){
   assert.equal(view.canvas.clears,idle,name)
   d.move(50,[0,.00023])
   assert.equal(view.road.visible,true,name)
+  // Sample a corner with the same moving pointer that ships on the watch.
+  for (const point of [[0,.00045],[0,.00096],[.0001,.001],[.0002,.001]]) {
+    d.move(1000,point)
+    const tip=d.ops.find(o=>o.type==='line' && o.color===0x113775)
+    assert(tip,name)
+    assert(Math.abs(tip.x2+view.canvas.x-width/2)<=1,name)
+    assert(Math.abs(tip.y2+view.canvas.y-(height/2-width*21/454))<=1,name)
+    const tail=d.ops.find(o=>o.type==='line' && o.color===0x113775 && o.y2>tip.y2)
+    assert(Math.abs(tail.y2+view.canvas.y-(height/2+width*6/454))<=1,name)
+    if (width<height)assert.equal(view.panelEnd.visible,true)
+  }
   view.canvas.click()
   assert.equal(view.plus.visible,true,name)
+  if (width<height)assert.equal(view.panelEnd.visible,false)
   view.onDestroy()
   assert.equal(view.gps.running,false)
 }

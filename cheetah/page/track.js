@@ -141,10 +141,10 @@ export function focus(points,fix,radius,bearing=0,clip=103) {
   const view=viewport(fix,radius,bearing)
   const xy=p=>{
     const [x,y]=view.point(...mercator(p))
-    return [x-227,y-203]
+    return [x-227,y-227]
   }
   const segments=[]
-  const screen=(x,y)=>[Math.round(227+x),Math.round(203+y)]
+  const screen=(x,y)=>[Math.round(227+x),Math.round(227+y)]
   let [x,y] = xy(points[0])
   for(let i=1;i<points.length;i++) {
     const [bx,by] = xy(points[i])

@@ -26,12 +26,12 @@ export function route(c,segments){
 
 export function pointer(c,bearing,top) {
   if(bearing==null){
-    disk(c,227,203,13,white)
-    disk(c,227,203,9,0x2179f6)
+    disk(c,227,227,13,white)
+    disk(c,227,227,9,0x2179f6)
     return
   }
   const a=(bearing-top)*Math.PI/180
-  const p=(x,y)=>[round(227+x*Math.cos(a)+y*Math.sin(a)),round(203+x*Math.sin(a)-y*Math.cos(a))]
+  const p=(x,y)=>[round(227+x*Math.cos(a)+y*Math.sin(a)),round(227+x*Math.sin(a)-y*Math.cos(a))]
   const tip=p(0,21),tail=p(0,-6)
   for(const [color,w] of [[0x113775,11],[white,6]]){
     stroke(c,color,w)
@@ -87,8 +87,8 @@ export function maneuver(c,kind,x,y,s,color){
 }
 
 export function panel(c,cue,kmh) {
-  rect(c,0,246,454,208,dark)
-  rect(c,194,246,66,4,mint)
+  rect(c,0,252,454,202,dark)
+  rect(c,194,252,66,4,mint)
   disk(c,88,310,48,0x142b35)
   maneuver(c,cue.kind,88,310,1.03,gold)
   if(cue.after)maneuver(c,cue.after,362,321,.54,white)

@@ -26,6 +26,7 @@ final class XiaomiLink {
   private int epoch, index, attempts;
   private long sequence, stamp, frameStamp, lastProbe;
   private boolean modern;
+  boolean centered;
   private int mapRequest;
   private boolean confirming;
 
@@ -119,7 +120,7 @@ final class XiaomiLink {
     handler.removeCallbacksAndMessages(null);
     payload = null;
     turnId = null;
-    modern = false;
+    centered = modern = false;
     lastProbe = 0;
     ready = false;
     if (node != null) api.removeListener(node);
@@ -293,12 +294,19 @@ final class XiaomiLink {
       if (m.has("mapVisible")) {
         if (power.visibility(m, android.os.SystemClock.elapsedRealtime())
             && m.optInt("mapVisible") == 1) {
+          // A fast onShow arrives before the scheduled startup probes.
+          // Visibility alone cannot tell us the supported map geometry.
+          if (!centered) {
+            lastProbe = android.os.SystemClock.elapsedRealtime();
+            api.sendMessage(node, "{\"v\":1,\"probe\":20}".getBytes(StandardCharsets.UTF_8));
+          }
           pageConfirmed();
           if (onVisible != null) onVisible.run();
         }
         return;
       }
       if (m.optInt("liveVersion") == 20) {
+        centered = m.optInt("center") == 1;
         pageConfirmed();
         return;
       }

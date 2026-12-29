@@ -68,12 +68,16 @@ Mặc định vẫn dùng EOX. Tùy chọn Google Maps dùng [Map Tiles API](htt
 - Khi lệch tuyến, ứng dụng tiếp tục cập nhật vị trí thật và giữ đường đã chọn, không gọi lại Google hay chuyển sang nguồn khác. Muốn đổi đường, dừng chỉ đường rồi chạm nút GPS để tính từ vị trí hiện tại. Chỉ dùng thao tác này khi đã dừng xe. Các nguồn khác vẫn có thể tính lại tự động.
 - Chế độ này dùng sơ đồ hoặc nền Google, hỗ trợ xem trực tiếp và không xuất GPX, mã Zepp hoặc tải ảnh trước. Nếu thấy lỗi khóa, kiểm tra đúng API, gói, SHA-1, thanh toán và hạn mức. Nếu chỉ thấy đường màu xanh, kiểm tra Map Tiles API, tùy chọn nền ảnh và mạng.
 
+## Bám vị trí trên Android
+
+Khi bắt đầu dẫn đường hoặc mô phỏng, ứng dụng ghim vị trí giữa vùng bản đồ, xoay tuyến theo hướng đi. Kéo bản đồ hoặc chạm **Xem toàn tuyến** để xem tự do. Chạm nút **GPS** để bám vị trí trở lại. Khi không có hướng đáng tin cậy, ứng dụng dùng chấm xanh.
+
 ## Hướng bản đồ và thu phóng trên S5
 
-- Mặc định **Theo hướng đi**. Khi ảnh đã xoay theo hướng đi, mũi tên trắng hướng lên. Điện thoại xoay ảnh trước khi gửi. S5 ghép vị trí và cảnh báo theo đúng ảnh đang hiển thị, giữ khung ảnh cố định như bản 0.20.0. Khi rẽ hoặc chuyển sang hướng Bắc, góc nhìn đổi sau khi nhận ảnh mới. Ảnh tải trước giữ hướng Bắc. Dừng đèn đỏ giữ hướng gần nhất khi GPS còn hợp lệ. Mũi tên vàng ở dải dưới chỉ thao tác sắp tới.
+- Mặc định **Theo hướng đi**. Mũi tên trắng được ghim giữa màn hình S5, chỉ lên khi đã có hướng. Ảnh, tuyến và các điểm cảnh báo dịch chuyển và xoay theo vị trí mới nhất, kể cả khi chờ ảnh chi tiết hoặc dùng ảnh tải trước. Khi dừng, hệ thống giữ hướng gần nhất nếu tín hiệu còn hợp lệ. Mũi tên vàng ở dải dưới chỉ lần rẽ sắp tới.
 - Chạm vùng bản đồ rồi chạm **Theo hướng đi** để chuyển sang **Cố định Bắc** hoặc chạm lại để đổi về. Bắc cố định chỉ áp dụng khi xem bảng zoom. Khi đóng hoặc nhận chỉ dẫn mới, bản đồ trở lại **Theo hướng đi**. Khi chưa có hướng GPS đáng tin cậy, vị trí là chấm tròn.
 - Chạm **+** hoặc **−** trên S5 để đổi tỉ lệ so với mức tự động. Chạm hệ số giữa hai nút để trở lại **Tự động**. Chạm vùng trống để đóng. Thay đổi này chỉ áp dụng cho ảnh S5 trong phiên hiện tại. Đợi điện thoại gửi ảnh mới qua Mi Fitness. Đổi mức khi đang dùng ảnh tải trước sẽ chuyển sang truyền trực tiếp.
-- Dùng WristBridge cùng WristKit từ 1.0.0 rồi chạy dẫn đường hoặc mô phỏng. Chế độ chỉ nhận thông báo Google Maps và ảnh tĩnh không có các nút này.
+- Để ghim tâm, dùng WristBridge cùng WristKit từ 1.1.1 rồi chạy dẫn đường hoặc mô phỏng. Chế độ chỉ nhận thông báo Google Maps và ảnh tĩnh không có các nút này.
 
 ## Chỉ dẫn và rung trên S5
 
@@ -85,7 +89,7 @@ Từ bản 1.0.0, sau khi có vị trí, điện thoại gửi sơ đồ nhỏ t
 
 *Hình mô phỏng giao diện. Số lớn là khoảng cách đến thao tác sắp tới. Dòng xanh phía dưới là quãng đường và thời gian ước tính đến đích. Mũi tên nhỏ cạnh chữ “rồi” báo thao tác sau đó nếu hai lần rẽ cách nhau tối đa 400 m.*
 
-Trong chế độ trực tiếp, khi GPS đủ tin cậy, vị trí cách điểm khớp trên tuyến tối đa 12 m và hướng lệch tối đa 35°, điện thoại đặt mũi tên trên đoạn đường đó. GPS gốc vẫn dùng để phát hiện lệch tuyến. Trong lúc truyền ảnh, mũi tên dùng một trong 64 góc tương ứng với hướng đi trên ảnh đang hiển thị. Chấm xanh chỉ dùng khi thiếu hướng đáng tin cậy. Khi rẽ gấp từ 35°, ứng dụng có thể dừng truyền ảnh cũ. Sau ảnh đầu và lần nâng độ chi tiết, hai lần gửi ảnh tự động cách nhau tối thiểu 2 giây khi rẽ. Độ trễ thực tế phụ thuộc GPS, nguồn ảnh và Mi Fitness.
+Trong chế độ trực tiếp, khi GPS đủ tin cậy, vị trí cách điểm khớp trên tuyến tối đa 12 m và hướng lệch tối đa 35°, điện thoại đặt mũi tên trên đoạn đường đó. GPS gốc vẫn dùng để phát hiện lệch tuyến. Khi chuyển hướng, đồng hồ bù góc chênh giữa ảnh đang hiển thị và hướng đi. Điện thoại cấp thêm vùng ảnh dự phòng quanh màn hình và có thể yêu cầu ảnh sớm hơn khi sắp ra khỏi phần dự phòng. Chấm xanh chỉ dùng khi thiếu hướng đáng tin cậy. Khi rẽ gấp từ 35°, ứng dụng có thể dừng truyền ảnh cũ. Sau ảnh đầu và lần nâng độ chi tiết, hai lần gửi ảnh tự động cách nhau tối thiểu 2 giây khi rẽ. Độ trễ thực tế phụ thuộc GPS, nguồn ảnh và Mi Fitness.
 
 Mở **Bản đồ → Đồng hồ → Xiaomi Watch S5 → Rung theo hướng rẽ**. Tùy chọn được lưu trên điện thoại, mặc định bật. Dùng **Thử từng kiểu rung trên đồng hồ** khi đã kết nối và chưa bắt đầu dẫn đường.
 
@@ -98,7 +102,7 @@ Mở **Bản đồ → Đồng hồ → Xiaomi Watch S5 → Rung theo hướng r
 
 Nhịp báo sớm và nhịp nhắc gần có cùng ý nghĩa. Cảnh báo đường rung dài riêng. Công tắc chỉ điều khiển rung rẽ từ WristKit qua XMS, kể cả khi chuyển chỉ dẫn Google Maps. Tắt phản chiếu thông báo của WristBridge trong Mi Fitness nếu vẫn có rung do thông báo điện thoại. Mô phỏng luôn im lặng. Hãy dừng xe khi thử.
 
-Số mét trắng trên nền đen chuyển vàng khi tới mốc gần. Mỗi ảnh trực tiếp có tên tệp riêng. S5 chờ điện thoại gửi vị trí khớp mã ảnh trước khi đổi nền, bỏ qua gói trễ và dọn tệp cũ. Đường chậm có thể làm ảnh cập nhật chậm hơn chu kỳ đã chọn. Mũi tên có thể trở về gần tâm khi nền dịch chuyển theo bạn.
+Số mét trắng trên nền đen chuyển vàng khi tới mốc gần. Mỗi ảnh trực tiếp có tên tệp riêng. S5 chờ điện thoại gửi vị trí khớp mã ảnh trước khi đổi nền, bỏ qua gói trễ và dọn tệp cũ. Đường chậm có thể làm ảnh cập nhật chậm hơn chu kỳ đã chọn. Khi có ảnh mới, vị trí vẫn nằm ở tâm màn hình.
 
 ## Chọn cách dẫn đường
 
@@ -122,7 +126,7 @@ Liên kết phải cung cấp các điểm có thể đọc được, chẳng h�
 - Mặt tròn S5 có mũi tên hướng đi, hướng la bàn, khoảng cách tới lần rẽ, tên đường và thời gian còn lại ước tính. Khi có dữ liệu, đồng hồ hiển thị giới hạn tốc độ và tối đa ba điểm cảnh báo trong khung ảnh. Mất hướng đáng tin cậy thì vị trí trở về chấm tròn.
 
 - Trong chế độ đường phố, S5 có nền sáng gọn hoặc đầy đủ, nền tối, hoặc chỉ nét tuyến. Tùy chọn tự động chuyển tối từ 18 giờ đến trước 6 giờ theo điện thoại. Gần thao tác tiếp theo, bản đồ phóng to ở 140 m và 55 m, tùy chu kỳ truyền ảnh và chất lượng kết nối.
-- Trên nền EOX hoặc đường phố, chọn **Tải trước bản đồ lên S5** khi đã có tuyến. Chờ xác nhận rồi bắt đầu. Ứng dụng gửi tối đa 6 ảnh hướng Bắc, sau đó cập nhật chấm GPS và chọn ảnh theo tiến độ. Tuyến dài có ít chi tiết hơn. Nếu thiếu ảnh, mất dấu hoặc đổi tuyến, ứng dụng quay lại truyền trực tiếp. Đổi kiểu hoặc chu kỳ để hủy tải trước. Vẫn cần điện thoại, GPS và XMS, cùng mạng khi tìm lại tuyến. Thoát trang trên S5 sẽ kết thúc phiên ảnh.
+- Trên nền EOX hoặc đường phố, chọn **Tải trước bản đồ lên S5** khi đã có tuyến. Chờ xác nhận rồi bắt đầu. Ứng dụng gửi tối đa 6 ảnh hướng Bắc, sau đó cập nhật vị trí và chọn ảnh theo tiến độ. WristKit 1.1.1 xoay cả các ảnh tải trước bên dưới mũi tên. Tuyến dài có ít chi tiết hơn. Nếu thiếu ảnh, mất dấu hoặc đổi tuyến, ứng dụng quay lại truyền trực tiếp. Đổi kiểu hoặc chu kỳ để hủy tải trước. Vẫn cần điện thoại, GPS và XMS, cùng mạng khi tìm lại tuyến. Thoát trang trên S5 sẽ kết thúc phiên ảnh.
 - Khi dừng dẫn đường hoặc mô phỏng, điện thoại gửi lệnh dọn ảnh tạm qua XMS. WristKit cũng dọn khi ngắt kết nối hoặc đóng trang và thử lại khi mở trang. Giới hạn 14 tệp tạm cho ảnh trực tiếp và tải trước, tối đa 588 KiB JPEG. Ảnh lưu thủ công và dữ liệu cá nhân được giữ riêng.
 - Tốc độ GPS hiển thị khi có số đo đủ mới và chính xác. Xe máy và ô tô được đối chiếu với tốc độ có số cụ thể theo đoạn đường, hướng và loại xe. Không suy đoán giới hạn ở nơi thiếu dữ liệu. S5 đổi màu và phát rung khi vượt mức, báo điểm gần nhất trong 250 m hoặc 400 m khi đi từ 60 km/h. Android cũng tạo thông báo để Zepp có thể chuyển tiếp. GPS, hướng camera, đường song song hoặc thay đổi biển báo đều có thể gây sai số. Luôn theo biển thực địa.
 - Dữ liệu Việt Nam trong bản này gồm 449.824 đoạn đường có ít nhất một giới hạn, 67 điểm camera tốc độ, 6.278 điểm đường sắt, 767 gờ và 11 biển dừng. Không có điểm được xác định riêng là camera đèn đỏ. Dữ liệu thiếu nhiều nơi và không phải danh sách phạt nguội chính thức. Khi đang dừng xe, nhấn giữ vị trí để đặt đích rồi vào **⋮ → Ghi hoặc xóa cảnh báo tại đích**. Có thể lưu tối đa 300 điểm cá nhân trên máy, kể cả camera đèn đỏ, cho lần tính tuyến sau. Mục xóa chỉ tác động tới điểm cá nhân gần nhất trong phạm vi 30 m. Mã WB2 và WB3 có thể chứa cảnh báo dọc tuyến.

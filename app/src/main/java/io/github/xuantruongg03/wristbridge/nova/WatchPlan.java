@@ -3,6 +3,9 @@ package io.github.xuantruongg03.wristbridge.nova;
 /** Latest-only queue. All timestamps are elapsed realtime in milliseconds. */
 final class WatchPlan {
   static final int SIZE = 360;
+  // A centered watch shows 480 of 640 pixels. Extra camera coverage lets it pan
+  // the last confirmed photo while the next one is in flight, without zooming in.
+  static final double DIAL_MARGIN = Math.log(640.0 / 480) / Math.log(2);
   static final long MAX_AGE = 12000;
 
   static final class Frame {
@@ -12,7 +15,7 @@ final class WatchPlan {
     private final double sin, cos, centerY;
     private final int approach;
     final int level;
-    final boolean north;
+    final boolean north, centered;
 
     Frame(Route.Point center, long time, double speed) {
       this(center, time, speed, 0);
@@ -23,7 +26,7 @@ final class WatchPlan {
     }
 
     private Frame(Route.Point center, long time, double heading, double scale, int approach) {
-      this(center, time, heading, scale, approach, 0, false);
+      this(center, time, heading, scale, approach, 0, false, false);
     }
 
     private Frame(
@@ -33,7 +36,9 @@ final class WatchPlan {
         double scale,
         int approach,
         int level,
-        boolean north) {
+        boolean north,
+        boolean centered) {
+      this.centered = centered;
       this.north = north;
       this.level = level;
       this.approach = approach;
@@ -51,18 +56,20 @@ final class WatchPlan {
     Frame atLevel(int value) {
       return value == level
           ? this
-          : new Frame(center, time, heading, zoom + (value - level) * .5, approach, value, north);
+          : new Frame(
+              center, time, heading, zoom + (value - level) * .5, approach, value, north, centered);
     }
 
-    // The phone renders a shifted viewport. Reuse it for GPS and hazard projections,
-    // including while a new snapshot is in flight. Preloaded north-up sheets stay centered.
+    // Only older WristKit versions position the marker above the panel on the
+    // phone. Centered clients move the image and markers together on the dial.
     Frame lookAhead() {
-      if (north) return this;
+      if (north || centered) return this;
       // On the 480 px face the marker occupies y=184..232. The new panel starts at 248.
       double offset = -24 / world;
       double lat = Math.toDegrees(Math.atan(Math.sinh(2 * Math.PI * (centerY + cos * offset))));
       double lon = Math.IEEEremainder(center.lon + sin * offset * 360, 360);
-      return new Frame(new Route.Point(lat, lon), time, heading, zoom, approach, level, north);
+      return new Frame(
+          new Route.Point(lat, lon), time, heading, zoom, approach, level, north, centered);
     }
 
     private static double mercator(double lat) {
@@ -128,6 +135,10 @@ final class WatchPlan {
 
   // Each section fits the safe part of the round screen even at diagonal intersections.
   static Frame[] sheets(Route r) {
+    return sheets(r, false);
+  }
+
+  static Frame[] sheets(Route r, boolean centered) {
     int count = Math.max(1, Math.min(6, (int) Math.ceil(r.length / 450)));
     Frame[] result = new Frame[count];
     for (int i = 0; i < count; i++) {
@@ -149,7 +160,10 @@ final class WatchPlan {
       double span =
           Math.max(Math.max(.00001, east - west), (hi - lo) / Math.cos(Math.toRadians(center.lat)));
       double scale =
-          Math.max(1, Math.min(17, Math.log(.48 * SIZE * 360 / (512 * span)) / Math.log(2)));
+          Math.max(
+              1,
+              Math.min(
+                  17, Math.log((centered ? .15 : .48) * SIZE * 360 / (512 * span)) / Math.log(2)));
       result[i] = new Frame(center, 0, 0, scale, 0);
     }
     return result;
@@ -187,7 +201,7 @@ final class WatchPlan {
     earliest = 0;
   }
 
-  boolean saving;
+  boolean saving, centered;
   private boolean upgrade;
   private Frame latest, shown, attempted;
   private long earliest, turnEarliest;
@@ -211,7 +225,8 @@ final class WatchPlan {
               latest.zoom,
               latest.approach,
               level,
-              north);
+              north,
+              latest.centered);
     earliest = 0;
     return true;
   }
@@ -249,10 +264,11 @@ final class WatchPlan {
                 p,
                 timestamp,
                 north ? 0 : heading,
-                zoom(speed, left),
+                zoom(speed, left) - (centered ? DIAL_MARGIN : 0),
                 left <= 55 ? 2 : left <= 140 ? 1 : 0,
                 0,
-                north)
+                north,
+                centered)
             .atLevel(level);
     return true;
   }
@@ -284,9 +300,20 @@ final class WatchPlan {
         attempted == null
             ? 0
             : Math.abs(Math.IEEEremainder(latest.heading - attempted.heading, 360));
-    if (now < earliest && (now < turnEarliest || change <= 8)) return null;
+    // At 45 source pixels of drift the 80 px guard band is exhausted. Start
+    // early enough to allow another three seconds of travel during transfer.
+    boolean atEdge = false;
+    if (shown != null && shown.centered) {
+      double drift =
+          Math.hypot(shown.watchX(latest.center) - 240, shown.watchY(latest.center) - 240);
+      long elapsed = Math.max(1000, latest.time - shown.time);
+      atEdge = drift >= 36 || (drift >= 12 && drift * (1 + 3000.0 / elapsed) >= 45);
+    }
+    if (now < earliest && (now < turnEarliest || (change <= 8 && !atEdge))) return null;
     if (!upgrade
+        && !atEdge
         && shown != null
+        && shown.centered == latest.centered
         && shown.level == level
         && shown.north == north
         && shown.approach == latest.approach
@@ -302,7 +329,7 @@ final class WatchPlan {
           && now - shown.time < 10000) {
         Frame view = shown.lookAhead();
         int x = view.watchX(latest.center), y = view.watchY(latest.center);
-        if (y <= 220 && Math.hypot(x - 240, y - 240) < 75) return null;
+        if (view.centered || (y <= 220 && Math.hypot(x - 240, y - 240) < 75)) return null;
       }
     }
     upgrade = false;

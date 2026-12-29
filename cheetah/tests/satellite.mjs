@@ -25,14 +25,14 @@ for(const wrong of [url+'&foo',url.replace('240','500'),url.replace('https','htt
 for(let h=0;h<360;h++){
   const v=viewport(here,290,h)
   const {style:s}=placement(image,v)
-  assert.deepEqual(v.point(...mercator(here)),[227,203])
+  assert.deepEqual(v.point(...mercator(here)),[227,227])
   assert.equal((s.angle+h)%360,0)
   // Reproject the fix through the native image transform, independently
   // from the route's screen-space geometry.
   const dx=(v.x-image.x)*s.w/(image.half*2),dy=(image.y-v.y)*s.h/(image.half*2)
   const a=s.angle*Math.PI/180
   assert(Math.abs(s.x+s.center_x+dx*Math.cos(a)-dy*Math.sin(a)-227)<1)
-  assert(Math.abs(s.y+s.center_y+dx*Math.sin(a)+dy*Math.cos(a)-203)<1)
+  assert(Math.abs(s.y+s.center_y+dx*Math.sin(a)+dy*Math.cos(a)-227)<1)
 }
 let now=0,visible=null
 const removed=[],pending=[]

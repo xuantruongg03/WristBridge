@@ -110,6 +110,22 @@ public final class NavigationService extends Service implements LocationListener
         new NotificationChannel(CHANNEL, "Chỉ đường", NotificationManager.IMPORTANCE_DEFAULT));
   }
 
+  // Match only the visual position. Rerouting and GPS checks still use latest.
+  WatchPlan.Position displayPosition() {
+    if (!active() || latest == null || SystemClock.elapsedRealtime() - measured > WatchPlan.MAX_AGE)
+      return null;
+    return WatchPlan.position(
+        guide.route,
+        latest,
+        guide.progress,
+        direction(),
+        !guide.off
+            && trip.status() == null
+            && accuracy <= 25
+            && guide.deviation <= 18
+            && SystemClock.elapsedRealtime() - measured <= 8000);
+  }
+
   double direction() {
     return course.hasCourse() && latest != null && accuracy <= 25 ? heading : Double.NaN;
   }

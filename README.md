@@ -8,7 +8,7 @@ Tìm đường trên Android 8 trở lên. Xem bản đồ trên **Xiaomi Watch 
 
 Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên kết luôn trỏ tới bản phát hành mới nhất. Muốn giữ đúng một phiên bản, chọn tệp trong [lịch sử phát hành](https://github.com/xuantruongg03/WristBridge/releases).
 
-> **Bản 1.1.0** · Cài APK rồi vào **Bản đồ → Đồng hồ → Đổi** để tìm tên mẫu. Trên S5, vào **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài**, sau đó mở lại Bản đồ. APK đã chứa WristKit 1.1.0 **mã 32**. [Tiết kiệm pin và lộ trình phát triển](docs/lo-trinh.md)
+> **Bản 1.1.1** · Cài APK rồi vào **Bản đồ → Đồng hồ → Đổi** để tìm tên mẫu. Trên S5, vào **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài**, sau đó mở lại Bản đồ. APK đã chứa WristKit 1.1.1 **mã 33**. [Tiết kiệm pin và lộ trình phát triển](docs/lo-trinh.md)
 
 **Tìm đường không dùng Google** · Mở **Bản đồ**, chọn đích rồi chạm một tuyến xám hoặc thẻ quãng đường. Nét xanh là tuyến được chọn. Chọn **Kéo chỉnh tuyến** để đi qua một điểm. Muốn giữ đường vừa chọn, bật **Khóa tuyến** trước khi bắt đầu. Xem [tùy chọn tuyến và bản đồ ngoại tuyến](docs/dan-duong.md#tìm-đường).
 
@@ -42,7 +42,7 @@ Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên
 
 - **Cài lần đầu**. Ghép S5 trong Mi Fitness. Tại **Đồng hồ**, chọn đúng S5, đọc hướng dẫn trong **Nhập AuthKey** nếu chưa lưu khóa. Chọn **Cài / cập nhật WristKit → Kiểm tra và cài**. Giữ kín khóa và nhật ký. Chờ đồng hồ xác nhận hoàn tất.
 - **Dùng hằng ngày**. Khi kết nối trực tiếp đã đóng, chờ Mi Fitness đồng bộ rồi chọn **Đồng hồ → Mở bản đồ S5 qua Mi Fitness**. Nếu chưa thấy bảng chỉ dẫn lớn, kiểm tra phiên bản WristKit trên đồng hồ và cập nhật từ APK.
-- **Chỉnh bản đồ** · Khi đang chờ ảnh mới, mũi tên trắng xoay theo hướng đi trên ảnh hiện tại. Ảnh mới khớp hướng đi sẽ đưa mũi tên trở lại hướng lên. Chạm bản đồ rồi chạm **Theo hướng đi** để tạm xem theo hướng Bắc. Dùng **+ / −** để chỉnh 0,5× đến 2×. Chạm hệ số để về tự động.
+- **Chỉnh bản đồ** · Khi dẫn đường hoặc mô phỏng, mũi tên trắng đứng yên ở tâm và hướng lên. Bản đồ, tuyến xanh và điểm cảnh báo xoay cùng nhau bên dưới. Muốn xem Bắc, chạm bản đồ rồi chọn **Theo hướng đi**. Chạm vùng trống để quay về dẫn đường. Trên Android, kéo bản đồ để xem xung quanh và chạm nút GPS để ghim lại.
 
 [Hướng dẫn S5 từng bước, kèm ảnh và xử lý sự cố](docs/xiaomi.md)
 
@@ -54,7 +54,7 @@ Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên
 
 - **Nhận chỉ dẫn**. Ghép đồng hồ trong Zepp, bật chuyển thông báo của WristBridge. Vào **Bản đồ → Đồng hồ → Đổi → chọn mẫu Amazfit → Thử thông báo đồng hồ**.
 - **Chuyển GPX**. Tìm tuyến bằng nguồn mặc định hoặc VIETMAP, chọn **Chia sẻ tuyến với Zepp** hoặc **Lưu GPX** rồi nhập trong Zepp và gửi sang thiết bị nếu được hỗ trợ.
-- **Thử ứng dụng Zepp OS**. Cài bản 1.1.0 bằng Zeus. Chọn **Sao chép WB3 và mở Zepp**, dán mã vào cài đặt WristBridge trong Zepp, bật **Vệ tinh EOX** rồi mở lại ứng dụng trên đồng hồ. Bật thêm **Mô phỏng** để thử tại chỗ. Hai tùy chọn mặc định tắt. Zepp cần Internet và Bluetooth để tải ảnh theo vị trí. Chế độ GPX và thông báo giữ nguyên giao diện của Zepp.
+- **Thử ứng dụng Zepp OS**. Cài bản 1.1.1 bằng Zeus. Chọn **Sao chép WB3 và mở Zepp**, dán mã vào cài đặt WristBridge trong Zepp, bật **Vệ tinh EOX** rồi mở lại ứng dụng trên đồng hồ. Bật thêm **Mô phỏng** để thử tại chỗ. Hai tùy chọn mặc định tắt. Zepp cần Internet và Bluetooth để tải ảnh theo vị trí. Chế độ GPX và thông báo giữ nguyên giao diện của Zepp.
 
 [Hướng dẫn Amazfit và bản thử Zepp OS](cheetah/README.md)
 
@@ -86,6 +86,8 @@ WristBridge dùng thứ tự các điểm trong liên kết và tự tính đư�
 *Hình mô phỏng. Cả hai mẫu dùng nền EOX và dữ liệu đường OpenStreetMap. Xem [nguồn dữ liệu, giới hạn và quyền riêng tư](docs/dan-duong.md). Chưa kiểm chứng đầy đủ các thao tác trên hai đồng hồ thật.*
 
 ## Thay đổi gần đây
+
+- **1.1.1** ghim vị trí vào tâm khi theo hướng đi trên Xiaomi, Amazfit và Android. S5 xoay ảnh đang xem trong lúc chờ ảnh mới, kể cả khi rẽ. [So sánh hai thời điểm](docs/xiaomi.md#kiểm-tra-hướng-di-chuyển).
 
 - **1.1.0** thêm tìm mẫu đồng hồ, kiểm tra phản hồi trang WristKit qua Mi Fitness, tiết kiệm pin Xiaomi và bố cục Zepp OS cho 32 mẫu tròn hoặc chữ nhật. Các mẫu mới chưa được kiểm chứng trên phần cứng. [Xem phạm vi và kế hoạch](docs/lo-trinh.md).
 

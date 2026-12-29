@@ -114,6 +114,10 @@ final class RoadAtlas {
   // [screen x, screen y, type, meters ahead]. The positions are projections of the
   // matched route offsets, never the location of a camera on the side of the road.
   org.json.JSONArray markers(Route route, WatchPlan.Frame frame, double at) {
+    return markers(route, frame, at, false);
+  }
+
+  org.json.JSONArray markers(Route route, WatchPlan.Frame frame, double at, boolean centered) {
     org.json.JSONArray out = new org.json.JSONArray();
     if (!(at >= 0 && at < route.length)) return out;
     for (var e : marks.tailMap((int) Math.ceil(at), true).entrySet()) {
@@ -122,7 +126,10 @@ final class RoadAtlas {
       Route.Point p = route.pointAt(e.getKey());
       int x = (int) Math.round(frame.x(p) * 480 / WatchPlan.SIZE);
       int y = (int) Math.round(frame.y(p) * 480 / WatchPlan.SIZE);
-      if (Math.hypot(x - 240, y - 240) > 230 || y < 50 || y > 241) continue;
+      // When the watch can move the photo, only it can clip to the visible dial.
+      if (centered
+          ? x < 0 || y < 0 || x > 480 || y > 480
+          : Math.hypot(x - 240, y - 240) > 230 || y < 50 || y > 241) continue;
       out.put(new org.json.JSONArray().put(x).put(y).put(e.getValue()).put(meters));
     }
     return out;

@@ -105,6 +105,7 @@ internal class Planner {
     var trialRoad by mutableStateOf("")
     var trialRemaining by mutableStateOf("")
     var compass by mutableStateOf("")
+    var followPin by mutableStateOf(false)
     var active by mutableStateOf(false)
     var locating by mutableStateOf(false)
     var busy by mutableStateOf("")
@@ -168,6 +169,28 @@ internal class Planner {
     private fun MapArea(view: MapView, modifier: Modifier) {
         Box(modifier) {
             AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
+            if (followPin && (active || simulating)) {
+                // The camera tracks the fix. This overlay never inherits MapLibre marker offsets.
+                Canvas(Modifier.align(Alignment.Center).size(44.dp).semantics {
+                    contentDescription = "Vị trí hiện tại"
+                }) {
+                    val blue = Color(0xff0968ef)
+                    if (compass.isEmpty()) {
+                        drawCircle(Color.White, size.width * .27f)
+                        drawCircle(blue, size.width * .19f)
+                    } else {
+                        val arrow = Path().apply {
+                            moveTo(center.x, 4.dp.toPx())
+                            lineTo(36.dp.toPx(), 37.dp.toPx())
+                            lineTo(center.x, 30.dp.toPx())
+                            lineTo(8.dp.toPx(), 37.dp.toPx())
+                            close()
+                        }
+                        drawPath(arrow, blue)
+                        drawPath(arrow, Color.White, style = Stroke(3.dp.toPx(), join = StrokeJoin.Round))
+                    }
+                }
+            }
             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Floating(Icons.AutoMirrored.Filled.ArrowBack, "Quay lại", ::back)
                 Spacer(Modifier.weight(1f))

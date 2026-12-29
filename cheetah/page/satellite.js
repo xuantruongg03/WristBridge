@@ -15,7 +15,7 @@ export function viewport(fix, radius, heading) {
   const scale=103*Math.cos(fix[0]*rad)/radius
   return {x,y,scale,top,point(east,north) {
     const dx=east-x,dy=y-north
-    return [227+scale*(cos*dx+sin*dy),203+scale*(-sin*dx+cos*dy)]
+    return [227+scale*(cos*dx+sin*dy),227+scale*(-sin*dx+cos*dy)]
   }}
 }
 

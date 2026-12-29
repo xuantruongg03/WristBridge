@@ -39,7 +39,7 @@ for(let d=0;d<360;d++) {
   const a=d*Math.PI/180
   const detail=focus([[-Math.sin(a),-Math.cos(a)],[Math.sin(a),Math.cos(a)]],[0,0],160)
   assert.equal(detail.segments.length,1)
-  for(const [x,y] of detail.segments[0])assert.ok(Math.hypot(x-227,y-203)<104)
+  for(const [x,y] of detail.segments[0])assert.ok(Math.hypot(x-227,y-227)<104)
 }
 console.log('WB2 events, speed estimates and 360 close-up bearings passed')
 import { course, radius } from '../page/track.js'
@@ -54,7 +54,7 @@ for(let degrees=0;degrees<360;degrees++) {
   const a=degrees*Math.PI/180
   const p=[Math.cos(a)*.002,Math.sin(a)*.002]
   const detail=focus([[0,0],p],[0,0],160,degrees)
-  assert.deepEqual(detail.segments[0],[[227,203],[227,100]])
+  assert.deepEqual(detail.segments[0],[[227,227],[227,124]])
 }
 console.log('Cheetah heading hold, 360 course-up projections and zoom limits passed')
 assert.equal(course(start,{p:[0,-.0001],time:1000},90),270)

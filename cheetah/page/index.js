@@ -39,6 +39,10 @@ Page(BasePage({
     createWidget(widget.FILL_RECT,{...display.full,color:sea})
     this.image=createWidget(widget.IMG)
     visible(this.image,false)
+    const bottom=display.canvasBottom
+    if (bottom<display.full.h) {
+      this.panelEnd=createWidget(widget.FILL_RECT,{x:0,y:bottom,w:display.full.w,h:display.full.h-bottom,color:0x03090e})
+    }
     this.canvas=create(widget.CANVAS,screen)
     this.brush=display.brush(this.canvas)
     this.earth=imagery((url,options)=>this.downloadFile(url,options),style=>{
@@ -135,6 +139,7 @@ Page(BasePage({
     for(const item of [this.minus,this.plus,this.auto,this.back])visible(item,show)
     for(const item of [this.title,this.distance,this.road,this.remaining,this.then,
       this.speedText,this.unit,this.warning])visible(item,active && !show)
+    if(this.panelEnd)visible(this.panelEnd,active && !show)
     visible(this.summary,!active)
   },
   position(fix){
@@ -201,7 +206,8 @@ Page(BasePage({
     const frame=focus(this.points,fix,extent,v.top,196)
     route(c,frame.segments)
     if(frame.finish)disk(c,...frame.finish,10,0xff6442)
-    pointer(c,this.bearing,v.top)
+    // Only the explicit north-up overview draws a compass-relative pointer.
+    pointer(c,this.bearing==null || this.north ? this.bearing : v.top,v.top)
     text(this.credit,this.zoom && this.sim?'MÔ PHỎNG':status||'WB · Chỉ tuyến')
     const mode=this.north?'Cố định Bắc':'Theo hướng đi'
     const heading=this.bearing==null?'GPS':['Bắc','ĐB','Đông','ĐN','Nam','TN','Tây','TB'][Math.round(this.bearing/45)%8]

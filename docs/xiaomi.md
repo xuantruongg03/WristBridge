@@ -7,7 +7,7 @@ Hướng dẫn này áp dụng cho **Xiaomi Watch S5 46 mm Bluetooth Global** (`
 | Tình trạng | Việc cần làm |
 | --- | --- |
 | Lần đầu dùng S5 với WristBridge | Làm các bước 1 đến 3 bên dưới |
-| Đang dùng WristKit 1.0.0 hoặc cũ hơn | Cập nhật APK và làm bước 2 để nhận giao diện mới. Cần WristKit 1.1.0, mã 32 trở lên |
+| Đang dùng WristKit 1.1.0 hoặc cũ hơn | Cập nhật APK và làm bước 2 để nhận giao diện mới. Cần WristKit 1.1.1, mã 33 trở lên |
 | Đã có đúng phiên bản trong APK | Mở lại Bản đồ trên S5 và đến bước 3 |
 | Vẫn thấy ô Học N5 trên S5 hoặc thiếu nút zoom | Kiểm tra gói trên đồng hồ, cập nhật theo bước 2 rồi đóng và mở lại WristKit |
 | Đã có bản mới hơn | Giữ nguyên. Tránh gỡ ứng dụng để bảo toàn dữ liệu |
@@ -31,7 +31,7 @@ Hướng dẫn này áp dụng cho **Xiaomi Watch S5 46 mm Bluetooth Global** (`
 
 1. Giữ Mi Fitness kết nối. Trong WristBridge chọn **Đồng hồ → Mở bản đồ S5 qua Mi Fitness**. Lần đầu chọn đúng S5 và chấp nhận quyền quản lý thiết bị khi được hỏi. Lần sau, nếu chỉ có đúng đồng hồ đã chọn, WristBridge sẽ yêu cầu mở bản đồ trực tiếp.
 2. Nếu đồng hồ vẫn ở mặt chính, mở **WristKit → Bản đồ** trên S5. Trên điện thoại vào **Bản đồ → Đồng hồ → Xiaomi Watch S5** và chọn **Mở trên S5 qua Mi Fitness** nếu chưa kết nối. Khi đã kết nối, chọn **3 s**, **5 s** hoặc **10 s**. Mục **Tắt** dừng truyền ảnh.
-3. Để kiểm tra tại chỗ, đóng bảng Đồng hồ và chạm **Thử tuyến TP.HCM · Không cần GPS** khi chưa chọn điểm đi hoặc đích. Cần mạng để lấy tuyến. Khi đã xác định hướng đi, mũi tên trắng chỉ lên và bản đồ xoay phía dưới. Bảng dưới có dòng chữ xanh cho thao tác, biểu tượng vàng trong vòng tròn và khoảng cách lớn. Biểu tượng trắng cạnh chữ “rồi” báo lần rẽ kế tiếp. Khi có số lối ra vòng xuyến, đồng hồ ghi rõ **LỐI RA 2** hoặc số tương ứng. Mô phỏng luôn im lặng.
+3. Để kiểm tra tại chỗ, đóng bảng Đồng hồ và chạm **Thử tuyến TP.HCM · Không cần GPS** khi chưa chọn điểm đi hoặc đích. Cần mạng để lấy tuyến. Khi đã xác định hướng đi, mũi tên trắng chỉ lên và bản đồ xoay phía dưới. Bảng dưới có dòng chữ xanh cho thao tác, biểu tượng vàng và khoảng cách lớn. Biểu tượng trắng cạnh chữ “rồi” báo lần rẽ kế tiếp. Khi có số lối ra vòng xuyến, đồng hồ ghi rõ **LỐI RA 2** hoặc số tương ứng. Mô phỏng luôn im lặng.
 4. Chạm bản đồ trên S5 để mở **+ / −** và chế độ hướng. Chạm hệ số để về **Tự động**. Chạm **Theo hướng đi** để tạm xem theo hướng Bắc. Điện thoại dựng lại ảnh nên cần chờ một lượt truyền qua Mi Fitness. Khi đóng bằng cách chạm vùng trống hoặc khi xuất hiện chỉ dẫn mới, đồng hồ trở về hướng di chuyển.
 5. Khi đi thật, thoát mô phỏng, chọn đích, phương tiện và bấm **Bắt đầu**. Cấp vị trí chính xác và bật thông báo. Chờ GPS cập nhật trên S5 trước khi khóa điện thoại. Giữ trang bản đồ trên S5 và ứng dụng Mi Fitness hoạt động. Bấm **Dừng** khi kết thúc.
 
@@ -45,9 +45,13 @@ Hướng dẫn này áp dụng cho **Xiaomi Watch S5 46 mm Bluetooth Global** (`
 
 | Đang chờ ảnh mới | Ảnh mới khớp hướng |
 | --- | --- |
-| <img src="setup/s5-wait.png" width="300" alt="Mũi tên cùng hướng đoạn đường nằm ngang" /> | <img src="setup/s5-le-duan.png" width="300" alt="Mũi tên và đường cùng hướng lên" /> |
+| <img src="setup/s5-wait.png" width="300" alt="Mũi tên thẳng đứng trên tuyến khi đang đợi ảnh" /> | <img src="setup/s5-le-duan.png" width="300" alt="Mũi tên và đường cùng hướng lên" /> |
 
-Mô phỏng cùng một điểm, còn 291 m đến chỗ rẽ vào Lê Duẩn. Mũi tên trắng chỉ hướng di chuyển trên ảnh hiện tại. Mũi tên vàng chỉ lần rẽ sắp tới. Hình dùng nền EOX để thử góc xoay. [Cách chọn và giữ tuyến Google Routes](dan-duong.md#google-routes).
+Hai ảnh mô phỏng cùng một vị trí, còn 291 m đến chỗ rẽ vào Lê Duẩn. Bên trái, đồng hồ vẫn đang dùng ảnh nhận trước khi đổi hướng. Bên phải, ảnh mới đã tới. Trong cả hai trường hợp, tâm mũi tên trắng trùng với tâm màn hình, đầu mũi tên hướng lên trên tuyến xanh. Mũi tên vàng báo thao tác sắp tới.
+
+Khi tín hiệu chậm và người dùng đi xa khỏi tâm ảnh cũ, có thể thấy một phần mép tối trước khi ảnh tiếp theo tới. Điện thoại yêu cầu ảnh sớm hơn khi dự kiến sắp hết vùng phủ. Nên dùng chu kỳ 3 giây khi đi xe, tùy tốc độ truyền qua Mi Fitness. Khi chưa xác định được hướng, đồng hồ dùng chấm xanh ở tâm. Nếu không có vị trí mới trong 12 giây, ứng dụng ẩn dấu vị trí.
+
+Ảnh mô phỏng dùng nguồn EOX. [Cách chọn và giữ tuyến Google Routes](dan-duong.md#google-routes).
 
 Khi dùng **Bắt đầu**, có thể khóa màn hình sau khi thấy thông báo **WristBridge · GPS → Xiaomi** và vị trí trên đồng hồ. Cho phép WristBridge và Mi Fitness chạy nền, giữ Internet cùng Bluetooth và tránh vuốt bỏ WristBridge khỏi danh sách ứng dụng gần đây. Mô phỏng trên Android dừng khi rời màn hình thử. Việc duy trì màn hình đồng hồ khi ngủ còn tùy firmware.
 
@@ -62,8 +66,8 @@ Khi dùng **Bắt đầu**, có thể khóa màn hình sau khi thấy thông bá
 
 | Hiện tượng | Kiểm tra |
 | --- | --- |
-| Ảnh chỉ còn một dải ở trên hoặc mũi tên lệch xa tuyến | Cập nhật cả APK và WristKit lên 1.1.0. Đóng trang Bản đồ trên S5 rồi mở lại, chạy thử tuyến mẫu ở chu kỳ 3 giây. Từ bản này điện thoại xoay ảnh trước, S5 hiển thị khung vuông cố định. |
-| Tên đường, quãng đường hoặc số phút quá tối | Cài lại từ APK 1.1.0 và kiểm tra WristKit mã 32. Nếu nguồn không có tên đường, S5 chỉ hiển thị chỉ dẫn có sẵn. |
+| Ảnh chỉ còn một dải ở trên hoặc mũi tên lệch xa tuyến | Cập nhật cả APK và WristKit lên 1.1.1. Đóng trang Bản đồ trên S5 rồi mở lại, chạy thử tuyến mẫu ở chu kỳ 3 giây. Kiểm tra đã đóng bảng thu phóng, nhất là khi vừa bật Cố định Bắc. |
+| Tên đường, quãng đường hoặc số phút quá tối | Cài lại từ APK 1.1.1 và kiểm tra WristKit mã 33. Nếu nguồn không có tên đường, S5 chỉ hiển thị chỉ dẫn có sẵn. |
 | Chỉ thấy nền tối khi xuất phát | Mở Bản đồ trong WristKit và kiểm tra chu kỳ ảnh 3, 5 hoặc 10 giây. Khi có vị trí, S5 nhận sơ đồ trước rồi đến ảnh chi tiết. Nếu chỉ dẫn cũng không xuất hiện, kiểm tra kết nối Mi Fitness. Thử mô phỏng để tách lỗi GPS khỏi lỗi truyền. |
 | Vẫn thấy giao diện cũ hoặc khoảng cách bị cắt | Kiểm tra phiên bản trên **đồng hồ**. Làm bước 2, đợi xác nhận cài thành công, sau đó đóng và mở lại WristKit. Không cần gỡ ứng dụng. |
 | Không thấy S5 trong WristBridge | Xác nhận đúng thiết bị đã ghép, bật Bluetooth, cấp quyền Thiết bị ở gần và làm mới danh sách. |

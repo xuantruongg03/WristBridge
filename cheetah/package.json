@@ -1,6 +1,6 @@
 {
   "name": "wristbridge-cheetah",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "scripts": {
     "test": "node tests/track.mjs && node tests/satellite.mjs && node tests/watch.mjs",

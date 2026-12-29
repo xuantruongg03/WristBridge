@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.concurrent.*;
 import org.maplibre.android.MapLibre;
 import org.maplibre.android.annotations.*;
+import org.maplibre.android.camera.CameraPosition;
 import org.maplibre.android.camera.CameraUpdateFactory;
 import org.maplibre.android.geometry.*;
 import org.maplibre.android.maps.*;
@@ -400,7 +401,8 @@ public final class MapActivity extends ComponentActivity implements LocationList
           if (active()) {
             invalidatePlan();
             syncTrip();
-            draw(true);
+            draw(false);
+            restorePosition();
           } else if (destination != null
               && route == null
               && pendingRoute == null
@@ -476,6 +478,13 @@ public final class MapActivity extends ComponentActivity implements LocationList
         m -> {
           map = m;
           map.addOnCameraIdleListener(googleLayer::refresh);
+          map.addOnCameraIdleListener(
+              () -> {
+                if (!following && current != null && (active() || simulation != null)) {
+                  Icon icon = directionPin(lastBearing);
+                  if (current.getIcon() != icon) current.setIcon(icon);
+                }
+              });
           map.addOnCameraIdleListener(localLayer::refresh);
           map.setOnPolylineClickListener(
               line -> {
@@ -486,7 +495,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
           map.addOnCameraMoveStartedListener(
               reason -> {
                 rendered = false;
-                if ((active() || simulation != null) && reason == 1) following = false;
+                if (following && (active() || simulation != null) && reason == 1) explore();
               });
           map.getUiSettings().setAttributionEnabled(false);
           map.getUiSettings().setLogoEnabled(false);
@@ -545,6 +554,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
           draw(!active() && simulation == null);
           if (visible && simulation != null)
             showPosition(simulation.location(), simulation.course(), true);
+          else if (active()) restorePosition();
           refresh();
         });
   }
@@ -608,6 +618,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
     view.onResume();
     googleLayer.show(true);
     if (redrawRoute) draw(false);
+    if (active()) restorePosition();
     refresh();
   }
 
@@ -809,8 +820,15 @@ public final class MapActivity extends ComponentActivity implements LocationList
     changed();
   }
 
-  void overview() {
+  private void explore() {
     following = false;
+    planner.setFollowPin(false);
+    if (lastPosition != null && (active() || simulation != null))
+      showPosition(lastPosition, lastBearing, simulation != null);
+  }
+
+  void overview() {
+    explore();
     if (ready && route != null) fitRoute();
   }
 
@@ -862,6 +880,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
         }
     }
     current = null;
+    planner.setFollowPin(false);
     if (route != null) {
       List<LatLng> line = new ArrayList<>();
       for (Point p : route.points) line.add(latLng(p));
@@ -1062,8 +1081,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
     }
     if (active()) {
       following = true;
-      if (ready && current != null)
-        map.moveCamera(CameraUpdateFactory.newLatLngZoom(current.getPosition(), 16));
+      restorePosition();
       return;
     }
     if (waitingGps) return;
@@ -1164,8 +1182,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
     }
     refresh();
     if (!active() && "Đã đến đích".equals(nav.guidance)) planner.setGuidance(nav.guidance);
-    if (active() && fix != null) showPosition(fix, nav.direction(), false);
-    else if (simulation == null) planner.setCompass("");
+    if (simulation == null) restorePosition();
   }
 
   private RouteSimulation simulation;
@@ -1209,9 +1226,48 @@ public final class MapActivity extends ComponentActivity implements LocationList
         + "°";
   }
 
+  private Point lastPosition;
+  private double lastBearing = Double.NaN;
+
+  private void restorePosition() {
+    WatchPlan.Position pos = active() ? nav.displayPosition() : null;
+    if (pos != null) {
+      showPosition(pos.point, pos.course, false);
+      return;
+    }
+    lastPosition = null;
+    lastBearing = Double.NaN;
+    planner.setCompass("");
+    planner.setFollowPin(false);
+    if (current != null && ready) {
+      map.removeMarker(current);
+      current = null;
+    }
+  }
+
   private void showPosition(Point fix, double bearing, boolean trial) {
     if (!visible || fix == null || !ready) return;
+    lastPosition = fix;
+    lastBearing = bearing;
     planner.setCompass(courseLabel(bearing));
+    if (following) {
+      if (current != null) {
+        map.removeMarker(current);
+        current = null;
+      }
+      double top = Double.isFinite(bearing) ? bearing : map.getCameraPosition().bearing;
+      map.moveCamera(
+          CameraUpdateFactory.newCameraPosition(
+              new CameraPosition.Builder()
+                  .target(latLng(fix))
+                  .zoom(trial ? 15.5 : 16)
+                  .bearing(top)
+                  .tilt(0)
+                  .build()));
+      planner.setFollowPin(true);
+      return;
+    }
+    planner.setFollowPin(false);
     Icon icon = directionPin(bearing);
     if (current == null)
       current =
@@ -1224,8 +1280,6 @@ public final class MapActivity extends ComponentActivity implements LocationList
       current.setPosition(latLng(fix));
       if (current.getIcon() != icon) current.setIcon(icon);
     }
-    if (following)
-      map.moveCamera(CameraUpdateFactory.newLatLngZoom(latLng(fix), trial ? 15.5 : 16));
   }
 
   boolean satellite() {
@@ -1363,6 +1417,8 @@ public final class MapActivity extends ComponentActivity implements LocationList
     main.removeCallbacks(playback);
     if (simulation == null) return;
     simulation = null;
+    lastPosition = null;
+    planner.setFollowPin(false);
     planner.setSimulating(false);
     planner.setCompass("");
     if (nav != null && !active() && !nav.mirroring) {
