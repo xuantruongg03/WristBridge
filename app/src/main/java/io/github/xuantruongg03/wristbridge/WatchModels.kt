@@ -79,10 +79,25 @@ internal object WatchModels {
         add(WatchModel("Đồng hồ khác", "Khác", "Ứng dụng ghép đôi", ""))
     }
 
-    fun restore(list: List<WatchModel>, prefs: SharedPreferences): WatchModel {
+    private fun selectedName(prefs: SharedPreferences): String {
         val fallback = if (prefs.getBoolean("zepp", false)) ROUND else s5.name
-        val stored = prefs.getString("watchModel", fallback)
-        return list.find { it.name == stored } ?: s5
+        return prefs.getString("watchModel", fallback) ?: fallback
+    }
+
+    fun restore(list: List<WatchModel>, prefs: SharedPreferences): WatchModel {
+        val name = selectedName(prefs)
+        return list.find { it.name == name } ?: s5
+    }
+
+    // Use the same stable model names as the picker, even before the first pairing.
+    @JvmStatic fun selectedZoom(prefs: SharedPreferences) = zoom(prefs, selectedName(prefs))
+
+    fun zoom(prefs: SharedPreferences, model: String): Int =
+        prefs.getInt("watchZoom.$model", 0).takeIf { it in -2..2 } ?: 0
+
+    fun saveZoom(prefs: SharedPreferences, model: String, level: Int) {
+        require(level in -2..2)
+        prefs.edit { putInt("watchZoom.$model", level) }
     }
 
     fun select(prefs: SharedPreferences, watch: WatchModel) {

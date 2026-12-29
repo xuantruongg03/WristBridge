@@ -24,7 +24,7 @@ Chạm **Bản đồ** ở giữa thanh điều hướng để mở màn hình r
 
 Các [gói đường bộ Việt Nam](https://github.com/xuantruongg03/WristBridge/tree/vietnam-roads-v1/offline) là cơ sở dữ liệu dẫn xuất © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Nguồn [Geofabrik](https://download.geofabrik.de/asia/vietnam.html) ngày 26/12/2026. GitHub nhận yêu cầu tải gói vùng. Tạo lại bằng `python tools/offline.py vietnam-261226.osm.pbf` với osmium 4.4.0. Ứng dụng đối chiếu kích thước và SHA-256 trước khi dùng. Có xử lý đường một chiều và hạn chế rẽ tại nút giao, chưa xử lý đầy đủ hạn chế theo giờ hoặc qua nhiều đoạn đường.
 
-Trên Amazfit, dùng **Bản đồ → Đồng hồ → Đổi** để chọn đúng mẫu. Có thể chia sẻ GPX hoặc thử [ứng dụng Zepp OS riêng](../cheetah/README.md). Dán WB3 và chọn nền riêng trong cài đặt WristBridge của Zepp. Mở lại ứng dụng trên đồng hồ để nhận thay đổi. Có thể bật **Mô phỏng** để xem tuyến khi chưa có GPS. Chế độ GPX tích hợp của hãng vẫn dùng giao diện riêng.
+Trên Amazfit, dùng **Bản đồ → Đồng hồ → Đổi** để chọn đúng mẫu. Có thể chia sẻ GPX hoặc thử [ứng dụng Zepp OS riêng](../cheetah/README.md). Dán mã WB4 hoặc WB3 và chọn nền riêng trong cài đặt WristBridge của Zepp. Mở lại ứng dụng trên đồng hồ để nhận thay đổi. Có thể bật **Mô phỏng** để xem tuyến khi chưa có GPS. Chế độ GPX tích hợp của hãng vẫn dùng giao diện riêng.
 
 Xem [chế độ tiết kiệm pin](lo-trinh.md#tiết-kiệm-pin) cho Xiaomi và Amazfit. Nếu chỉ cần thông báo, chọn hãng và bấm **Thử thông báo đồng hồ** trước khi đi.
 
@@ -33,7 +33,7 @@ Xem [chế độ tiết kiệm pin](lo-trinh.md#tiết-kiệm-pin) cho Xiaomi v�
 1. Khi đã chọn tuyến, kiểm tra lại điểm đi. Dùng vị trí thực nếu muốn dẫn đường từ nơi đang đứng. Nếu dùng đồng hồ, kết nối theo hướng dẫn dành cho thiết bị trước khi đi.
 2. Bấm **Bắt đầu** và cho phép định vị chính xác khi ứng dụng hỏi. Bật thông báo để dùng các chỉ dẫn và nút dừng. Đợi giao diện cập nhật vị trí rồi mới khóa điện thoại. Android có thể hạn chế chạy nền nếu bật tiết kiệm pin.
 3. Khi đã khóa đường, dùng ngoại tuyến hoặc Google Routes, ứng dụng cảnh báo và giữ tuyến. Khi không khóa đường, khi lệch tuyến đủ lâu và tín hiệu GPS đủ tốt, ứng dụng yêu cầu tính lại tuyến theo tiêu chí đã chọn. Kiểm tra biển báo thực tế và chỉ thao tác khi đã dừng ở nơi an toàn.
-4. Khi xong, chọn **Dừng** trong ứng dụng hoặc trên thông báo trên điện thoại. Tệp GPX và mã WB3 đã chia sẻ trước đó không tự đổi khi điện thoại tính lại tuyến.
+4. Khi xong, chọn **Dừng** trong ứng dụng hoặc trên thông báo trên điện thoại. Tệp GPX và mã tuyến đã chia sẻ trước đó không tự đổi khi điện thoại tính lại tuyến.
 
 ## Thử tuyến không cần GPS
 
@@ -85,7 +85,23 @@ Minh họa mô phỏng giao diện WristKit trên S5 ở cùng vị trí, còn 5
 - **Tự động** dùng nền đường phố sáng từ 6 giờ đến trước 18 giờ và nền tối vào các giờ còn lại theo đồng hồ điện thoại.
 - **Gọn** làm nổi đường chính và nhánh rẽ. **Đầy đủ** thêm chi tiết như tòa nhà và lối đi. **Chỉ tuyến trên đồng hồ** tắt nền trên S5. Chạm lại tên nền để chỉnh các tùy chọn này sau khi chọn đường phố.
 - **Vệ tinh** dùng ảnh EOX theo mặc định. Nền đường phố dùng dữ liệu OpenStreetMap qua OpenFreeMap và cần mạng khi chưa có dữ liệu vùng đó. Nếu dùng Google Routes, chọn nền Google hoặc sơ đồ. Để dùng nền OpenStreetMap, tắt ảnh Google và chọn nguồn tuyến thông thường.
-- **Amazfit** dùng cài đặt riêng trong Zepp. Với [ZAB 1.1.4](../cheetah/README.md), dán mã WB3, chọn **Đường phố sáng**, **Đường phố tối**, **Vệ tinh EOX** hoặc **Chỉ tuyến** rồi mở lại WristBridge trên đồng hồ. Ảnh đường phố trên Zepp do EOX cung cấp, màu và nhãn có thể khác S5.
+- **Amazfit** dùng cài đặt riêng trong Zepp. Với [ZAB 1.1.5](../cheetah/README.md), dán mã WB4 hoặc WB3, chọn **Đường phố sáng**, **Đường phố tối**, **Vệ tinh EOX** hoặc **Chỉ tuyến** rồi mở lại WristBridge trên đồng hồ. Ảnh đường phố trên Zepp do EOX cung cấp, màu và nhãn có thể khác S5.
+
+## Thu phóng mặc định
+
+1. Mở **Bản đồ → Đồng hồ** trên điện thoại. Nếu cần, bấm **Đổi** để chọn đúng mẫu Xiaomi dùng WristKit hoặc Amazfit dùng ứng dụng Zepp OS. Mục này cũng có trong **Nền bản đồ**.
+2. Chạm **Thu phóng mặc định** rồi thử **0,5×**, **0,7×**, **1×**, **1,4×** hoặc **2×**. Mức 1× dùng thu phóng tự động. Thử 1,4× nếu muốn thấy đường nhánh lớn hơn. Chọn 0,7× để nhìn xa hơn trên cùng đoạn đường.
+3. Chọn **Lưu mặc định**. Để trở lại mức ban đầu, chọn **1×** và lưu. Bấm **Hủy** hoặc quay lại để giữ mức cũ. Lựa chọn lưu trên điện thoại theo tên mẫu đồng hồ và không thay đổi tỉ lệ bản đồ trên điện thoại.
+
+| 0,5× · Rộng | 1× · Tự động | 2× · Gần |
+| --- | --- | --- |
+| <img src="../app/src/main/res/drawable-nodpi/zoom_dial_1.webp" width="220" alt="S5 nửa mức tự động" /> | <img src="../app/src/main/res/drawable-nodpi/zoom_dial_3.webp" width="220" alt="S5 tự động" /> | <img src="../app/src/main/res/drawable-nodpi/zoom_dial_5.webp" width="220" alt="S5 gấp đôi" /> |
+
+Ảnh mẫu tại cùng vị trí cách chỗ rẽ vào Pasteur 30 m. Có thể xem thử khi chưa kết nối đồng hồ, chưa chọn tuyến hoặc chưa bật GPS. Ảnh minh họa dùng giao diện S5 hoặc Cheetah Round và nền đường phố. Dữ liệu từ © [OpenStreetMap](https://www.openstreetmap.org/copyright), OpenFreeMap và [EOX](https://maps.eox.at). Các mức là hệ số so với tỉ lệ tự động. Tốc độ, độ trễ gửi ảnh và khoảng cách đến chỗ rẽ có thể làm thay đổi tỉ lệ thực tế.
+
+**Xiaomi** · Nếu đã có WristKit 1.1.3 mã 35, chỉ cần cập nhật APK. Mức mới áp dụng từ ảnh trực tiếp kế tiếp khi có kết nối và bật cập nhật bản đồ, kể cả trong mô phỏng. Ảnh tải trước chỉ là ảnh tổng quan. Các nút trên đồng hồ chỉnh tạm thời. Mở tuyến mới sẽ dùng mức đã lưu. Chế độ chỉ chuyển thông báo Google Maps không có ảnh để thu phóng.
+
+**Amazfit** · Dùng [ZAB 1.1.5](../cheetah/README.md). Khi chọn mức khác 1×, bấm **Sao chép WB4 và mở Zepp**. Dán mã mới vào cài đặt WristBridge trong Zepp, đóng rồi mở lại ứng dụng trên đồng hồ. Mức tự động dùng mã WB3. Nếu chỉ lưu trên Android, tuyến đã dán trong Zepp vẫn giữ mức cũ. Nhập GPX hoặc chuyển thông báo dùng giao diện của hãng.
 
 ## Hướng bản đồ và thu phóng trên S5
 
@@ -181,4 +197,4 @@ Giới hạn mỗi tệp là 2 MiB và 10.000 điểm. Tệp hợp lệ thay to�
 - Dịch vụ vị trí tiền cảnh yêu cầu GPS khoảng 2 giây một lần. Ảnh tự xoay theo hướng đi. Tốc độ gửi phụ thuộc GPS, mạng, Mi Fitness và S5. Khi dữ liệu cũ quá 12 giây, đồng hồ ẩn chấm hoặc chỉ dẫn tương ứng. Khi thiếu dữ liệu nền, ứng dụng có thể chỉ vẽ tuyến đường. Hãy dừng xe trước khi thao tác.
 - Mũi tên và số lớn cho biết khoảng cách đến thao tác kế tiếp. Dải dưới cho biết quãng đường đến đích. Xe máy và ô tô báo trước 200 m và nhắc lại ở 50 m khi tín hiệu đủ tốt. Xe đạp dùng 100/30 m, đi bộ 50/15 m. Rung tùy cài đặt S5. Tắt phản chiếu thông báo WristBridge trong Mi Fitness nếu thấy rung trùng.
 - MapLibre dùng dữ liệu theo vùng xem từ EOX cho nền vệ tinh mặc định, OpenFreeMap và OpenMapTiles, © OpenStreetMap contributors. Photon nhận từ khóa và điểm đi hoặc tâm bản đồ để ưu tiên tìm gần. Nominatim chỉ nhận truy vấn khi bấm tìm thêm. Các nguồn định tuyến trực tuyến nêu trên nhận các tọa độ theo chế độ đã chọn. Khi không khóa tuyến và đã xác nhận lệch đường, ứng dụng gửi lại vị trí và điểm đến để tính lại tuyến kể cả khi khóa màn hình. Cần Internet và dữ liệu có thể thiếu biển cấm. Luôn tuân theo biển báo.
-- Vào **Đồng hồ** trong bản đồ để lưu GPX hoặc chia sẻ tuyến qua Zepp nếu mẫu Amazfit hỗ trợ. Tệp GPX và mã WB1, WB2 hoặc WB3 đều có tọa độ hành trình. Chỉ chia sẻ với ứng dụng bạn tin cậy.
+- Vào **Đồng hồ** trong bản đồ để lưu GPX hoặc chia sẻ tuyến qua Zepp nếu mẫu Amazfit hỗ trợ. Tệp GPX và mã WB1, WB2, WB3 hoặc WB4 đều có tọa độ hành trình. Chỉ chia sẻ với ứng dụng bạn tin cậy.

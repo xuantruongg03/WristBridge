@@ -1,14 +1,17 @@
 package io.github.xuantruongg03.wristbridge.nova;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import io.github.xuantruongg03.wristbridge.WatchModels;
 
 /** One service-owned map stream for the node the user selected. Runs on the main looper. */
 final class WatchFeed {
   private final XiaomiLink link;
+  private final SharedPreferences prefs;
   private final WatchRenderer renderer;
   private final PowerManager.WakeLock awake;
   private final Handler main = new Handler(Looper.getMainLooper());
@@ -59,6 +62,7 @@ final class WatchFeed {
   }
 
   void begin(Route path) {
+    if (plan != null) plan.setDefaultLevel(WatchModels.selectedZoom(prefs));
     if (cached != path || preparing) invalidate();
   }
 
@@ -123,7 +127,8 @@ final class WatchFeed {
 
   WatchFeed(Context context, XiaomiLink link) {
     this.link = link;
-    link.power.enabled = context.getSharedPreferences("planner", 0).getBoolean("watchSaver", true);
+    prefs = context.getSharedPreferences("planner", 0);
+    link.power.enabled = prefs.getBoolean("watchSaver", true);
     link.onVisible = this::resumeView;
     renderer = new WatchRenderer(context);
     awake =
@@ -181,12 +186,16 @@ final class WatchFeed {
     pump();
   }
 
-  private void refreshMap() {
-    // Keep displaying the last acknowledged pair while rendering a live view.
+  // Keep displaying the last acknowledged pair while rendering a live view.
+  private void leaveOverview() {
     cached = null;
     pinned = null;
     sheets = null;
     ids = null;
+  }
+
+  private void refreshMap() {
+    leaveOverview();
     pump();
   }
 
@@ -194,12 +203,23 @@ final class WatchFeed {
     return interval;
   }
 
+  void applySavedZoom() {
+    if (plan == null || !plan.setDefaultLevel(WatchModels.selectedZoom(prefs))) return;
+    if (route == null || preparing) return;
+    leaveOverview();
+    replaceImage();
+  }
+
   void restyle() {
     if (plan == null || route == null || preparing || cached != null) {
       configure(interval);
       return;
     }
-    // Don't purge a usable image or reset the watch's manual zoom on a theme change.
+    replaceImage();
+  }
+
+  // Invalidate in-flight callbacks without purging the last confirmed image.
+  private void replaceImage() {
     revision++;
     renderer.stop();
     if (sendingLive) link.cancelLive();
@@ -213,7 +233,10 @@ final class WatchFeed {
     pause();
     interval = seconds;
     plan = seconds == 0 ? null : new WatchPlan(seconds);
-    if (plan != null) plan.saving = link.power.enabled;
+    if (plan != null) {
+      plan.saving = link.power.enabled;
+      plan.setDefaultLevel(WatchModels.selectedZoom(prefs));
+    }
   }
 
   private long now() {
@@ -260,8 +283,9 @@ final class WatchFeed {
       int x = frame.watchX(fix), y = frame.watchY(fix);
       if (link.adaptive ? WatchPlan.covered(x, y) : Math.hypot(x - 240, y - 240) < 145) {
         WatchPlan.Frame current = plan.current(now);
-        boolean overview = link.adaptive && WatchPlan.needsDetail(frame, current);
-        if (link.power.enabled && ids[i].equals(pinned) && samePin(current)) return;
+        boolean overview =
+            (link.adaptive || current.level != 0) && WatchPlan.needsDetail(frame, current);
+        if (!overview && link.power.enabled && ids[i].equals(pinned) && samePin(current)) return;
         previousPin = current;
         previousCourse = travel;
         lastPin = current.time;
@@ -274,10 +298,7 @@ final class WatchFeed {
           // Keep that sheet as a temporary background while upgrading to live detail.
           shownId = pinned;
           plan.firstDelivered(frame);
-          pinned = null;
-          cached = null;
-          ids = null;
-          sheets = null;
+          leaveOverview();
           firstAttempted = true;
           pump();
         }

@@ -69,11 +69,19 @@ final class ZeppTrack {
   // WB3 keeps geometry and turn offsets before spending the remaining BLE
   // budget on optional road names. Delimiters never occur inside a road name.
   static String detailed(Route route) {
+    return detailed(route, 0);
+  }
+
+  // WB4 adds one bounded scale field. Keep automatic routes byte-compatible
+  // with WB3. Count the new field before allocating space for optional names.
+  static String detailed(Route route, int level) {
+    if (level < -2 || level > 2) throw new IllegalArgumentException("zoom");
     String header =
-        "WB3"
+        (level == 0 ? "WB3" : "WB4")
             + encode(route.points).substring(3)
             + "!"
-            + Math.min(5999, Math.max(0, route.minutes));
+            + Math.min(5999, Math.max(0, route.minutes))
+            + (level == 0 ? "" : "!" + level);
     java.util.TreeMap<Integer, String> steps = new java.util.TreeMap<>();
     java.util.Map<Integer, String> names = new java.util.HashMap<>();
     if (route.length > 0) {

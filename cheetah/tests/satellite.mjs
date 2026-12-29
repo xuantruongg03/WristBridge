@@ -99,3 +99,16 @@ for(const mode of ['day','night']) {
   assert.throws(()=>side.download(url,file))
   assert.match(side.download(layerURL,file).filePath,mode==='night'?/\.png$/:/\.jpg$/)
 }
+
+for(const level of [-2,-1,0,1,2]){
+  const packet=readTrack('WB4.0.0.0.2s.2s.0!13!'+level+'|10|2100|93uw.3:Nguyễn Huệ|l5sc:A')
+  assert.equal(packet.level,level)
+  assert.equal(packet.minutes,13)
+  assert.deepEqual(packet.points,rich.points)
+  assert.deepEqual(packet.events,rich.events)
+}
+for(const field of ['', '3','-3','1.5','01','-0','+1','0!1',' '])
+  assert.deepEqual(readTrack('WB4.0.0.0.2s!9!'+field).points,[])
+assert.deepEqual(readTrack('WB4.0.0.0.2s!9').points,[])
+assert.deepEqual(readTrack('WB3.0.0.0.2s!9!2').points,[])
+assert.equal(rich.level,0)

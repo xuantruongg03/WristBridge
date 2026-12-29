@@ -94,9 +94,9 @@ def prepare(apk, output):
 | Xiaomi Watch S5 | [WristKit.rpk]({repo}/releases/download/{tag}/WristKit.rpk) | {kit} · mã {kit_code} |
 | Amazfit · Zepp OS | [WristBridge-Cheetah-Round.zab]({repo}/releases/download/{tag}/WristBridge-Cheetah-Round.zab) | {zepp} · mã {zepp_code} · bản phát triển |
 
-**Nhìn rõ giao lộ** · Khi sắp rẽ, đi qua vòng xuyến hoặc vào cua, bản đồ tự phóng gần. S5 tính cả độ trễ truyền ảnh. Chạm bản đồ trên đồng hồ, chọn **+** để xem gần hơn hoặc chạm hệ số để trở về tự động.
+**Thu phóng mặc định** · Mở **Bản đồ → Đồng hồ → Thu phóng mặc định**. Chọn một trong năm mức từ 0,5× đến 2× rồi bấm **Lưu mặc định**. Mỗi mẫu đồng hồ giữ mức riêng. [Xem trước và hướng dẫn]({repo}/blob/{tag}/docs/dan-duong.md#thu-phóng-mặc-định).
 
-**Nền bản đồ** · Mở **Bản đồ → ⋮ → Nền bản đồ** để chọn đường phố sáng, tối, tự động theo giờ hoặc vệ tinh. [Xem ảnh mô phỏng và hướng dẫn]({repo}/blob/{tag}/docs/dan-duong.md#nền-bản-đồ). Chưa kiểm tra trên đồng hồ thật.
+**Trong chuyến đi** · Mức 1× dùng thu phóng tự động. Nút + và − trên đồng hồ chỉnh tạm thời. Độ phóng thực tế còn tùy tốc độ và thời gian truyền ảnh. Chưa kiểm tra trên đồng hồ thật.
 
 **Đổi đồng hồ** · Mở **Bản đồ → Đồng hồ → Đổi** và tìm tên mẫu. Chọn đúng thiết bị trong ứng dụng ghép đôi. [Danh sách và lộ trình]({repo}/blob/{tag}/docs/lo-trinh.md).
 
@@ -104,7 +104,7 @@ def prepare(apk, output):
 
 **Tiết kiệm pin** · Bật sẵn trên Xiaomi. Giảm gửi ảnh trên đường thẳng và khi WristKit 1.1 ẩn trang bản đồ. Mẫu Xiaomi khác cần XMS và WristKit tương thích, chưa xác nhận bộ cài cho từng mẫu.
 
-**Amazfit** · Giữ tên tệp Cheetah Round để tương thích liên kết cũ. ZAB bao gồm nhiều mẫu, chưa xác minh trên từng thiết bị thật. Dùng Zepp để nhận thông báo hoặc nhập GPX. Bản ZAB dành cho nhà phát triển sử dụng Zeus. Để thử trong ứng dụng riêng, [dán WB3 và chọn nền sáng, tối hoặc vệ tinh trong Zepp]({repo}/blob/{tag}/cheetah/README.md).
+**Amazfit** · Giữ tên tệp Cheetah Round để tương thích liên kết cũ. ZAB bao gồm nhiều mẫu, chưa xác minh trên từng thiết bị thật. Dùng Zepp để nhận thông báo hoặc nhập GPX. Bản ZAB dành cho nhà phát triển sử dụng Zeus. Với ZAB 1.1.5, [dán mã WB4 để chuyển mức đã lưu hoặc WB3 ở mức tự động]({repo}/blob/{tag}/cheetah/README.md).
 
 [Hướng dẫn cài đặt và sử dụng]({repo}/blob/{tag}/README.md) · [Kiểm tra SHA-256]({repo}/releases/download/{tag}/SHA256SUMS.txt)
 """)

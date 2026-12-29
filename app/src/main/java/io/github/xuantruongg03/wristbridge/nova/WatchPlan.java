@@ -320,7 +320,9 @@ final class WatchPlan {
   }
 
   static boolean needsDetail(Frame sheet, Frame live) {
-    return live.centered && live.zoom > sheet.zoom + .45;
+    // Preloads are overview frames with no zoom metadata. A manual scale
+    // (including a wider one) always needs a matching live frame.
+    return live.level != 0 || (live.centered && live.zoom > sheet.zoom + .45);
   }
 
   private double fitScale(Route.Point p, double speed, double left) {
@@ -343,7 +345,15 @@ final class WatchPlan {
   private long earliest, turnEarliest;
   private boolean retryBackground;
   private final int period;
-  private int level;
+  private int level, defaultLevel;
+
+  // Phone changes set both the current scale and the starting scale. The
+  // watch's +/- commands affect only this trip and never write preferences.
+  boolean setDefaultLevel(int value) {
+    if (value < -2 || value > 2) return false;
+    defaultLevel = value;
+    return setLevel(value);
+  }
   private boolean north;
   private double course;
 
@@ -544,7 +554,7 @@ final class WatchPlan {
   void reset() {
     deliveryMs = 3000;
     upgrade = retryBackground = false;
-    level = 0;
+    level = defaultLevel;
     north = false;
     path = null;
     latest = shown = attempted = null;

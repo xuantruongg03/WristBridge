@@ -13,10 +13,10 @@ AppSettingsPage({
     })
     return Section({}, [
       Text({},['Cheetah Round · Dẫn đường']),
-      Text({},['Dán mã từ Bản đồ → Đồng hồ trong WristBridge. Mã chứa tọa độ. Sau khi thay đổi, đóng và mở lại WristBridge trên đồng hồ.']),
+      Text({},['Dán mã từ Bản đồ → Đồng hồ trong WristBridge. Mã chứa tọa độ. WB4 kèm mức thu phóng đã lưu trên điện thoại. Sau khi thay đổi, đóng và mở lại WristBridge trên đồng hồ.']),
       TextInput({
-        label:'Mã tuyến WB3, WB2 hoặc WB1',
-        placeholder:'WB3…',
+        label:'Mã tuyến WB4, WB3, WB2 hoặc WB1',
+        placeholder:'WB4… / WB3…',
         value:settingsStorage.getItem('track')||'',
         onChange:value=>settingsStorage.setItem('track',String(value).trim())
       }),

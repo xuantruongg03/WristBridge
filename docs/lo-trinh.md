@@ -2,15 +2,15 @@
 
 [Trang tải và cài đặt](../README.md) · [Xiaomi và Mi Fitness](xiaomi.md) · [Amazfit và Zepp](../cheetah/README.md)
 
-## Dùng ngay trong 1.1.0
+## Dùng ngay trong 1.1.5
 
 Mở **Bản đồ → Đồng hồ → Đổi**, tìm mẫu, kiểm tra dòng mô tả rồi chọn. Bản đồ lưu lựa chọn trên máy. Khi đang truyền qua Xiaomi, ứng dụng hỏi trước khi ngắt kết nối để đổi mẫu. Việc xem mẫu khác trong hướng dẫn không đổi đồng hồ đang dùng.
 
 | Thiết bị | Có thể dùng | Cần kiểm tra |
 | --- | --- | --- |
-| Xiaomi Watch S5 46 mm Bluetooth Global | Bản đồ WristKit, chỉ dẫn, thu phóng, rung báo rẽ, tải trước | Cập nhật WristKit từ APK, chọn S5 trong Mi Fitness và thử một tuyến. |
+| Xiaomi Watch S5 46 mm Bluetooth Global | Bản đồ WristKit, chỉ dẫn, lưu thu phóng theo mẫu, rung báo rẽ, tải trước | Cập nhật WristKit từ APK, chọn S5 trong Mi Fitness và thử một tuyến. |
 | Xiaomi Watch S4, S4 41 mm, S4 Sport, S3, Redmi Watch 5 và mẫu Vela khác | Thử mở trang bản đồ qua Mi Fitness và kiểm tra phản hồi hai chiều | Cần firmware hỗ trợ ứng dụng, XMS và WristKit tương thích đã cài. Chưa xác nhận cài đặt riêng từng mẫu. Không dùng bộ cài Bluetooth hoặc mặt số S5. |
-| 32 mẫu Amazfit trong [danh sách Zepp](../cheetah/README.md#danh-sách-mẫu) | Ứng dụng thử Zepp OS, bản đồ WB3, GPS, nền EOX tùy chọn, phóng to và mô phỏng | 79 mã thiết bị được đóng gói. Cần Zepp OS API 3.0 trở lên, GPS và quyền cài qua Zeus. Chưa thử trên từng đồng hồ thật. |
+| 32 mẫu Amazfit trong [danh sách Zepp](../cheetah/README.md#danh-sách-mẫu) | Ứng dụng thử Zepp OS, bản đồ WB3 hoặc WB4 kèm mức thu phóng, GPS, nền EOX tùy chọn, phóng to và mô phỏng | 79 mã thiết bị được đóng gói. Cần Zepp OS API 3.0 trở lên, GPS và quyền cài qua Zeus. Chưa thử trên từng đồng hồ thật. |
 | Redmi Watch 4, Xiaomi Smart Band, các mẫu Amazfit còn lại và hãng khác | Chuyển thông báo chỉ đường qua ứng dụng ghép đôi. Xuất GPX khi nguồn tuyến cho phép | Quyền đọc thông báo, chế độ Không làm phiền, khả năng nhập tuyến. Chọn tên hãng không cài ứng dụng bản đồ lên đồng hồ. |
 
 ### Tiết kiệm pin

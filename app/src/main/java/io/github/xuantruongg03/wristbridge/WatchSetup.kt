@@ -49,12 +49,13 @@ internal fun WatchSetup(initial: WatchModel? = null, onClose: () -> Unit) {
                             Text("Chuyển tuyến GPX", fontWeight = FontWeight.Bold)
                             Text("Tìm tuyến trước. Trong mục Amazfit, chọn Chia sẻ tuyến với Zepp. Nếu Zepp không hiện trong danh sách, chọn Lưu GPX rồi nhập tệp trong Zepp. Gửi tuyến tới đồng hồ nếu thiết bị hỗ trợ.")
                             Text("Bản thử Zepp OS", fontWeight = FontWeight.Bold)
-                            Text("Gói ZAB dành cho nhà phát triển. Cài qua mã QR của Zeus. Chọn Sao chép WB3 và mở Zepp. Dán mã vào cài đặt WristBridge trong Zepp. Chọn Đường phố sáng, Đường phố tối hoặc Vệ tinh EOX để tải nền qua Bluetooth. Zepp gửi vùng bản đồ tới EOX. Chọn Chỉ tuyến để tắt tải ảnh. Có thể bật Mô phỏng để thử khi đứng yên. Mở lại ứng dụng trên đồng hồ sau khi chỉnh.")
+                            Text("Gói ZAB dành cho nhà phát triển. Cài qua mã QR của Zeus. Tại Thu phóng mặc định, xem thử và lưu mức muốn dùng. Chọn Sao chép WB4 và mở Zepp nếu đã đổi mức, hoặc WB3 khi dùng tự động. Dán mã vào cài đặt WristBridge trong Zepp. Chọn Đường phố sáng, Đường phố tối hoặc Vệ tinh EOX để tải nền qua Bluetooth. Zepp gửi vùng bản đồ tới EOX. Chọn Chỉ tuyến để tắt tải ảnh. Có thể bật Mô phỏng để thử khi đứng yên. Mở lại ứng dụng trên đồng hồ sau khi chỉnh.")
                             TextButton(onClick = { open("https://github.com/xuantruongg03/WristBridge/tree/main/cheetah") }) {
                                 Text("Xem hướng dẫn Zepp OS")
                             }
                         } else if (model.mode == WatchMode.S5) {
                             Text("Xiaomi Watch S5 · 46 mm Global", fontWeight = FontWeight.Bold, color = colors.primary)
+                            Text("Trong Bản đồ → Đồng hồ, chọn Thu phóng mặc định để xem trước và lưu cho các chuyến sau.")
                             Text("Đã có WristKit ${BundledKit.VERSION}?", fontWeight = FontWeight.Bold)
                             Text("Giữ kết nối Mi Fitness. Ở tab Đồng hồ, chạm Mở bản đồ S5 qua Mi Fitness. Chọn S5 và cấp quyền lần đầu.")
                             Text("Cài lần đầu hoặc cập nhật", fontWeight = FontWeight.Bold)

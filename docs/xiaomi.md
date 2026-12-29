@@ -8,9 +8,11 @@ Hướng dẫn này áp dụng cho **Xiaomi Watch S5 46 mm Bluetooth Global** (`
 | --- | --- |
 | Lần đầu dùng S5 với WristBridge | Làm các bước 1 đến 3 bên dưới |
 | Đang dùng WristKit 1.1.2 hoặc cũ hơn | Cập nhật APK và làm bước 2 để nhận giao diện mới. Cần WristKit 1.1.3, mã 35 trở lên |
-| Đã có WristKit 1.1.3, mã 35 | Chỉ cần cập nhật WristBridge 1.1.4 trên điện thoại. Mở lại Bản đồ trên S5 và đến bước 3 |
+| Đã có WristKit 1.1.3, mã 35 | Chỉ cần cập nhật WristBridge 1.1.5 trên điện thoại. Mở lại Bản đồ trên S5 và đến bước 3 |
 | Vẫn thấy ô Học N5 trên S5 hoặc thiếu nút zoom | Kiểm tra gói trên đồng hồ, cập nhật theo bước 2 rồi đóng và mở lại WristKit |
 | Đã có bản mới hơn | Giữ nguyên. Tránh gỡ ứng dụng để bảo toàn dữ liệu |
+
+Để khỏi chỉnh lại sau mỗi lần đi, vào **Bản đồ → Đồng hồ → Thu phóng mặc định** trên điện thoại. Thử **1,4×** rồi bấm **Lưu mặc định**. Chọn **1×** và lưu để trở về tự động. [So sánh các mức trên cùng giao lộ](dan-duong.md#thu-phóng-mặc-định).
 
 ## 1. Chuẩn bị điện thoại và đồng hồ
 
@@ -89,8 +91,8 @@ Khi dùng **Bắt đầu**, có thể khóa màn hình sau khi thấy thông bá
 | Hiện tượng | Kiểm tra |
 | --- | --- |
 | Không nhìn rõ ngã ba, ngã tư hoặc khúc cua | Trên điện thoại chọn [Đường phố sáng hoặc tối](dan-duong.md#nền-bản-đồ) và **Gọn**. Trên S5, chạm bản đồ rồi chạm hệ số giữa **−** và **+** để khôi phục mức tự động. Nhấn **+** nếu muốn xem gần hơn. |
-| Ảnh chỉ còn một dải ở trên hoặc mũi tên lệch xa tuyến | Cập nhật APK 1.1.4 và kiểm tra WristKit 1.1.3. Đóng trang Bản đồ trên S5 rồi mở lại, chạy thử tuyến mẫu ở chu kỳ 3 giây. Kiểm tra đã đóng bảng thu phóng, nhất là khi vừa bật Cố định Bắc. |
-| Tên đường, quãng đường hoặc số phút quá tối | Cài lại từ APK 1.1.4 và kiểm tra WristKit mã 35. Nếu nguồn không có tên đường, S5 chỉ hiển thị chỉ dẫn có sẵn. |
+| Ảnh chỉ còn một dải ở trên hoặc mũi tên lệch xa tuyến | Cập nhật APK 1.1.5 và kiểm tra WristKit 1.1.3. Đóng trang Bản đồ trên S5 rồi mở lại, chạy thử tuyến mẫu ở chu kỳ 3 giây. Kiểm tra đã đóng bảng thu phóng, nhất là khi vừa bật Cố định Bắc. |
+| Tên đường, quãng đường hoặc số phút quá tối | Cài lại từ APK 1.1.5 và kiểm tra WristKit mã 35. Nếu nguồn không có tên đường, S5 chỉ hiển thị chỉ dẫn có sẵn. |
 | Chỉ thấy nền tối khi xuất phát | Mở Bản đồ trong WristKit và kiểm tra chu kỳ ảnh 3, 5 hoặc 10 giây. Khi có vị trí, S5 nhận sơ đồ trước rồi đến ảnh chi tiết. Nếu chỉ dẫn cũng không xuất hiện, kiểm tra kết nối Mi Fitness. Thử mô phỏng để tách lỗi GPS khỏi lỗi truyền. |
 | Vẫn thấy giao diện cũ hoặc khoảng cách bị cắt | Kiểm tra phiên bản trên **đồng hồ**. Làm bước 2, đợi xác nhận cài thành công, sau đó đóng và mở lại WristKit. Không cần gỡ ứng dụng. |
 | Không thấy S5 trong WristBridge | Xác nhận đúng thiết bị đã ghép, bật Bluetooth, cấp quyền Thiết bị ở gần và làm mới danh sách. |

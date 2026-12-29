@@ -68,11 +68,14 @@ export function project(points, fix) {
 export function readTrack(value) {
   const empty={points:[],events:[],minutes:0}
   if(typeof value!=='string'||value.length>2047)return empty
-  const detailed=value.slice(0,4)==='WB3.'
+  const scaled=value.slice(0,4)==='WB4.'
+  const detailed=scaled || value.slice(0,4)==='WB3.'
   if(!detailed && value.slice(0,4)!=='WB2.')return {points:decode(value),events:[],minutes:0}
   const tokens=value.split('|')
   const meta=tokens.shift().split('!')
-  if(detailed ? (meta.length!==2 || !/^\d{1,4}$/.test(meta[1]) || Number(meta[1])>5999) : meta.length!==1)return empty
+  if(meta.length!==(scaled?3:detailed?2:1))return empty
+  if(detailed && (!/^\d{1,4}$/.test(meta[1]) || Number(meta[1])>5999))return empty
+  if(scaled && !/^(?:0|-?[12])$/.test(meta[2]))return empty
   const points=decode('WB1'+meta[0].slice(3))
   if(!points.length)return empty
   const events=[]
@@ -89,7 +92,7 @@ export function readTrack(value) {
     events.push(e)
     last=at
   }
-  return {points,events,minutes:Number(meta[1])||0}
+  return {points,events,minutes:Number(meta[1])||0,level:scaled?Number(meta[2]):0}
 }
 
 const labels=['','Camera','Đèn đỏ','Đường sắt','Dừng','Gờ','Rẽ trái','Rẽ phải','Quay đầu','Vòng xuyến','Chếch trái','Chếch phải']

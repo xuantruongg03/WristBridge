@@ -86,11 +86,24 @@ internal class Planner {
     var target by mutableStateOf("")
     private lateinit var watches: List<WatchModel>
     private var watch by mutableStateOf(WatchModels.s5)
+    private var savedZoom by mutableIntStateOf(0)
+
+    @Composable
+    private fun ZoomSetting() {
+        WatchZoom(watch, savedZoom) { level ->
+            WatchModels.saveZoom(host.getSharedPreferences("planner", 0), watch.name, level)
+            savedZoom = level
+            host.applyWatchZoom(watch.zepp)
+        }
+    }
+
     private fun choose(next: WatchModel) {
         if (next == watch) return
         host.changeWatch()
         watch = next
-        WatchModels.select(host.getSharedPreferences("planner",0), next)
+        val prefs = host.getSharedPreferences("planner", 0)
+        WatchModels.select(prefs, next)
+        savedZoom = WatchModels.zoom(prefs, next.name)
     }
     fun openWatch() {
         if (!watch.xms) choose(WatchModels.s5)
@@ -146,7 +159,9 @@ internal class Planner {
     fun mount(activity: MapActivity, view: MapView) {
         host = activity
         watches = WatchModels.read(host)
-        watch = WatchModels.restore(watches, host.getSharedPreferences("planner", 0))
+        val prefs = host.getSharedPreferences("planner", 0)
+        watch = WatchModels.restore(watches, prefs)
+        savedZoom = WatchModels.zoom(prefs, watch.name)
         activity.enableEdgeToEdge()
         activity.setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Night else Day) {
@@ -833,7 +848,7 @@ internal class Planner {
                     Spacer(Modifier.height(12.dp))
                 }
                 when (pane) {
-                    Pane.Layers -> item { Layers() }
+                    Pane.Layers -> item { Layers(); ZoomSetting() }
                     Pane.Safety -> item { Safety() }
                     Pane.Watch -> item {
                         var pending by remember { mutableStateOf<WatchModel?>(null) }
@@ -847,6 +862,7 @@ internal class Planner {
                                 dismissButton = { TextButton({ pending = null }) { Text("Giữ kết nối") } },
                                 confirmButton = { TextButton({ pending = null; choose(next) }) { Text("Đổi đồng hồ") } })
                         }
+                        ZoomSetting()
                         WatchSetupButton(initial = watch)
                         if (watch.xms) {
                             if (watch.mode == WatchMode.XMS) {
@@ -931,7 +947,7 @@ internal class Planner {
                                             fontSize = 13.sp, color = colors.onSurfaceVariant)
                                     }
                                 }
-                                Text("Chạm bản đồ trên đồng hồ để chỉnh + / − hoặc đổi hướng. Chạm hệ số để về tự động.",
+                                Text("Chạm bản đồ trên đồng hồ để chỉnh + / − hoặc đổi hướng. Chạm hệ số để về tự động cho chuyến này. Tuyến mới dùng mức đã lưu.",
                                     fontSize = 13.sp, color = colors.onSurfaceVariant)
                                 Option("Mở bản đồ trên đồng hồ", Icons.Default.LocationOn, host::openMap)
                                 if (!offline && !google && !googleRouting && !satellite && !simulating && !mirroring && !preparing) Option("Gửi ảnh giữa bản đồ", Icons.AutoMirrored.Filled.Send) { close(); host.snapshot() }
@@ -947,9 +963,16 @@ internal class Planner {
                                 Button({ close(); host.export(true) }, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
                                     Text("Chia sẻ tuyến với Zepp")
                                 }
-                                Text("WristBridge 1.1.4 trên Zepp OS · Dán WB3 trong cài đặt WristBridge của Zepp. Chọn đường phố sáng, tối hoặc vệ tinh rồi mở lại ứng dụng trên đồng hồ. Mã có tọa độ và tên đường. Zepp tải ảnh qua mạng và gửi qua Bluetooth.",
+                                val scaled = savedZoom != 0
+                                val code = if (scaled) "WB4" else "WB3"
+                                Text("WristBridge 1.1.5 trên Zepp OS · Dán $code trong cài đặt WristBridge của Zepp. Chọn đường phố sáng, tối hoặc vệ tinh rồi mở lại ứng dụng trên đồng hồ. Mã có tọa độ và tên đường. Zepp tải ảnh qua mạng và gửi qua Bluetooth.",
                                     fontSize = 13.sp, color = colors.onSurfaceVariant)
-                                Option("Sao chép WB3 và mở Zepp", Icons.Default.Share) { host.copyRoute(3, true) }
+                                Option("Sao chép $code và mở Zepp", Icons.Default.Share) {
+                                    host.copyRoute(if (scaled) 4 else 3, true)
+                                }
+                                if (scaled) Option("Mã WB3 cho bản cũ · Thu phóng tự động", Icons.Default.Share) {
+                                    host.copyRoute(3, true)
+                                }
                                 Option("Mã WB2 cho bản cũ", Icons.Default.Share) { host.copyRoute(2, true) }
                                 Option("Mã WB1 cho bản cũ", Icons.Default.Share) { host.copyRoute(1, false) }
                             } else Text("Chọn điểm đến trước khi chuyển tuyến.", color = colors.primary)

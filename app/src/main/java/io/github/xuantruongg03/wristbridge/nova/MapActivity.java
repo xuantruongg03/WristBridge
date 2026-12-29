@@ -14,6 +14,7 @@ import android.widget.*;
 import androidx.activity.ComponentActivity;
 import androidx.core.content.FileProvider;
 import io.github.xuantruongg03.wristbridge.R;
+import io.github.xuantruongg03.wristbridge.WatchModels;
 import io.github.xuantruongg03.wristbridge.nova.Route.Point;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -1743,6 +1744,11 @@ public final class MapActivity extends ComponentActivity implements LocationList
     deviceStatus(nav.link.status);
   }
 
+  void applyWatchZoom(boolean zepp) {
+    if (!zepp && nav != null) nav.maps.applySavedZoom();
+    toast(zepp ? "Đã lưu thu phóng cho lần sao chép tuyến tiếp theo." : "Đã lưu mức thu phóng đồng hồ.");
+  }
+
   void savePower(boolean enabled) {
     getSharedPreferences("planner", 0).edit().putBoolean("watchSaver", enabled).apply();
     if (nav != null) nav.maps.savePower(enabled);
@@ -1985,10 +1991,12 @@ public final class MapActivity extends ComponentActivity implements LocationList
     }
     Route selected = route;
     if (selected == null) return;
+    int level = WatchModels.selectedZoom(getSharedPreferences("planner", MODE_PRIVATE));
     worker.execute(
         () -> {
           String track =
               switch (format) {
+                case 4 -> ZeppTrack.detailed(selected, level);
                 case 3 -> ZeppTrack.detailed(selected);
                 case 2 -> ZeppTrack.guide(selected);
                 default -> ZeppTrack.encode(selected.points);

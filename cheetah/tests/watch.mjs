@@ -119,3 +119,20 @@ for(const [basemap,expected] of [['day','osm_3857'],['night','streets_3857'],['n
   if(expected)assert(names[0].includes('LAYERS='+expected+'&'))
   w.page.onDestroy()
 }
+
+for(const level of [-2,-1,1,2]){
+  const saved=track.replace('WB3.','WB4.').replace('!2|','!2!'+level+'|')
+  const ride=await watch({track:saved,simulation:true})
+  const dial=ride.page
+  assert.equal(dial.level,level)
+  dial.canvas.click()
+  assert.equal(dial.auto.text,['0,5×','0,7×','Tự động','1,4×','2×'][level+2])
+  dial.auto.click_func()
+  assert.equal(dial.level,0)
+  dial.onDestroy()
+  const next=await watch({track:saved})
+  next.move(0,[0,0])
+  assert.equal(next.page.level,level)
+  next.page.onDestroy()
+}
+console.log('WB4 saved zoom, session overrides and reopening with GPS passed')

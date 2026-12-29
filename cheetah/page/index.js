@@ -93,6 +93,7 @@ Page(BasePage({
     this.request({method:'route'}).then(data=>{
       if(!this.live)return
       this.track=readTrack(data.track)
+      this.level=this.track.level || 0
       this.points=this.track.points
       this.basemap=data.basemap || (data.satellite?'satellite':'none')
       this.sim=data.simulation===true
