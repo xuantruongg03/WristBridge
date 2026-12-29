@@ -88,11 +88,11 @@ final class WatchFeed {
       renderer.stop();
       preparing = false;
       cached = path;
-      link.state("S5 đã nhận " + i + " ảnh · Sẵn sàng chỉ đường");
+      link.state("Đồng hồ đã nhận " + i + " ảnh · Sẵn sàng chỉ đường");
       return;
     }
     awake.acquire(26000);
-    link.state("Tải trước S5 · " + (i + 1) + "/" + sheets.length);
+    link.state("Tải trước đồng hồ · " + (i + 1) + "/" + sheets.length);
     renderer.render(
         path,
         sheets[i],
@@ -123,6 +123,8 @@ final class WatchFeed {
 
   WatchFeed(Context context, XiaomiLink link) {
     this.link = link;
+    link.power.enabled = context.getSharedPreferences("planner", 0).getBoolean("watchSaver", true);
+    link.onVisible = this::resumeView;
     renderer = new WatchRenderer(context);
     awake =
         context
@@ -159,6 +161,24 @@ final class WatchFeed {
         };
   }
 
+  void savePower(boolean enabled) {
+    link.power.enabled = enabled;
+    if (plan != null) plan.saving = enabled;
+    if (!enabled) resumeView();
+  }
+
+  private void resumeView() {
+    if (plan == null || route == null || preparing || !link.connected()) return;
+    lastPin = -1;
+    if (cached == route) {
+      // The next fix reselects the correct sheet. Never paint a live image on top.
+      pinned = null;
+      return;
+    }
+    pin(now());
+    pump();
+  }
+
   private void refreshMap() {
     // Keep displaying the last acknowledged pair while rendering a live view.
     cached = null;
@@ -176,6 +196,7 @@ final class WatchFeed {
     pause();
     interval = seconds;
     plan = seconds == 0 ? null : new WatchPlan(seconds);
+    if (plan != null) plan.saving = link.power.enabled;
   }
 
   private long now() {
@@ -204,11 +225,17 @@ final class WatchFeed {
     travel = hasHeading ? heading : Double.NaN;
     main.removeCallbacks(expiry);
     main.postDelayed(expiry, WatchPlan.MAX_AGE - (now - measured));
+    if (link.power.hidden(now)) return;
     if (cached == path && progress >= 0) {
       int i = Math.min(ids.length - 1, (int) (progress * ids.length / path.length));
       WatchPlan.Frame frame = sheets[i];
       int x = frame.watchX(fix), y = frame.watchY(fix);
       if (Math.hypot(x - 240, y - 240) < 145) {
+        WatchPlan.Frame current = plan.current(now);
+        if (link.power.enabled && ids[i].equals(pinned) && samePin(current)) return;
+        previousPin = current;
+        previousCourse = travel;
+        lastPin = current.time;
         pinned = ids[i];
         awake.acquire(1200);
         link.position(pinned, x, y, 0, travel, route.roads.markers(route, frame, roadAt));
@@ -227,16 +254,21 @@ final class WatchFeed {
     pump();
   }
 
+  private boolean samePin(WatchPlan.Frame fix) {
+    return lastPin >= 0
+        && previousPin != null
+        && fix.time - lastPin < (link.power.enabled ? WatchPower.HEARTBEAT : 4000)
+        && previousPin.center.distance(fix.center) < 1.5
+        && (Double.compare(previousCourse, travel) == 0
+            || Math.abs(Math.IEEEremainder(previousCourse - travel, 360)) < 2);
+  }
+
   private void pin(long now) {
+    if (link.power.hidden(now)) return;
     WatchPlan.Frame shown = plan.visibleFrame(), fix = plan.current(now);
     if (shown == null || shownId == null || fix == null || fix.time <= lastPin) return;
     // Keep stationary updates below the 12 second expiry without waking the radio on every fix.
-    if (lastPin >= 0
-        && previousPin != null
-        && fix.time - lastPin < 4000
-        && previousPin.center.distance(fix.center) < 1.5
-        && (Double.compare(previousCourse, travel) == 0
-            || Math.abs(Math.IEEEremainder(previousCourse - travel, 360)) < 2)) return;
+    if (samePin(fix)) return;
     previousPin = fix;
     previousCourse = travel;
     // Short wake period for a position-only message. Never shorten the image transfer lock.
@@ -256,7 +288,7 @@ final class WatchFeed {
   }
 
   private void pump() {
-    if (plan == null || !link.connected() || route == null) return;
+    if (plan == null || !link.connected() || route == null || link.power.hidden(now())) return;
     if (route.local == null && (satellite != null || route.google) && !link.canDisplayGoogle())
       return;
     if (shownCredit != null && shownCredit.seconds() < 6) {
@@ -282,6 +314,11 @@ final class WatchFeed {
                   ? new GoogleTiles.Credit("Tuyến từ Google Routes", GoogleTiles.now() + 60000)
                   : renderer.credit();
           rendering = false;
+          if (link.power.hidden(now())) {
+            sendingPreview = false;
+            release();
+            return;
+          }
           if (jpeg == null || link.busy() || !link.connected() || plan.current(now()) == null) {
             sendingPreview = false;
             plan.failed(now());
@@ -314,7 +351,7 @@ final class WatchFeed {
                   return;
                 }
                 if (!quick && satellite != null && fallback)
-                  link.state("S5 · Nền Google chưa có ảnh hợp lệ, chỉ hiện tuyến");
+                  link.state("Đồng hồ · Nền Google chưa có ảnh hợp lệ, chỉ hiện tuyến");
                 shownId = id;
                 shownCredit = credit;
                 if (quick) plan.firstDelivered(frame);

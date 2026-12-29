@@ -4,27 +4,290 @@
     "appId": 1112456,
     "appName": "WristBridge",
     "appType": "app",
-    "version": { "code": 5, "name": "0.23.0" },
+    "version": {
+      "code": 6,
+      "name": "1.1.0"
+    },
     "icon": "icon.png",
     "vender": "WristBridge",
-    "description": "Satellite navigation and offline routes for Amazfit Cheetah Round"
+    "description": "WristBridge GPS navigation, WB3 routes and satellite maps for Zepp OS"
   },
-  "permissions": ["device:os.geolocation", "data:os.device.info"],
+  "permissions": [
+    "device:os.geolocation",
+    "data:os.device.info"
+  ],
   "runtime": {
-    "apiVersion": { "compatible": "3.0", "target": "3.6", "minVersion": "3.0" }
+    "apiVersion": {
+      "compatible": "3.0",
+      "target": "3.6",
+      "minVersion": "3.0"
+    }
   },
   "debug": false,
   "targets": {
     "round": {
       "module": {
-        "page": {"pages": ["page/index"]},
-        "app-side": {"path": "app-side/index"},
-        "setting": {"path": "setting/index"}
+        "page": {
+          "pages": [
+            "page/index"
+          ]
+        },
+        "app-side": {
+          "path": "app-side/index"
+        },
+        "setting": {
+          "path": "setting/index"
+        }
       },
-      "platforms": [{"deviceSource": 8192256}, {"deviceSource": 8192257}],
+      "platforms": [
+        {
+          "deviceSource": 414
+        },
+        {
+          "deviceSource": 415
+        },
+        {
+          "deviceSource": 6553856
+        },
+        {
+          "deviceSource": 6553857
+        },
+        {
+          "deviceSource": 7864577
+        },
+        {
+          "deviceSource": 7930112
+        },
+        {
+          "deviceSource": 7930113
+        },
+        {
+          "deviceSource": 7995648
+        },
+        {
+          "deviceSource": 7995649
+        },
+        {
+          "deviceSource": 8126720
+        },
+        {
+          "deviceSource": 8126721
+        },
+        {
+          "deviceSource": 8126727
+        },
+        {
+          "deviceSource": 8192256
+        },
+        {
+          "deviceSource": 8192257
+        },
+        {
+          "deviceSource": 8257793
+        },
+        {
+          "deviceSource": 8323328
+        },
+        {
+          "deviceSource": 8323329
+        },
+        {
+          "deviceSource": 8388864
+        },
+        {
+          "deviceSource": 8388865
+        },
+        {
+          "deviceSource": 8519936
+        },
+        {
+          "deviceSource": 8519937
+        },
+        {
+          "deviceSource": 8519939
+        },
+        {
+          "deviceSource": 8716544
+        },
+        {
+          "deviceSource": 8716545
+        },
+        {
+          "deviceSource": 8716547
+        },
+        {
+          "deviceSource": 8913152
+        },
+        {
+          "deviceSource": 8913153
+        },
+        {
+          "deviceSource": 10092800
+        },
+        {
+          "deviceSource": 10092801
+        },
+        {
+          "deviceSource": 8913155
+        },
+        {
+          "deviceSource": 8913159
+        },
+        {
+          "deviceSource": 10092803
+        },
+        {
+          "deviceSource": 10092807
+        },
+        {
+          "deviceSource": 10617091
+        },
+        {
+          "deviceSource": 9568512
+        },
+        {
+          "deviceSource": 9568513
+        },
+        {
+          "deviceSource": 9568515
+        },
+        {
+          "deviceSource": 9765120
+        },
+        {
+          "deviceSource": 9765121
+        },
+        {
+          "deviceSource": 10158337
+        },
+        {
+          "deviceSource": 10223872
+        },
+        {
+          "deviceSource": 10223873
+        },
+        {
+          "deviceSource": 9978112
+        },
+        {
+          "deviceSource": 9978113
+        },
+        {
+          "deviceSource": 10223875
+        },
+        {
+          "deviceSource": 10486016
+        },
+        {
+          "deviceSource": 10486017
+        },
+        {
+          "deviceSource": 10486019
+        },
+        {
+          "deviceSource": 10551552
+        },
+        {
+          "deviceSource": 10551553
+        },
+        {
+          "deviceSource": 10551555
+        },
+        {
+          "deviceSource": 10682624
+        },
+        {
+          "deviceSource": 10682625
+        },
+        {
+          "deviceSource": 10682627
+        },
+        {
+          "deviceSource": 10813697
+        },
+        {
+          "deviceSource": 10813699
+        },
+        {
+          "deviceSource": 10879232
+        },
+        {
+          "deviceSource": 10879233
+        },
+        {
+          "deviceSource": 10879235
+        },
+        {
+          "deviceSource": 10944768
+        },
+        {
+          "deviceSource": 10944769
+        },
+        {
+          "deviceSource": 10944771
+        },
+        {
+          "deviceSource": 10948867
+        },
+        {
+          "deviceSource": 11010304
+        },
+        {
+          "deviceSource": 11010305
+        },
+        {
+          "deviceSource": 11010307
+        },
+        {
+          "deviceSource": 11075840
+        },
+        {
+          "deviceSource": 11075841
+        },
+        {
+          "deviceSource": 11092224
+        },
+        {
+          "deviceSource": 11092225
+        },
+        {
+          "deviceSource": 11141376
+        },
+        {
+          "deviceSource": 11141377
+        },
+        {
+          "deviceSource": 11141379
+        },
+        {
+          "deviceSource": 11145472
+        },
+        {
+          "deviceSource": 11145473
+        },
+        {
+          "deviceSource": 11145475
+        },
+        {
+          "deviceSource": 11206915
+        },
+        {
+          "deviceSource": 11403520
+        },
+        {
+          "deviceSource": 11403521
+        }
+      ],
       "designWidth": 454
     }
   },
-  "i18n": {"en-US": {"appName":"WristBridge"}, "vi-VN":{"appName":"WristBridge"}},
+  "i18n": {
+    "en-US": {
+      "appName": "WristBridge"
+    },
+    "vi-VN": {
+      "appName": "WristBridge"
+    }
+  },
   "defaultLanguage": "en-US"
 }

@@ -181,4 +181,23 @@ public class WatchTurnsTest {
     assertTrue(encoded.length() < 2048);
     assertTrue(encoded.split("[.]").length <= 225);
   }
+
+  @Test
+  public void onlyIdenticalSilentUpdatesCanBeSkipped() {
+    WatchPower power = new WatchPower();
+    WatchTurns.Prompt prompt = at(300);
+    assertFalse(power.duplicate(prompt, false, true, 0));
+    assertTrue(power.duplicate(prompt, false, true, 1000));
+    assertFalse(power.duplicate(prompt, false, true, 6000));
+    assertFalse(power.duplicate(at(290), false, true, 6300));
+    assertFalse(power.duplicate(at(290), true, true, 6500));
+    WatchTurns.Prompt alarm = at(40);
+    assertTrue(alarm.pulses > 0);
+    assertFalse(power.duplicate(alarm, false, true, 6600));
+    assertFalse(power.duplicate(alarm, false, true, 6800));
+    power.reset();
+    assertFalse(power.duplicate(prompt, false, true, 7000));
+    power.enabled = false;
+    assertFalse(power.duplicate(prompt, false, true, 7100));
+  }
 }

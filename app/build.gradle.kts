@@ -17,7 +17,7 @@ android {
         versionCode = providers.gradleProperty("ciBuildNumber").orNull?.let {
             5 + it.toInt().also { number -> require(number in 1..2_099_999_995) }
         } ?: 5
-        versionName = "1.0.0"
+        versionName = "1.1.0"
     }
 
     buildTypes {
@@ -28,6 +28,9 @@ android {
             signingConfig = null
         }
     }
+
+    // Use the very same Zepp profiles checked against each released ZAB.
+    sourceSets["main"].assets.srcDir("../cheetah/catalog")
 
     buildFeatures {
         compose = true

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { decode, project } from '../page/track.js'
 const app = JSON.parse(readFileSync(new URL('../app.json', import.meta.url)))
 assert.equal(app.targets.round.designWidth,454)
-assert.deepEqual(app.targets.round.platforms.map(e=>e.deviceSource),[8192256,8192257])
+for (const id of [8192256,8192257]) assert(app.targets.round.platforms.some(p=>p.deviceSource===id))
 for(const text of ['WB1','','WB1.a.b','WB1.a.b.1.1x#','WB1.hello.0.0.0','WB1.0.0.1', 'WB1'+'.1.0'.repeat(113)]) {
   assert.deepEqual(decode(text),[])
 }

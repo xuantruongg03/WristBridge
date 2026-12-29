@@ -7,14 +7,14 @@ Hướng dẫn này áp dụng cho **Xiaomi Watch S5 46 mm Bluetooth Global** (`
 | Tình trạng | Việc cần làm |
 | --- | --- |
 | Lần đầu dùng S5 với WristBridge | Làm các bước 1 đến 3 bên dưới |
-| Đang dùng WristKit 0.25.0 hoặc cũ hơn | Cập nhật APK và làm bước 2 để nhận giao diện mới. Cần WristKit 1.0.0, mã 31 trở lên |
+| Đang dùng WristKit 1.0.0 hoặc cũ hơn | Cập nhật APK và làm bước 2 để nhận giao diện mới. Cần WristKit 1.1.0, mã 32 trở lên |
 | Đã có đúng phiên bản trong APK | Mở lại Bản đồ trên S5 và đến bước 3 |
 | Vẫn thấy ô Học N5 trên S5 hoặc thiếu nút zoom | Kiểm tra gói trên đồng hồ, cập nhật theo bước 2 rồi đóng và mở lại WristKit |
 | Đã có bản mới hơn | Giữ nguyên. Tránh gỡ ứng dụng để bảo toàn dữ liệu |
 
 ## 1. Chuẩn bị điện thoại và đồng hồ
 
-1. Cài hoặc cập nhật WristBridge trên Android 8 trở lên. Mở **Tiện ích → Hướng dẫn cài đồng hồ → Xiaomi** để đọc các bước ngay trong app.
+1. Cài hoặc cập nhật WristBridge trên Android 8 trở lên. Mở **Tiện ích → Hướng dẫn cài đồng hồ → Đổi → Xiaomi Watch S5** để đọc các bước ngay trong app.
 2. Ghép S5 với Mi Fitness và đợi đồng bộ. Nếu đã dùng Mi Fitness, giữ nguyên liên kết. Bật Bluetooth và cấp quyền **Thiết bị ở gần** cho WristBridge nếu Android hỏi.
 3. Trong tab **Đồng hồ**, chọn đúng S5 theo tên và đuôi địa chỉ Bluetooth. Nếu chưa lưu khóa của thiết bị, chạm **Nhập AuthKey** và mở hướng dẫn trong hộp thoại. Chỉ dùng khóa của chính đồng hồ đó. Xem [cách nhập khóa](ket-noi-s5.md#nhập-và-thay-authkey) nếu cần. Không gửi khóa hoặc nhật ký cho người khác.
 
@@ -49,14 +49,21 @@ Hướng dẫn này áp dụng cho **Xiaomi Watch S5 46 mm Bluetooth Global** (`
 
 Mô phỏng cùng một điểm, còn 291 m đến chỗ rẽ vào Lê Duẩn. Mũi tên trắng chỉ hướng di chuyển trên ảnh hiện tại. Mũi tên vàng chỉ lần rẽ sắp tới. Hình dùng nền EOX để thử góc xoay. [Cách chọn và giữ tuyến Google Routes](dan-duong.md#google-routes).
 
-Khi dùng **Bắt đầu**, có thể khóa màn hình sau khi thấy thông báo **WristBridge · GPS → S5** và vị trí trên đồng hồ. Cho phép WristBridge và Mi Fitness chạy nền, giữ Internet cùng Bluetooth và tránh vuốt bỏ WristBridge khỏi danh sách ứng dụng gần đây. Mô phỏng trên Android dừng khi rời màn hình thử. Việc duy trì màn hình đồng hồ khi ngủ còn tùy firmware.
+Khi dùng **Bắt đầu**, có thể khóa màn hình sau khi thấy thông báo **WristBridge · GPS → Xiaomi** và vị trí trên đồng hồ. Cho phép WristBridge và Mi Fitness chạy nền, giữ Internet cùng Bluetooth và tránh vuốt bỏ WristBridge khỏi danh sách ứng dụng gần đây. Mô phỏng trên Android dừng khi rời màn hình thử. Việc duy trì màn hình đồng hồ khi ngủ còn tùy firmware.
+
+## Thử Xiaomi khác
+
+1. Ghép thiết bị trong **Mi Fitness**. Mở **Bản đồ → Đồng hồ → Đổi**, chọn Watch S4, S4 41 mm, S4 Sport, S3, Redmi Watch 5 hoặc Xiaomi Vela khác. Tên mẫu dùng để chọn hướng dẫn và thao tác. Luôn xác nhận đúng thiết bị trong danh sách của Mi Fitness.
+2. Nếu đã có WristKit tương thích, chạm **Kiểm tra XMS và mở bản đồ**. Cấp quyền khi được hỏi. WristBridge kiểm tra ứng dụng trên thiết bị và chờ trang bản đồ trả lời. Nếu chưa phản hồi, mở Bản đồ trong WristKit rồi thử lại. Thử nhận ảnh với **Mô phỏng** trước khi đi thật.
+3. Nếu không có XMS hoặc không có WristKit phù hợp, bật thông báo WristBridge trong Mi Fitness và bấm **Thử thông báo đồng hồ**. Không chọn giả S5, không dùng mặt số hay bộ cài Bluetooth S5. Khả năng cài ứng dụng phụ thuộc firmware, khu vực và mẫu.
+4. Muốn hạn chế truyền ảnh, để **Tiết kiệm pin đồng hồ** bật. Tùy chọn này cũng áp dụng cho S5. [Chi tiết về chu kỳ ảnh và hoạt động khi ẩn trang](lo-trinh.md#tiết-kiệm-pin).
 
 ## Xử lý nhanh
 
 | Hiện tượng | Kiểm tra |
 | --- | --- |
-| Ảnh chỉ còn một dải ở trên hoặc mũi tên lệch xa tuyến | Cập nhật cả APK và WristKit lên 1.0.0. Đóng trang Bản đồ trên S5 rồi mở lại, chạy thử tuyến mẫu ở chu kỳ 3 giây. Từ bản này điện thoại xoay ảnh trước, S5 hiển thị khung vuông cố định. |
-| Tên đường, quãng đường hoặc số phút quá tối | Cài lại từ APK 1.0.0 và kiểm tra WristKit mã 31. Nếu nguồn không có tên đường, S5 chỉ hiển thị chỉ dẫn có sẵn. |
+| Ảnh chỉ còn một dải ở trên hoặc mũi tên lệch xa tuyến | Cập nhật cả APK và WristKit lên 1.1.0. Đóng trang Bản đồ trên S5 rồi mở lại, chạy thử tuyến mẫu ở chu kỳ 3 giây. Từ bản này điện thoại xoay ảnh trước, S5 hiển thị khung vuông cố định. |
+| Tên đường, quãng đường hoặc số phút quá tối | Cài lại từ APK 1.1.0 và kiểm tra WristKit mã 32. Nếu nguồn không có tên đường, S5 chỉ hiển thị chỉ dẫn có sẵn. |
 | Chỉ thấy nền tối khi xuất phát | Mở Bản đồ trong WristKit và kiểm tra chu kỳ ảnh 3, 5 hoặc 10 giây. Khi có vị trí, S5 nhận sơ đồ trước rồi đến ảnh chi tiết. Nếu chỉ dẫn cũng không xuất hiện, kiểm tra kết nối Mi Fitness. Thử mô phỏng để tách lỗi GPS khỏi lỗi truyền. |
 | Vẫn thấy giao diện cũ hoặc khoảng cách bị cắt | Kiểm tra phiên bản trên **đồng hồ**. Làm bước 2, đợi xác nhận cài thành công, sau đó đóng và mở lại WristKit. Không cần gỡ ứng dụng. |
 | Không thấy S5 trong WristBridge | Xác nhận đúng thiết bị đã ghép, bật Bluetooth, cấp quyền Thiết bị ở gần và làm mới danh sách. |

@@ -26,6 +26,28 @@ final class XiaomiLink {
   private int epoch, index, attempts;
   private long sequence, stamp, frameStamp, lastProbe;
   private boolean modern;
+  private int mapRequest;
+  private boolean confirming;
+
+  // A successful launch call does not establish that the watch page can receive maps.
+  // Try twice while it starts. Never block GPS or older clients on this optional check.
+  private void probePage(int request, int delay) {
+    handler.postDelayed(
+        () -> {
+          if (!ready || request != mapRequest || !confirming) return;
+          lastProbe = android.os.SystemClock.elapsedRealtime();
+          api.sendMessage(node, "{\"v\":1,\"probe\":20}".getBytes(StandardCharsets.UTF_8));
+        },
+        delay);
+  }
+
+  private void pageConfirmed() {
+    modern = true;
+    if (confirming) {
+      confirming = false;
+      state("Trang bản đồ WristKit đã phản hồi qua Mi Fitness");
+    }
+  }
 
   private long stamp() {
     return stamp =
@@ -51,10 +73,11 @@ final class XiaomiLink {
   private final Runnable turnTimeout =
       () -> {
         turnId = null;
-        state("S5 chưa xác nhận chỉ dẫn");
+        state("Đồng hồ chưa xác nhận chỉ dẫn");
       };
   Consumer<String> listener;
-  Runnable disconnected, onReady;
+  final WatchPower power = new WatchPower();
+  Runnable disconnected, onReady, onVisible;
   Consumer<String> missingMap;
   java.util.function.IntConsumer setLevel, setNorth;
   private boolean launchAfterConnect;
@@ -62,7 +85,7 @@ final class XiaomiLink {
   private boolean schematic, satellite;
   private final Runnable liveTimeout = () -> finishImage(false);
 
-  String status = "Chưa kết nối S5";
+  String status = "Chưa kết nối đồng hồ";
 
   XiaomiLink(Context c) {
     app = (io.github.xuantruongg03.wristbridge.BridgeApp) c.getApplicationContext();
@@ -87,6 +110,9 @@ final class XiaomiLink {
   }
 
   void close() {
+    power.reset();
+    confirming = false;
+    mapRequest++;
     app.releaseXms(this);
     if (disconnected != null) disconnected.run();
     epoch++;
@@ -122,18 +148,31 @@ final class XiaomiLink {
       state("Kết nối XMS trước khi mở bản đồ");
       return;
     }
-    int round = epoch;
+    int request = ++mapRequest;
+    confirming = true;
+    state("Đang kiểm tra trang bản đồ WristKit…");
+    probePage(request, 1000);
+    probePage(request, 3600);
+    handler.postDelayed(
+        () -> {
+          if (ready && request == mapRequest && confirming) {
+            confirming = false;
+            state("Chưa nhận phản hồi. Mở Bản đồ trong WristKit rồi thử lại hoặc dùng thông báo.");
+          }
+        },
+        8000);
     Wearable.getNodeApi(app)
         .launchWearApp(node, "/Nova")
         .addOnSuccessListener(
             handler::post,
             v -> {
-              if (round == epoch) state("Đã yêu cầu mở bản đồ S5");
+              if (request == mapRequest && confirming) state("Đã yêu cầu mở bản đồ · Chờ WristKit");
             })
         .addOnFailureListener(
             handler::post,
             e -> {
-              if (round == epoch) state("Mở biểu tượng bản đồ trong WristKit trên S5");
+              if (request == mapRequest && confirming)
+                state("Mở biểu tượng bản đồ trong WristKit trên đồng hồ");
             });
   }
 
@@ -144,7 +183,7 @@ final class XiaomiLink {
   void connect(Activity activity, boolean launch) {
     close();
     if (!app.reserveXms(this, this::close)) {
-      state("Ngắt Bluetooth trực tiếp trong WristBridge và chờ Mi Fitness kết nối S5");
+      state("Ngắt Bluetooth trực tiếp trong WristBridge và chờ Mi Fitness kết nối đồng hồ");
       return;
     }
     int session = epoch;
@@ -154,7 +193,7 @@ final class XiaomiLink {
         () -> {
           if (session == epoch && !ready) {
             close();
-            state("Hết thời gian kết nối S5");
+            state("Hết thời gian kết nối đồng hồ");
           }
         },
         60000);
@@ -217,7 +256,9 @@ final class XiaomiLink {
               installed -> {
                 if (!Boolean.TRUE.equals(installed)) {
                   close();
-                  state("Chọn Đồng hồ → Cài WristKit trong WristBridge");
+                  state(
+                      "Chưa có WristKit tương thích. Chỉ dùng bộ cài S5 cho đúng mẫu S5. Có thể"
+                          + " dùng thông báo.");
                   return;
                 }
                 waitFor(
@@ -249,8 +290,16 @@ final class XiaomiLink {
     try {
       JSONObject m = new JSONObject(new String(data, StandardCharsets.UTF_8));
       if (m.optInt("v") != 1) return;
+      if (m.has("mapVisible")) {
+        if (power.visibility(m, android.os.SystemClock.elapsedRealtime())
+            && m.optInt("mapVisible") == 1) {
+          pageConfirmed();
+          if (onVisible != null) onVisible.run();
+        }
+        return;
+      }
       if (m.optInt("liveVersion") == 20) {
-        modern = true;
+        pageConfirmed();
         return;
       }
       if (m.has("level") || m.has("north")) {
@@ -270,7 +319,7 @@ final class XiaomiLink {
       if (turnId != null && turnId.equals(m.optString("turnId"))) {
         handler.removeCallbacks(turnTimeout);
         turnId = null;
-        if (!busy()) state("S5 đã nhận chỉ dẫn");
+        if (!busy()) state("Đồng hồ đã nhận chỉ dẫn");
         return;
       }
       if (!busy() || !frameId.equals(m.optString("id")) || m.optInt("ack", -1) != index) return;
@@ -300,9 +349,11 @@ final class XiaomiLink {
   // Small guidance packets are independent of the image queue and its ACKs.
   void turn(WatchTurns.Prompt prompt, boolean confirm) {
     if (!ready) return;
+    boolean buzz = haptics();
+    if (power.duplicate(prompt, confirm, buzz, android.os.SystemClock.elapsedRealtime())) return;
     sequence = stamp();
     String id = confirm || prompt.pulses > 0 ? UUID.randomUUID().toString().substring(0, 12) : null;
-    byte[] data = prompt.encode(sequence, id, haptics()).getBytes(StandardCharsets.UTF_8);
+    byte[] data = prompt.encode(sequence, id, buzz).getBytes(StandardCharsets.UTF_8);
     if (id != null) {
       turnId = id;
       handler.removeCallbacks(turnTimeout);
@@ -417,9 +468,9 @@ final class XiaomiLink {
     if (ok)
       state(
           callback == null
-              ? "S5 xác nhận đã lưu ảnh bản đồ"
-              : schematic ? "S5 · Đã gửi sơ đồ tuyến" : "S5 · Đã cập nhật bản đồ GPS");
-    else state("S5 chưa xác nhận · Kiểm tra ứng dụng trên S5");
+              ? "Đồng hồ xác nhận đã lưu ảnh bản đồ"
+              : schematic ? "Đồng hồ · Đã gửi sơ đồ tuyến" : "Đồng hồ · Đã cập nhật bản đồ GPS");
+    else state("Đồng hồ chưa xác nhận · Kiểm tra ứng dụng trên đồng hồ");
     if (callback != null) callback.accept(ok ? frameId : null);
   }
 
@@ -473,7 +524,7 @@ final class XiaomiLink {
             + ",\"d\":\""
             + piece
             + "\"}";
-    state("Gửi ảnh S5 · " + (index + 1) + "/" + count());
+    state("Gửi ảnh đồng hồ · " + (index + 1) + "/" + count());
     api.sendMessage(node, frame.getBytes(StandardCharsets.UTF_8));
     handler.postDelayed(timeout, 4500);
   }

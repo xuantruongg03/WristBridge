@@ -2,6 +2,8 @@ import {BasePage} from '@zeppos/zml/base-page'
 import {pagePlugin} from '@zeppos/zml/file-pipeline/page'
 import {createWidget,widget,align,prop,event} from '@zos/ui'
 import {setTimeout,clearTimeout} from '@zos/timer'
+import {getDeviceInfo} from '@zos/device'
+import {fitScreen} from './screen'
 import {Geolocation} from '@zos/sensor'
 import {rmSync,readdirSync} from '@zos/fs'
 import {readTrack,project,focus,speed,course,radius,fmt,guide,previewPoint} from './track'
@@ -31,19 +33,23 @@ Page(BasePage({
     this.zoom=false
     this.bearing=null
     cleanup()
-    createWidget(widget.FILL_RECT,{...screen,color:sea})
+    const display=fitScreen(getDeviceInfo())
+    this.display=display
+    const create=(kind,opts)=>createWidget(kind,display.box(opts))
+    createWidget(widget.FILL_RECT,{...display.full,color:sea})
     this.image=createWidget(widget.IMG)
     visible(this.image,false)
-    this.canvas=createWidget(widget.CANVAS,screen)
+    this.canvas=create(widget.CANVAS,screen)
+    this.brush=display.brush(this.canvas)
     this.earth=imagery((url,options)=>this.downloadFile(url,options),style=>{
-      if(style)this.image.setProperty(prop.MORE,style)
+      if(style)this.image.setProperty(prop.MORE,display.box(style))
       visible(this.image,style)
     },path=>rmSync({path}),()=>this.paint())
 
-    const label=(x,y,w,h,size,color)=>createWidget(widget.TEXT,{
+    const label=(x,y,w,h,size,color)=>create(widget.TEXT,{
       x,y,w,h,text:'',text_size:size,color,align_h:align.CENTER_H,align_v:align.CENTER_V
     })
-    const button=(x,y,w,h,title,size,click)=>createWidget(widget.BUTTON,{
+    const button=(x,y,w,h,title,size,click)=>create(widget.BUTTON,{
       x,y,w,h,text:title,text_size:size,color:mint,radius:Math.floor(h/2),
       normal_color:0x102733,press_color:0x245466,click_func:click
     })
@@ -123,12 +129,17 @@ Page(BasePage({
   },
   controls(active){
     const show=active && this.zoom
+    if(this.controlsActive===active && this.controlsZoom===show)return
+    this.controlsActive=active
+    this.controlsZoom=show
     for(const item of [this.minus,this.plus,this.auto,this.back])visible(item,show)
     for(const item of [this.title,this.distance,this.road,this.remaining,this.then,
       this.speedText,this.unit,this.warning])visible(item,active && !show)
     visible(this.summary,!active)
   },
   position(fix){
+    if(!this.live)return
+    if(!fix && this.fix===null)return
     this.fix=fix
     if(!fix){
       this.sample=this.anchor=this.speed=this.bearing=null
@@ -147,13 +158,23 @@ Page(BasePage({
         this.sample=now
       }
     }
+    // Keep tracking speed and course on each fix. Repaint immediately after a GPS
+    // transition or a move, but collapse stationary noise relative to the last drawn fix.
+    const prior=this.drawn
+    if(fix && prior && !this.sim && this.speed===this.drawnSpeed && this.bearing===this.drawnCourse &&
+        Date.now()-this.drawnAt<5000 && Math.hypot(fix[0]-prior[0],
+        (fix[1]-prior[1])*Math.cos(fix[0]*Math.PI/180))*111195<1.5)return
     this.paint()
   },
   paint(){
     if(!this.live || !this.points)return
     const fix=this.fix
     const map=project(this.points,fix)
-    const c=this.canvas
+    const c=this.brush
+    this.drawn=fix
+    this.drawnAt=Date.now()
+    this.drawnSpeed=this.speed
+    this.drawnCourse=this.bearing
     c.clear(screen)
     this.close=!!fix && map.deviation<=50
     if(!this.close){
@@ -195,9 +216,9 @@ Page(BasePage({
     text(this.unit,this.speed==null?'':'km/h')
     text(this.warning,row.warning)
     text(this.title,cue.title.toUpperCase())
-    this.distance.setProperty(prop.MORE,{text:row.distance,text_size:row.size,color:cue.meters<=50?gold:white})
+    this.distance.setProperty(prop.MORE,{text:row.distance,text_size:this.display.px(row.size),color:cue.meters<=50?gold:white})
     text(this.then,cue.after?'rồi':'')
-    this.road.setProperty(prop.MORE,{text:row.road,text_size:row.roadSize})
+    this.road.setProperty(prop.MORE,{text:row.road,text_size:this.display.px(row.roadSize)})
     text(this.remaining,cue.total)
   },
   onDestroy(){

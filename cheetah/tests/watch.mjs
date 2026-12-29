@@ -59,3 +59,41 @@ old.move(0,[0,0])
 assert.equal(old.page.title.text,'CÒN LẠI')
 old.page.onDestroy()
 console.log('Cheetah GPS, straight heading, zoom, imagery, fallback and separate simulation passed')
+
+const {readFileSync}=await import('node:fs')
+const models=JSON.parse(readFileSync(new URL('../catalog/zepp-models.json',import.meta.url)))
+const app=JSON.parse(readFileSync(new URL('../app.json',import.meta.url)))
+const ids=Object.values(models).flatMap(m=>m.ids)
+assert.equal(new Set(ids).size,ids.length)
+assert.deepEqual(app.targets.round.platforms.map(p=>p.deviceSource),ids)
+for(const [name,{w:width,h:height}] of Object.entries(models)){
+  const d=await watch({track,satellite:true,screen:{width,height}},async()=> 'view.png')
+  const view=d.page
+  d.move(0,[0,0])
+  await tick()
+  const pos=view.image
+  assert.equal(pos.visible,true,name)
+  assert(Math.abs(pos.x+pos.center_x-width*.5)<1.1,name)
+  assert(Math.abs(pos.y+pos.center_y-view.canvas.y-203*width/454)<1.1,name)
+  for(const widget of d.widgets)if(widget.type!=='img'){
+    assert(widget.x>=0&&widget.y>=0&&widget.x+widget.w<=width+1&&widget.y+widget.h<=height+1,name)
+  }
+  const before=view.canvas.clears
+  for(let i=0;i<60;i++)d.move(1000,[0,0])
+  assert(view.canvas.clears-before<=14,name)
+  const prior=view.canvas.clears
+  d.move(100,[0,.00012])
+  assert(view.canvas.clears>prior,name)
+  d.move(10,null)
+  assert.equal(view.image.visible,false,name)
+  const idle=view.canvas.clears
+  for(let i=0;i<20;i++)d.move(1000,null)
+  assert.equal(view.canvas.clears,idle,name)
+  d.move(50,[0,.00023])
+  assert.equal(view.road.visible,true,name)
+  view.canvas.click()
+  assert.equal(view.plus.visible,true,name)
+  view.onDestroy()
+  assert.equal(view.gps.running,false)
+}
+console.log(Object.keys(models).length+' Zepp profiles / '+ids.length+' device IDs: layout, GPS recovery, idle and controls passed')

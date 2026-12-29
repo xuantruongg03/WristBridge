@@ -187,6 +187,7 @@ final class WatchPlan {
     earliest = 0;
   }
 
+  boolean saving;
   private boolean upgrade;
   private Frame latest, shown, attempted;
   private long earliest, turnEarliest;
@@ -289,9 +290,21 @@ final class WatchPlan {
         && shown.level == level
         && shown.north == north
         && shown.approach == latest.approach
-        && shown.center.distance(latest.center) < 12
-        && Math.abs(Math.IEEEremainder(latest.heading - shown.heading, 360)) <= 8
-        && !(retryBackground && now - shown.time >= 20000)) return null;
+        && Math.abs(Math.IEEEremainder(latest.heading - shown.heading, 360)) <= 8) {
+      if (shown.center.distance(latest.center) < 12
+          && !(retryBackground && now - shown.time >= 20000)) return null;
+      // Only defer a full photo, never the pin. Avoid the lower panel, edges,
+      // changes of course or scale and the last 140 m before a maneuver.
+      if (saving
+          && !retryBackground
+          && latest.approach == 0
+          && shown.zoom == latest.zoom
+          && now - shown.time < 10000) {
+        Frame view = shown.lookAhead();
+        int x = view.watchX(latest.center), y = view.watchY(latest.center);
+        if (y <= 220 && Math.hypot(x - 240, y - 240) < 75) return null;
+      }
+    }
     upgrade = false;
     attempted = latest;
     earliest = now + period;

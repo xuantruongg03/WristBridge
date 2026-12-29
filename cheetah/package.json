@@ -1,10 +1,10 @@
 {
   "name": "wristbridge-cheetah",
-  "version": "0.23.0",
+  "version": "1.1.0",
   "private": true,
   "scripts": {
     "test": "node tests/track.mjs && node tests/satellite.mjs && node tests/watch.mjs",
-    "build": "zeus build -t \"Amazfit Cheetah (Round)\""
+    "build": "zeus build --select -t \"Amazfit Falcon,Amazfit T-Rex Ultra,Amazfit GTR 4 Limited Edition,Amazfit GTR 4,Amazfit GTS 4,Amazfit Cheetah Pro,Cheetah Pro Kelvin Kiptum,Amazfit Cheetah (Round),Amazfit Cheetah (Square),Amazfit Active,Amazfit Active Edge,Amazfit Balance,Amazfit T-Rex 3,Amazfit Active 2 NFC (Round),Amazfit Active 2 (Round),Amazfit Balance 2,Amazfit Bip 6,Amazfit Active 2 NFC (Square),Amazfit Cheetah 2 Ultra,Amazfit Active 2 (Square),Amazfit Balance 2 XT,Amazfit T-Rex 3 Pro (48mm),Amazfit T-Rex 3 Pro (44mm),Amazfit Active Max,Amazfit T-Rex Ultra 2,Amazfit Active 3 Premium,Amazfit Cheetah 2 Pro,Amazfit Balance Ultra,Amazfit Balance 3,Amazfit Balance 3 Ti,Amazfit Bip Max,Amazfit T-Rex Dual Solar\""
   },
   "dependencies": {
     "@zeppos/zml": "0.0.50"

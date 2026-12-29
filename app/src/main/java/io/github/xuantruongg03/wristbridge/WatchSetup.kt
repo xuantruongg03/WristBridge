@@ -4,8 +4,6 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
@@ -21,11 +19,15 @@ import androidx.core.net.toUri
 
 // Keep instructions available without networking or a paired watch.
 @Composable
-internal fun WatchSetup(initialZepp: Boolean = false, onClose: () -> Unit) {
+internal fun WatchSetup(initial: WatchModel? = null, onClose: () -> Unit) {
     val context = LocalContext.current
-    var zepp by rememberSaveable { mutableStateOf(initialZepp) }
-    val companion = if (zepp) "Zepp" else "Mi Fitness"
-    val appId = if (zepp) "com.huami.watch.hmwatchmanager" else MI_FITNESS
+    val list = remember { WatchModels.read(context) }
+    var modelName by rememberSaveable {
+        mutableStateOf((initial ?: WatchModels.restore(list, context.getSharedPreferences("planner", 0))).name)
+    }
+    val model = list.find { it.name == modelName } ?: WatchModels.s5
+    val companion = model.companion
+    val appId = model.appId
     val colors = MaterialTheme.colorScheme
     fun open(url: String) {
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
@@ -36,27 +38,14 @@ internal fun WatchSetup(initialZepp: Boolean = false, onClose: () -> Unit) {
         title = { Text("Cài đặt đồng hồ") },
         text = {
             Column {
-                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Xiaomi", "Amazfit").forEachIndexed { i, name ->
-                        val selected = zepp == (i == 1)
-                        Surface(selected = selected, onClick = { zepp = i == 1 },
-                            shape = RoundedCornerShape(16.dp), modifier = Modifier.weight(1f),
-                            color = if (selected) colors.primaryContainer else colors.surfaceVariant,
-                            contentColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant) {
-                            Box(Modifier.heightIn(min = 48.dp).padding(6.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                                Text(name, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                    }
-                }
-                key(zepp) {
+                WatchPicker(list, model) { modelName = it.name }
+                key(model) {
                     Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (zepp) {
-                            Text("Amazfit Cheetah Round", fontWeight = FontWeight.Bold, color = colors.primary)
-                            Text("Ghép đồng hồ trong Zepp. Bạn có thể nhận chỉ dẫn và chuyển tuyến GPX mà không cần cài thêm ứng dụng trên đồng hồ.")
+                        if (model.zepp) {
+                            Text("Ghép đồng hồ trong Zepp. Bật thông báo để nhận chỉ dẫn. Có thể chuyển tuyến GPX nếu mẫu hỗ trợ nhập tuyến.")
                             Text("Nhận chỉ dẫn", fontWeight = FontWeight.Bold)
-                            Text("Bật thông báo WristBridge trong Android và bật chuyển thông báo của WristBridge trong Zepp. Vào Bản đồ → Đồng hồ → Amazfit Cheetah Round → Thử thông báo đồng hồ.")
+                            Text("Bật thông báo WristBridge trong Android và bật chuyển thông báo của WristBridge trong Zepp. Vào Bản đồ → Đồng hồ → Đổi → ${model.name} → Thử thông báo đồng hồ.")
                             Text("Chuyển tuyến GPX", fontWeight = FontWeight.Bold)
                             Text("Tìm tuyến trước. Trong mục Amazfit, chọn Chia sẻ tuyến với Zepp. Nếu Zepp không hiện trong danh sách, chọn Lưu GPX rồi nhập tệp trong Zepp. Gửi tuyến tới đồng hồ nếu thiết bị hỗ trợ.")
                             Text("Bản thử Zepp OS", fontWeight = FontWeight.Bold)
@@ -64,7 +53,7 @@ internal fun WatchSetup(initialZepp: Boolean = false, onClose: () -> Unit) {
                             TextButton(onClick = { open("https://github.com/xuantruongg03/WristBridge/tree/main/cheetah") }) {
                                 Text("Xem hướng dẫn Zepp OS")
                             }
-                        } else {
+                        } else if (model.mode == WatchMode.S5) {
                             Text("Xiaomi Watch S5 · 46 mm Global", fontWeight = FontWeight.Bold, color = colors.primary)
                             Text("Đã có WristKit ${BundledKit.VERSION}?", fontWeight = FontWeight.Bold)
                             Text("Giữ kết nối Mi Fitness. Ở tab Đồng hồ, chạm Mở bản đồ S5 qua Mi Fitness. Chọn S5 và cấp quyền lần đầu.")
@@ -74,9 +63,18 @@ internal fun WatchSetup(initialZepp: Boolean = false, onClose: () -> Unit) {
                             Text("3. Chọn Cài / cập nhật WristKit → Kiểm tra và cài. RPK đã có sẵn trong APK. Nếu Bluetooth bận, tạm ngắt kết nối trực tiếp của ứng dụng khác và giữ ghép đôi.")
                             Text("4. Chờ xác nhận, kết thúc Bluetooth trực tiếp rồi mở lại Mi Fitness. Khi S5 đã đồng bộ, mở bản đồ như hướng dẫn trên.")
                             Text("Thử bản đồ", fontWeight = FontWeight.Bold)
-                            Text("Trong Bản đồ → Đồng hồ → Xiaomi Watch S5, chọn 3 s hoặc 5 s. Quay lại bản đồ và chọn Thử tuyến TP.HCM khi chưa nhập điểm đi và đến.")
+                            Text("Trong Bản đồ → Đồng hồ → Đổi → Xiaomi Watch S5, chọn 3 s hoặc 5 s. Quay lại bản đồ và chọn Thử tuyến TP.HCM khi chưa nhập điểm đi và đến.")
+                        } else {
+                            if (model.mode == WatchMode.XMS) {
+                                Text("Thử bản đồ qua Mi Fitness", fontWeight = FontWeight.Bold)
+                                Text("Giữ Mi Fitness kết nối. Trong Bản đồ → Đồng hồ → Đổi, chọn ${model.name}. Nếu máy đã có WristKit tương thích, chọn Kiểm tra XMS và mở bản đồ, sau đó xác nhận đúng đồng hồ và cấp quyền. Chưa xác nhận cài đặt trên mẫu này. Không dùng bộ cài Bluetooth của S5.")
+                            }
+                            Text("Nhận thông báo chỉ đường", fontWeight = FontWeight.Bold)
+                            Text("Ghép đồng hồ trong $companion. Cấp quyền thông báo cho WristBridge và bật chuyển thông báo WristBridge trong ứng dụng ghép đôi. Tại Bản đồ → Đồng hồ, chọn Thử thông báo đồng hồ. Nếu không nhận được, kiểm tra chế độ Không làm phiền.")
+                            Text("Nếu mẫu hỗ trợ nhập tuyến, chọn một tuyến rồi dùng Chia sẻ tuyến GPX hoặc Lưu GPX và nhập tệp trong ứng dụng của hãng. Điều này tùy thuộc vào đồng hồ và ứng dụng.")
                         }
-                        TextButton(onClick = { open("https://play.google.com/store/apps/details?id=$appId") }) {
+                        CompanionButton(model)
+                        if (model.brand != "Khác") TextButton(onClick = { open("https://play.google.com/store/apps/details?id=$appId") }) {
                             Text("Tìm $companion trên Google Play")
                         }
                     }
@@ -88,12 +86,12 @@ internal fun WatchSetup(initialZepp: Boolean = false, onClose: () -> Unit) {
 }
 
 @Composable
-internal fun WatchSetupButton(zepp: Boolean = false, tint: Color = MaterialTheme.colorScheme.primary) {
+internal fun WatchSetupButton(initial: WatchModel = WatchModels.s5, tint: Color = MaterialTheme.colorScheme.primary) {
     var visible by rememberSaveable { mutableStateOf(false) }
     TextButton(onClick = { visible = true }, colors = ButtonDefaults.textButtonColors(contentColor = tint)) {
         Icon(Icons.Default.Info, null, Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Text(if (zepp) "Hướng dẫn cài Amazfit" else "Hướng dẫn cài Xiaomi")
+        Text("Hướng dẫn cài đặt")
     }
-    if (visible) WatchSetup(zepp) { visible = false }
+    if (visible) WatchSetup(initial) { visible = false }
 }

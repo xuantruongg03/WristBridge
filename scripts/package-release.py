@@ -24,6 +24,8 @@ def companion(apk):
     pins = Path("app/src/main/java/io/github/xuantruongg03/wristbridge/BundledKit.kt").read_text()
     with ZipFile(apk) as package:
         check(package.testzip() is None, "Bad APK")
+        catalog = Path("cheetah/catalog/zepp-models.json")
+        check(package.read("assets/zepp-models.json") == catalog.read_bytes(), "Wrong watch list")
         check(package.read("assets/watch/WristKit.rpk") == rpk.read_bytes(), "Wrong embedded RPK")
     with ZipFile(rpk) as package:
         check(package.testzip() is None, "Bad RPK")
@@ -39,21 +41,30 @@ def cheetah():
     root = Path("cheetah")
     app = json.loads((root / "app.json").read_text())
     version = app["app"]["version"]
-    zab = root / "downloads" / f"WristBridge-Cheetah-Round-{version['name']}.zab"
+    zab = root / "downloads" / f"WristBridge-Amazfit-{version['name']}.zab"
     with ZipFile(zab) as package:
         check(package.testzip() is None, "Bad ZAB")
-        entry, = json.loads(package.read("manifest.json"))["zpks"]
-        check(entry["version"] == version, "Wrong Zepp version")
-        check(entry["platforms"] == app["targets"]["round"]["platforms"], "Wrong Zepp model")
-        with ZipFile(io.BytesIO(package.read(entry["name"]))) as zpk:
-            check(zpk.testzip() is None and "device.zip" in zpk.namelist(), "Bad device build")
+        catalog = json.loads((root / "catalog/zepp-models.json").read_text())
+        expected = [n for model in catalog.values() for n in model["ids"]]
+        declared = [p["deviceSource"] for p in app["targets"]["round"]["platforms"]]
+        check(expected and len(set(expected)) == len(expected), "Duplicate Zepp ID")
+        check(sorted(declared) == sorted(expected), "Wrong Zepp targets")
+        built = []
+        for entry in json.loads(package.read("manifest.json"))["zpks"]:
+            check(entry["version"] == version, "Wrong Zepp version")
+            built.extend(p["deviceSource"] for p in entry["platforms"])
+            with ZipFile(io.BytesIO(package.read(entry["name"]))) as zpk:
+                check(zpk.testzip() is None and "device.zip" in zpk.namelist(), "Bad device build")
+                with ZipFile(io.BytesIO(zpk.read("device.zip"))) as device:
+                    check(device.testzip() is None and device.namelist(), "Bad Zepp payload")
+        check(sorted(built) == sorted(expected), "Wrong Zepp device coverage")
         if ".ip-package" in package.namelist():
             with ZipFile(io.BytesIO(package.read(".ip-package"))) as sources:
                 check(not any(p.endswith(".zab") for p in sources.namelist()), "Nested ZAB")
                 # Zeus compiles and bundles JS in this archive. Only app.json is unmodified.
                 check(json.loads(sources.read("app.json")) == app, "Stale Zepp manifest")
                 for name in ("app.js", "page/index.js", "page/track.js",
-                             "page/hud.js", "page/satellite.js", "shared/earth.js",
+                             "page/screen.js", "page/hud.js", "page/satellite.js", "shared/earth.js",
                              "app-side/index.js", "setting/index.js"):
                     check(sources.getinfo(name).file_size > 0, "Empty Zepp " + name)
     return zab, version["name"], version["code"]
@@ -81,11 +92,15 @@ def prepare(apk, output):
 | --- | --- | --- |
 | Android 8 trở lên | [WristBridge.apk]({repo}/releases/download/{tag}/WristBridge.apk) | {version} · build {build} |
 | Xiaomi Watch S5 | [WristKit.rpk]({repo}/releases/download/{tag}/WristKit.rpk) | {kit} · mã {kit_code} |
-| Amazfit Cheetah Round | [WristBridge-Cheetah-Round.zab]({repo}/releases/download/{tag}/WristBridge-Cheetah-Round.zab) | {zepp} · mã {zepp_code} · bản phát triển |
+| Amazfit · Zepp OS | [WristBridge-Cheetah-Round.zab]({repo}/releases/download/{tag}/WristBridge-Cheetah-Round.zab) | {zepp} · mã {zepp_code} · bản phát triển |
 
-**Xiaomi** · APK đã chứa RPK. Sau khi cập nhật APK, mở **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài** rồi mở lại Bản đồ trên S5.
+**Đổi đồng hồ** · Mở **Bản đồ → Đồng hồ → Đổi** và tìm tên mẫu. Chọn đúng thiết bị trong ứng dụng ghép đôi. [Danh sách và lộ trình]({repo}/blob/{tag}/docs/lo-trinh.md).
 
-**Amazfit** · Dùng Zepp để nhận thông báo hoặc nhập GPX. Bản ZAB dành cho nhà phát triển sử dụng Zeus. Để thử nền vệ tinh trong ứng dụng riêng, [dán WB3 và bật Vệ tinh EOX]({repo}/blob/{tag}/cheetah/README.md).
+**Xiaomi Watch S5** · APK đã chứa RPK. Sau khi cập nhật APK, mở **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài** rồi mở lại Bản đồ trên S5.
+
+**Tiết kiệm pin** · Bật sẵn trên Xiaomi. Giảm gửi ảnh trên đường thẳng và khi WristKit 1.1 ẩn trang bản đồ. Mẫu Xiaomi khác cần XMS và WristKit tương thích, chưa xác nhận bộ cài cho từng mẫu.
+
+**Amazfit** · Giữ tên tệp Cheetah Round để tương thích liên kết cũ. ZAB bao gồm nhiều mẫu, chưa xác minh trên từng thiết bị thật. Dùng Zepp để nhận thông báo hoặc nhập GPX. Bản ZAB dành cho nhà phát triển sử dụng Zeus. Để thử nền vệ tinh trong ứng dụng riêng, [dán WB3 và bật Vệ tinh EOX]({repo}/blob/{tag}/cheetah/README.md).
 
 [Hướng dẫn cài đặt và sử dụng]({repo}/blob/{tag}/README.md) · [Kiểm tra SHA-256]({repo}/releases/download/{tag}/SHA256SUMS.txt)
 """)

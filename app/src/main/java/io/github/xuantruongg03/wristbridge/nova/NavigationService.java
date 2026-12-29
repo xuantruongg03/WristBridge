@@ -381,7 +381,7 @@ public final class NavigationService extends Service implements LocationListener
     return new Notification.Builder(this, CHANNEL)
         .setContentTitle(
             maps.seconds() > 0 && link.connected()
-                ? "WristBridge · GPS → S5"
+                ? "WristBridge · GPS → Xiaomi"
                 : "WristBridge · Bản đồ")
         .setSmallIcon(R.drawable.turn)
         .setContentText(text)

@@ -978,7 +978,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
                                       : e.getMessage())
                                   : !key.isEmpty()
                                       ? "VIETMAP chưa trả tuyến. Kiểm tra khóa hoặc đổi nguồn trong"
-                                            + " Tùy chọn."
+                                          + " Tùy chọn."
                                       : getString(
                                           e instanceof Route.Motorway
                                               ? R.string.motorway
@@ -1521,7 +1521,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
     try {
       nav.mirror();
       refresh();
-      toast("Bắt đầu chỉ đường trong Google Maps và mở Bản đồ trên S5.");
+      toast("Bắt đầu chỉ đường trong Google Maps và mở Bản đồ trên đồng hồ.");
     } catch (RuntimeException e) {
       toast("Chưa thể chuyển chỉ dẫn. Kiểm tra quyền Bluetooth.");
     }
@@ -1546,6 +1546,19 @@ public final class MapActivity extends ComponentActivity implements LocationList
     if (nav.link.connected()) nav.link.openMap();
     else nav.link.connect(this, true);
     deviceStatus(nav.link.status);
+  }
+
+  void savePower(boolean enabled) {
+    getSharedPreferences("planner", 0).edit().putBoolean("watchSaver", enabled).apply();
+    if (nav != null) nav.maps.savePower(enabled);
+  }
+
+  void changeWatch() {
+    if (nav != null) {
+      nav.link.close();
+      deviceStatus(nav.link.status);
+    }
+    getSharedPreferences("planner", 0).edit().remove("lastMapNode").apply();
   }
 
   void watchLink() {
@@ -1576,11 +1589,11 @@ public final class MapActivity extends ComponentActivity implements LocationList
       return;
     }
     if (nav == null || !nav.link.connected()) {
-      toast("Kết nối và mở bản đồ trong WristKit trên S5 trước");
+      toast("Kết nối và mở bản đồ trong WristKit trên đồng hồ trước");
       return;
     }
     new AlertDialog.Builder(this)
-        .setTitle("Thử rung và mũi tên S5")
+        .setTitle("Thử rung và mũi tên Xiaomi")
         .setItems(
             new String[] {
               "Rẽ trái · 1 nhịp", "Rẽ phải · 2 nhịp", "Vòng xuyến · 3 nhịp", "Quay đầu · 4 nhịp"
@@ -1588,7 +1601,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
             (d, i) -> {
               if (nav != null && !active() && nav.link.connected()) {
                 nav.link.turn(WatchTurns.sample(i), true);
-                toast("Kiểm tra mũi tên và rung trên S5");
+                toast("Kiểm tra mũi tên và rung trên đồng hồ");
               }
             })
         .setNegativeButton("Hủy", null)
@@ -1716,7 +1729,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
                   + "Ảnh và nhãn đường từ Google Maps Platform. Tuyến riêng do WristBridge tính qua"
                   + " Valhalla, OSRM hoặc VIETMAP. Cảnh báo từ OpenStreetMap và các điểm bạn"
                   + " thêm.\n\n"
-                  + "Khi bật, vùng bản đồ của điện thoại và S5 được gửi đến Google, cả khi dẫn"
+                  + "Khi bật, vùng bản đồ của điện thoại và đồng hồ được gửi đến Google, cả khi dẫn"
                   + " đường nền. Không tải trước hoặc lưu thủ công. Chạm nút Google Maps để tắt và"
                   + " quên khóa.")
           .setPositiveButton("Đóng", null)
@@ -1845,7 +1858,8 @@ public final class MapActivity extends ComponentActivity implements LocationList
                             .setType("application/gpx+xml")
                             .putExtra(Intent.EXTRA_STREAM, uri)
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    startActivity(Intent.createChooser(send, "Chia sẻ GPX · Chọn Zepp nếu có"));
+                    startActivity(
+                        Intent.createChooser(send, "Chia sẻ GPX · Chọn ứng dụng đồng hồ"));
                   } else {
                     pendingGpx = xml;
                     startActivityForResult(

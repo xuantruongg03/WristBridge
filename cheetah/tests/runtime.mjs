@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs'
 import vm from 'node:vm'
 import * as track from '../page/track.js'
 import * as satellite from '../page/satellite.js'
+import {fitScreen} from '../page/screen.js'
 import * as hud from '../page/hud.js'
 const source=readFileSync(new URL('../page/index.js',import.meta.url),'utf8').replace(/^import .*$/mg,'')
 export const tick=()=>new Promise(resolve=>setImmediate(resolve))
@@ -11,7 +12,7 @@ export async function watch(data,download) {
   const widgets=[],ops=[],removed=[]
   const BasePage=p=>p
   BasePage.use=()=>{}
-  const context={...track,...satellite,...hud, BasePage,pagePlugin:{},Page(p){page=p},
+  const context={fitScreen,getDeviceInfo:()=>data.screen||{width:454,height:454},...track,...satellite,...hud, BasePage,pagePlugin:{},Page(p){page=p},
     widget:{CANVAS:'canvas',TEXT:'text',IMG:'img',BUTTON:'button',FILL_RECT:'rect'},
     event:{CLICK_UP:'click'},prop:{MORE:'more',TEXT:'text',VISIBLE:'visible'},
     align:{CENTER_H:0,CENTER_V:0}, Date:{now:()=>now},
@@ -29,7 +30,7 @@ export async function watch(data,download) {
     createWidget(type,options){
       const widget={type,...options,visible:true,
         setProperty(k,v){if(k==='more')Object.assign(this,v);else this[k]=v},
-        clear(){ops.length=0},setPaint(){},
+        clears:0,clear(){this.clears++;ops.length=0},setPaint(){},
         drawLine(o){ops.push({type:'line',...o})},
         drawCircle(o){ops.push({type:'circle',...o})},
         drawRect(o){ops.push({type:'rect',...o})},

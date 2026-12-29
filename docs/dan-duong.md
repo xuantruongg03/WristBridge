@@ -1,6 +1,6 @@
 # Tìm đường, mô phỏng và dẫn đường
 
-[Tải và cài trên Android](../README.md) · [Xiaomi Watch S5](xiaomi.md) · [Amazfit Cheetah Round](../cheetah/README.md)
+[Tải và cài trên Android](../README.md) · [Xiaomi Watch S5](xiaomi.md) · [Amazfit và Zepp OS](../cheetah/README.md)
 
 ## Tìm đường
 
@@ -24,7 +24,9 @@ Chạm **Bản đồ** ở giữa thanh điều hướng để mở màn hình r
 
 Các [gói đường bộ Việt Nam](https://github.com/xuantruongg03/WristBridge/tree/vietnam-roads-v1/offline) là cơ sở dữ liệu dẫn xuất © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Nguồn [Geofabrik](https://download.geofabrik.de/asia/vietnam.html) ngày 26/12/2026. GitHub nhận yêu cầu tải gói vùng. Tạo lại bằng `python tools/offline.py vietnam-261226.osm.pbf` với osmium 4.4.0. Ứng dụng đối chiếu kích thước và SHA-256 trước khi dùng. Có xử lý đường một chiều và hạn chế rẽ tại nút giao, chưa xử lý đầy đủ hạn chế theo giờ hoặc qua nhiều đoạn đường.
 
-Trên đồng hồ tròn Amazfit, dùng **Đồng hồ → Amazfit Cheetah Round** trong bản đồ để chia sẻ tuyến GPX hoặc thử [ứng dụng Zepp OS riêng](../cheetah/README.md). Trong bản thử Cheetah 0.23.0, dán WB3 rồi bật **Vệ tinh EOX** trong cài đặt WristBridge của Zepp. Có thể bật **Mô phỏng** để xem tuyến khi chưa có GPS. Nền này chỉ áp dụng trong ứng dụng riêng trên Cheetah.
+Trên Amazfit, dùng **Bản đồ → Đồng hồ → Đổi** để chọn đúng mẫu. Có thể chia sẻ GPX hoặc thử [ứng dụng Zepp OS riêng](../cheetah/README.md). Dán WB3 và bật **Vệ tinh EOX** trong cài đặt WristBridge của Zepp. Có thể bật **Mô phỏng** để xem tuyến khi chưa có GPS. Chế độ GPX tích hợp của hãng vẫn dùng giao diện riêng.
+
+Xem [chế độ tiết kiệm pin](lo-trinh.md#tiết-kiệm-pin) cho Xiaomi và Amazfit. Nếu chỉ cần thông báo, chọn hãng và bấm **Thử thông báo đồng hồ** trước khi đi.
 
 ## Bắt đầu bằng GPS
 
@@ -85,7 +87,7 @@ Từ bản 1.0.0, sau khi có vị trí, điện thoại gửi sơ đồ nhỏ t
 
 Trong chế độ trực tiếp, khi GPS đủ tin cậy, vị trí cách điểm khớp trên tuyến tối đa 12 m và hướng lệch tối đa 35°, điện thoại đặt mũi tên trên đoạn đường đó. GPS gốc vẫn dùng để phát hiện lệch tuyến. Trong lúc truyền ảnh, mũi tên dùng một trong 64 góc tương ứng với hướng đi trên ảnh đang hiển thị. Chấm xanh chỉ dùng khi thiếu hướng đáng tin cậy. Khi rẽ gấp từ 35°, ứng dụng có thể dừng truyền ảnh cũ. Sau ảnh đầu và lần nâng độ chi tiết, hai lần gửi ảnh tự động cách nhau tối thiểu 2 giây khi rẽ. Độ trễ thực tế phụ thuộc GPS, nguồn ảnh và Mi Fitness.
 
-Mở **Bản đồ → Đồng hồ → Xiaomi Watch S5 → Rung theo hướng rẽ**. Tùy chọn được lưu trên điện thoại, mặc định bật. Dùng **Thử từng kiểu rung trên S5** khi đã kết nối và chưa bắt đầu dẫn đường.
+Mở **Bản đồ → Đồng hồ → Xiaomi Watch S5 → Rung theo hướng rẽ**. Tùy chọn được lưu trên điện thoại, mặc định bật. Dùng **Thử từng kiểu rung trên đồng hồ** khi đã kết nối và chưa bắt đầu dẫn đường.
 
 | Số nhịp | Hướng |
 | --- | --- |

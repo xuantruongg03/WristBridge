@@ -41,6 +41,11 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.xuantruongg03.wristbridge.Day
 import io.github.xuantruongg03.wristbridge.WatchSetupButton
+import io.github.xuantruongg03.wristbridge.WatchModels
+import io.github.xuantruongg03.wristbridge.WatchMode
+import io.github.xuantruongg03.wristbridge.WatchModel
+import io.github.xuantruongg03.wristbridge.WatchPicker
+import io.github.xuantruongg03.wristbridge.CompanionButton
 import io.github.xuantruongg03.wristbridge.Night
 import kotlinx.coroutines.*
 import org.json.JSONArray
@@ -72,11 +77,17 @@ internal class Planner {
     var viaCount by mutableIntStateOf(0)
     var origin by mutableStateOf("")
     var target by mutableStateOf("")
-    private var zepp by mutableStateOf(false)
+    private lateinit var watches: List<WatchModel>
+    private var watch by mutableStateOf(WatchModels.s5)
+    private fun choose(next: WatchModel) {
+        if (next == watch) return
+        host.changeWatch()
+        watch = next
+        WatchModels.select(host.getSharedPreferences("planner",0), next)
+    }
     fun openWatch() {
-        zepp = false
-        host.getSharedPreferences("planner",0).edit().putBoolean("zepp",false).apply()
-        pane=Pane.Watch
+        if (!watch.xms) choose(WatchModels.s5)
+        pane = Pane.Watch
     }
 
     var profile by mutableStateOf("motorcycle")
@@ -108,7 +119,8 @@ internal class Planner {
 
     fun mount(activity: MapActivity, view: MapView) {
         host = activity
-        zepp = host.getSharedPreferences("planner", 0).getBoolean("zepp", false)
+        watches = WatchModels.read(host)
+        watch = WatchModels.restore(watches, host.getSharedPreferences("planner", 0))
         activity.enableEdgeToEdge()
         activity.setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Night else Day) {
@@ -164,7 +176,7 @@ internal class Planner {
                         verticalAlignment = Alignment.CenterVertically) {
                         Glyph("watch", colors.primary)
                         Spacer(Modifier.width(5.dp))
-                        Text(if (connected) if (seconds > 0) "S5 · ${seconds}s" else "S5" else "Đồng hồ",
+                        Text(if (connected) if (seconds > 0) "XMS · ${seconds}s" else "XMS" else "Đồng hồ",
                             fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         if (connected) Box(Modifier.padding(start = 7.dp).size(8.dp).background(Color(0xff10b981), CircleShape))
                     }
@@ -275,7 +287,7 @@ internal class Planner {
                 }
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     if (mirroring) {
-                        TextButton(host::mirror) { Text("Google Maps → S5   ·   Dừng chuyển chỉ dẫn") }
+                        TextButton(host::mirror) { Text("Google Maps → Xiaomi   ·   Dừng chuyển chỉ dẫn") }
                     }
                     if (active) {
                         if (roadText.isNotEmpty()) {
@@ -318,7 +330,7 @@ internal class Planner {
                             else if (trip.vietKey.isEmpty() && !active && !simulating) Choices(trip)
                             Summary(trip)
                             val provider = if (trip.vietKey.isNotEmpty()) "VIETMAP" else if (profile == "motorcycle") "Valhalla và máy chủ đã bật" else if (profile == "car") "OSRM và Valhalla" else "OSRM"
-                            if (!trip.google) Text((if (locked) "S5 giữ tuyến đã chọn và báo khi đi lệch." else "Khi đi lệch, GPS và các điểm còn lại được gửi tới $provider để tính lại, cả khi khóa màn hình.") +
+                            if (!trip.google) Text((if (locked) "Giữ tuyến đã chọn và báo khi đi lệch." else "Khi đi lệch, GPS và các điểm còn lại được gửi tới $provider để tính lại, cả khi khóa màn hình.") +
                                 if (profile == "motorcycle") " Tuân theo biển cấm xe máy." else "",
                                 fontSize = 12.sp, lineHeight = 16.sp, color = colors.onSurfaceVariant,
                                 modifier = Modifier.clickable(onClick = host::info))
@@ -458,7 +470,7 @@ internal class Planner {
                 color = colors.onSurfaceVariant, fontSize = 13.sp)
         }
         if (trip.description.isNotBlank()) Text(trip.description, fontWeight = FontWeight.Medium)
-        Text("S5 giữ tuyến ${selected.coerceAtLeast(1)} khi bắt đầu. Đi lệch sẽ có cảnh báo, không tự đổi tuyến.",
+        Text("Giữ tuyến ${selected.coerceAtLeast(1)} khi bắt đầu. Đi lệch sẽ có cảnh báo, không tự đổi tuyến.",
             fontSize = 13.sp, color = colors.onSurfaceVariant)
         if (profile != "car") Text("Chỉ đường thử nghiệm. Một số lối đi có thể không phù hợp hoặc thiếu thông tin. Tuân theo biển báo thực tế.",
             fontSize = 13.sp, color = colors.onSurfaceVariant)
@@ -528,13 +540,13 @@ internal class Planner {
         var secret by remember { mutableStateOf("") }
         Text("Nền vệ tinh", fontWeight=FontWeight.Bold)
         if (google) {
-            Text("Google Maps · Điện thoại và S5 · Chỉ trực tuyến",fontSize=14.sp)
+            Text("Google Maps · Điện thoại và Xiaomi · Chỉ trực tuyến",fontSize=14.sp)
             TextButton({ host.useGoogle(""); close() }) { Text("Tắt ảnh Google và quên khóa ảnh") }
         } else {
             TextButton({entry=!entry;secret=""}) {Text(if(entry)"Đóng" else "Google Maps · Dùng khóa riêng")}
             if(entry){
                 Text("Cần dự án Google Cloud đã bật thanh toán và Map Tiles API. Phí theo lượt tải ảnh. Khi di chuyển, cả hai màn hình có thể phát sinh yêu cầu liên tục, kể cả lúc khóa điện thoại. Nên đặt hạn mức trước khi thử.",fontSize=14.sp)
-                Text("Google nhận vùng bản đồ đang xem. Khóa chỉ ở bộ nhớ điện thoại trong phiên. Nền ảnh và nhãn đường từ Google. Cảnh báo riêng của WristBridge. Bản S5 cần WristKit 0.20 trở lên.",fontSize=13.sp,color=colors.onSurfaceVariant)
+                Text("Google nhận vùng bản đồ đang xem. Khóa chỉ ở bộ nhớ điện thoại trong phiên. Nền ảnh và nhãn đường từ Google. Cảnh báo riêng của WristBridge. Xiaomi cần WristKit 0.20 trở lên.",fontSize=13.sp,color=colors.onSurfaceVariant)
                 OutlinedTextField(secret,{secret=it.trim().take(100)},singleLine=true,
                     label={Text("Khóa Map Tiles API")},modifier=Modifier.fillMaxWidth(),
                     visualTransformation=androidx.compose.ui.text.input.PasswordVisualTransformation(),
@@ -623,24 +635,37 @@ internal class Planner {
                 }
                 when (pane) {
                     Pane.Watch -> item {
-                        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("Xiaomi\nWatch S5","Amazfit\nCheetah Round").forEachIndexed { i, name ->
-                                val selected = zepp == (i == 1)
-                                Surface(selected = selected, onClick = {
-                                    zepp = i == 1
-                                    prefs.edit().putBoolean("zepp", zepp).apply()
-                                }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp),
-                                    color = if (selected) colors.primaryContainer else colors.background) {
-                                    Column(Modifier.padding(14.dp)) {
-                                        Glyph("watch", colors.primary, 26)
-                                        Text(name, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 20.sp)
-                                    }
-                                }
-                            }
+                        var pending by remember { mutableStateOf<WatchModel?>(null) }
+                        WatchPicker(watches, watch) { next ->
+                            if (next != watch && connected) pending = next else choose(next)
                         }
-                        WatchSetupButton(zepp)
-                        if (!zepp) {
+                        pending?.let { next ->
+                            AlertDialog(onDismissRequest = { pending = null },
+                                title = { Text("Đổi sang ${next.name}?") },
+                                text = { Text("Kết nối bản đồ Xiaomi hiện tại sẽ ngắt. Điện thoại vẫn giữ tuyến WristBridge.") },
+                                dismissButton = { TextButton({ pending = null }) { Text("Giữ kết nối") } },
+                                confirmButton = { TextButton({ pending = null; choose(next) }) { Text("Đổi đồng hồ") } })
+                        }
+                        WatchSetupButton(initial = watch)
+                        if (watch.xms) {
+                            if (watch.mode == WatchMode.XMS) {
+                                Text("Chỉ dùng khi Mi Fitness nhận đồng hồ qua XMS và máy đã có WristKit tương thích. Không dùng bộ cài riêng của S5. Nếu thiếu XMS, hãy bật thông báo WristBridge trong Mi Fitness.",
+                                    color = colors.onSurfaceVariant, fontSize = 14.sp)
+                            }
+                            if (!connected) Button(host::watchLink, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
+                                Text(if (watch.mode == WatchMode.XMS) "Kiểm tra XMS và mở bản đồ" else "Mở trên S5 qua Mi Fitness")
+                            }
                             Text(device, color = colors.primary, fontWeight = FontWeight.Medium)
+                            var saving by remember { mutableStateOf(prefs.getBoolean("watchSaver", true)) }
+                            Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("Tiết kiệm pin đồng hồ", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                Switch(checked = saving, onCheckedChange = {
+                                    saving = it
+                                    host.savePower(it)
+                                }, modifier = Modifier.semantics { contentDescription = "Tiết kiệm pin đồng hồ" })
+                            }
+                            Text("Giảm gửi ảnh khi đi thẳng. WristKit 1.1 tạm dừng nhận ảnh mới khi ẩn bản đồ. Vẫn báo rẽ khi dẫn đường.",
+                                color = colors.onSurfaceVariant, fontSize = 13.sp)
                             var buzz by remember { mutableStateOf(prefs.getBoolean("turnHaptics",true)) }
                             Surface(shape = RoundedCornerShape(18.dp), color = colors.surfaceVariant.copy(alpha=.5f),
                                 modifier = Modifier.fillMaxWidth().padding(vertical=10.dp)) {
@@ -650,7 +675,7 @@ internal class Planner {
                                         Switch(checked=buzz,onCheckedChange={
                                             buzz=it
                                             prefs.edit().putBoolean("turnHaptics",it).apply()
-                                        },modifier=Modifier.semantics{contentDescription="Rung theo hướng rẽ trên S5"})
+                                        },modifier=Modifier.semantics{contentDescription="Rung theo hướng rẽ trên đồng hồ"})
                                     }
                                     listOf("Trái / chếch trái","Phải / chếch phải","Vòng xuyến","Quay đầu").forEachIndexed { i, label ->
                                         Row(Modifier.fillMaxWidth().padding(vertical=3.dp), verticalAlignment=Alignment.CenterVertically) {
@@ -660,12 +685,12 @@ internal class Planner {
                                         }
                                     }
                                     val ranges=when(profile){"foot"->"50 m và 15 m";"bike"->"100 m và 30 m";else->"200 m và 50 m"}
-                                    Text(if(simulating)"Mô phỏng luôn im lặng." else if (!buzz) "Đã tắt rung rẽ trên S5. Cảnh báo đường vẫn hoạt động."
+                                    Text(if(simulating)"Mô phỏng luôn im lặng." else if (!buzz) "Đã tắt rung rẽ trên đồng hồ. Cảnh báo đường vẫn hoạt động."
                                         else if(mirroring)"Google Maps báo khi nhận ra hướng rẽ trong 150 m."
                                         else "Nhắc ở $ranges khi GPS đủ chính xác. Cảnh báo đường rung dài riêng.",
                                         color=colors.onSurfaceVariant,fontSize=13.sp,modifier=Modifier.padding(top=6.dp))
                                     if (connected && buzz && !simulating && !active && !mirroring && !preparing) {
-                                        TextButton(host::testTurn){Text("Thử từng kiểu rung trên S5")}
+                                        TextButton(host::testTurn){Text("Thử từng kiểu rung trên đồng hồ")}
                                     }
                                 }
                             }
@@ -674,7 +699,7 @@ internal class Planner {
                                     FilledTonalButton(host::mirror, Modifier.fillMaxWidth()) {
                                         Text(if (mirroring) "Dừng Google Maps" else "Theo chỉ dẫn Google Maps")
                                     }
-                                    Text("Chuyển thông báo chỉ đường Google Maps lên S5 trong phiên này. Không lưu nội dung. Bắt đầu tuyến WristBridge sẽ dừng chuyển.",
+                                    Text("Chuyển thông báo chỉ đường Google Maps lên đồng hồ trong phiên này. Không lưu nội dung. Bắt đầu tuyến WristBridge sẽ dừng chuyển.",
                                         color = colors.onSurfaceVariant, fontSize = 13.sp)
                                 }
                                 if (!mirroring) {
@@ -691,47 +716,51 @@ internal class Planner {
                                     TextButton(host::toggleSatellite) {
                                         Text(if(offline) "Quản lý bản đồ ngoại tuyến" else if(google) "Tắt ảnh Google và quên khóa ảnh" else if (googleRouting) "Sơ đồ tuyến Google" else if (satellite) "Vệ tinh · Chuyển sang đường phố" else "Đổi sang nền vệ tinh")
                                     }
-                                    if (offline) Text("S5 dùng đường bộ trong gói đã tải.") else if (google || googleRouting) Text("Google Maps · Chỉ truyền trực tiếp, không tải trước.",fontSize=13.sp) else if (!satellite) {
+                                    if (offline) Text("Đồng hồ dùng đường bộ trong gói đã tải.") else if (google || googleRouting) Text("Google Maps · Chỉ truyền trực tiếp, không tải trước.",fontSize=13.sp) else if (!satellite) {
                                         MapStyle(prefs, "mapLayer", listOf("Đường", "Đầy đủ", "Chỉ tuyến"))
                                         MapStyle(prefs, "mapTime", listOf("Tự động", "Ngày", "Đêm"))
                                     } else Text("Ảnh Sentinel-2 năm 2025 · EOX · CC BY-NC-SA 4.0. Chỉ dùng phi thương mại.",
                                         color = colors.onSurfaceVariant, fontSize = 13.sp)
                                     if (!offline && !google && !googleRouting && !active && !simulating && route != null) {
                                         FilledTonalButton(host::preload, Modifier.fillMaxWidth()) {
-                                            Text(if (preparing) "Hủy tải trước" else "Tải trước bản đồ lên S5")
+                                            Text(if (preparing) "Hủy tải trước" else "Tải trước bản đồ lên đồng hồ")
                                         }
-                                        Text("Tối đa 6 ảnh. Chờ S5 nhận đủ rồi bắt đầu. Đổi mức thu phóng trên đồng hồ để trở lại bản đồ trực tiếp.",
+                                        Text("Tối đa 6 ảnh. Chờ đồng hồ nhận đủ rồi bắt đầu. Đổi mức thu phóng trên đồng hồ để trở lại bản đồ trực tiếp.",
                                             fontSize = 13.sp, color = colors.onSurfaceVariant)
                                     }
                                 }
-                                Text("Chạm bản đồ trên S5 để chỉnh + / − hoặc đổi hướng. Chạm hệ số để về tự động.",
+                                Text("Chạm bản đồ trên đồng hồ để chỉnh + / − hoặc đổi hướng. Chạm hệ số để về tự động.",
                                     fontSize = 13.sp, color = colors.onSurfaceVariant)
-                                Option("Mở bản đồ trên S5", Icons.Default.LocationOn, host::openMap)
+                                Option("Mở bản đồ trên đồng hồ", Icons.Default.LocationOn, host::openMap)
                                 if (!offline && !google && !googleRouting && !satellite && !simulating && !mirroring && !preparing) Option("Gửi ảnh giữa bản đồ", Icons.AutoMirrored.Filled.Send) { close(); host.snapshot() }
-                            } else {
-                                Text("Đã cài WristKit? Giữ Mi Fitness kết nối. WristBridge sẽ mở bản đồ trên S5.",
-                                    color = colors.onSurfaceVariant)
+                                OutlinedButton(host::watchLink, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
+                                    Text("Ngắt kết nối Xiaomi")
+                                }
                             }
-                            Button(host::watchLink, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
-                                Text(if (connected) "Ngắt kết nối S5" else "Mở trên S5 qua Mi Fitness")
-                            }
-                        } else {
-                            Text("Cheetah Round · 454 × 454", fontWeight = FontWeight.SemiBold)
+                        } else if (watch.zepp) {
                             Text("Trong Zepp, bật thông báo WristBridge để nhận hướng rẽ và cảnh báo, hoặc bật Google Maps để theo chỉ dẫn của Google. Có thể nhập tuyến GPX vào Zepp.",
                                 color = colors.onSurfaceVariant)
-                            if (googleRouting) Text("Tuyến Google chỉ hỗ trợ xem trực tiếp trên Android và S5.")
+                            if (googleRouting) Text("Tuyến Google chỉ hỗ trợ xem trực tiếp trên Android và Xiaomi.")
                             else if (route != null) {
                                 Button({ close(); host.export(true) }, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
                                     Text("Chia sẻ tuyến với Zepp")
                                 }
-                                Text("Cheetah 0.23 trở lên · Dán WB3 vào cài đặt WristBridge trong Zepp, bật Vệ tinh EOX rồi mở lại ứng dụng trên đồng hồ. Mã có tọa độ và tên đường. Zepp tải ảnh qua mạng và gửi qua Bluetooth.",
+                                Text("WristBridge 1.1 trên Zepp OS · Dán WB3 vào cài đặt WristBridge trong Zepp, bật Vệ tinh EOX rồi mở lại ứng dụng trên đồng hồ. Mã có tọa độ và tên đường. Zepp tải ảnh qua mạng và gửi qua Bluetooth.",
                                     fontSize = 13.sp, color = colors.onSurfaceVariant)
                                 Option("Sao chép WB3 và mở Zepp", Icons.Default.Share) { host.copyRoute(3, true) }
                                 Option("Mã WB2 cho bản cũ", Icons.Default.Share) { host.copyRoute(2, true) }
                                 Option("Mã WB1 cho bản cũ", Icons.Default.Share) { host.copyRoute(1, false) }
                             } else Text("Chọn điểm đến trước khi chuyển tuyến.", color = colors.primary)
-                            if (connected) Text("S5 vẫn đang kết nối qua XMS.", color = colors.primary)
+                            Text("Khi đứng yên, đồng hồ tự giảm số lần vẽ lại. Tắt Vệ tinh EOX trong Zepp nếu chỉ cần tuyến và chỉ dẫn.",
+                                color = colors.onSurfaceVariant, fontSize = 13.sp)
+                        } else {
+                            Text("Bật chuyển thông báo WristBridge trong ${watch.companion}. Thử một lần trước chuyến đi. Nếu đồng hồ có chức năng nhập GPX, bạn có thể chuyển tuyến vào ứng dụng của hãng.",
+                                color = colors.onSurfaceVariant)
                         }
+                        if (!watch.zepp && route != null && !googleRouting) {
+                            Option("Chia sẻ tuyến GPX", Icons.Default.Share) { close(); host.export(true) }
+                        }
+                        CompanionButton(watch)
                         Option("Thử thông báo đồng hồ", Icons.Default.Notifications, host::testAlert)
                         if (route != null && !googleRouting) Option("Lưu GPX", Icons.Default.Share) { close(); host.export(false) }
                     }
