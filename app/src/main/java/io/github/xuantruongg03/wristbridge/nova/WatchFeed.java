@@ -194,6 +194,21 @@ final class WatchFeed {
     return interval;
   }
 
+  void restyle() {
+    if (plan == null || route == null || preparing || cached != null) {
+      configure(interval);
+      return;
+    }
+    // Don't purge a usable image or reset the watch's manual zoom on a theme change.
+    revision++;
+    renderer.stop();
+    if (sendingLive) link.cancelLive();
+    sendingLive = sendingPreview = rendering = false;
+    release();
+    plan.requestRefresh();
+    pump();
+  }
+
   void configure(int seconds) {
     pause();
     interval = seconds;
@@ -223,7 +238,16 @@ final class WatchFeed {
     heading = position.course;
     plan.centered = link.centered;
     plan.adaptive = link.adaptive;
-    if (!plan.fix(fix, measured, speed, now, heading, left)) return;
+    // Only plan a forward image from a trusted position on the chosen route.
+    boolean aligned =
+        showMarkers
+            && progress >= 0
+            && progress <= path.length
+            && fix.distance(path.pointAt(progress)) <= 12
+            && (!hasHeading
+                || Math.abs(Math.IEEEremainder(heading - path.courseAt(progress), 360)) <= 35);
+    if (!plan.fix(fix, measured, speed, now, heading, left, aligned ? path : null, progress))
+      return;
     route = path;
     roadAt = showMarkers ? progress : -1;
     travel = hasHeading ? heading : Double.NaN;
@@ -236,6 +260,7 @@ final class WatchFeed {
       int x = frame.watchX(fix), y = frame.watchY(fix);
       if (link.adaptive ? WatchPlan.covered(x, y) : Math.hypot(x - 240, y - 240) < 145) {
         WatchPlan.Frame current = plan.current(now);
+        boolean overview = link.adaptive && WatchPlan.needsDetail(frame, current);
         if (link.power.enabled && ids[i].equals(pinned) && samePin(current)) return;
         previousPin = current;
         previousCourse = travel;
@@ -244,6 +269,18 @@ final class WatchFeed {
         awake.acquire(1200);
         link.position(
             pinned, x, y, 0, travel, route.roads.markers(route, frame, roadAt, link.centered));
+        if (overview) {
+          // A long trip can shrink a preloaded sheet to a city overview.
+          // Keep that sheet as a temporary background while upgrading to live detail.
+          shownId = pinned;
+          plan.firstDelivered(frame);
+          pinned = null;
+          cached = null;
+          ids = null;
+          sheets = null;
+          firstAttempted = true;
+          pump();
+        }
         return;
       }
     }

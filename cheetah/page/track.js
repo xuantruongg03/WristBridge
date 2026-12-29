@@ -47,7 +47,21 @@ export function project(points, fix) {
     }
     length += span
   }
-  return { path: line.map(screen), pin: location && screen(location), remaining: length-progress, length, progress, deviation }
+  let bend = Infinity
+  if(location && deviation<=25) {
+    let dist=0, initial=null
+    for(let i=1;i<line.length;i++){
+      const x=line[i][0]-line[i-1][0],y=line[i][1]-line[i-1][1]
+      const span=Math.hypot(x,y)
+      if(dist>progress+140)break
+      if(span>0 && dist+span>progress) {
+        if(initial===null)initial=[x/span,y/span]
+        else if((initial[0]*x+initial[1]*y)/span<.848){bend=dist-progress;break}
+      }
+      dist+=span
+    }
+  }
+  return { bend, path: line.map(screen), pin: location && screen(location), remaining: length-progress, length, progress, deviation }
 }
 
 // WB3 adds estimated minutes, exit numbers, slight turns and bounded road names.
@@ -179,7 +193,10 @@ export function course(previous,current,held) {
   return (held+(Math.abs(change)>30?change:change*0.5)+360)%360
 }
 
-export function radius(length,near,kmh,level) {
-  const base=near ? 160 : kmh>45 ? 500 : Math.max(70,Math.min(290,length))
-  return base/Math.pow(2,Math.max(-2,Math.min(2,level))*.5)
+// Radius in metres per 103 dial pixels. Keep the outgoing arm on screen
+// and avoid rescaling every GPS sample while the image is in flight.
+export function radius(length,meters,kmh,level) {
+  const cruise=kmh>45?175:118
+  const base=meters<=60?65:meters<=125?103:cruise
+  return Math.max(36,Math.min(base,Math.max(65,length))/Math.pow(2,Math.max(-2,Math.min(2,level))*.5))
 }

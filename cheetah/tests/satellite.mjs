@@ -88,3 +88,14 @@ assert.throws(()=>side.download('https://example.org',file))
 assert.throws(()=>side.download(url,{filePath:'../other.png'}))
 assert.match(side.download(url,file).filePath,/\.jpg$/)
 console.log('WB3, 360 raster alignments, late files, offline retry, cleanup and Zepp opt-in passed')
+
+for(const mode of ['day','night']) {
+  const layerURL=mapURL(image,mode)
+  assert(validURL(layerURL,mode))
+  assert(!validURL(url,mode))
+  assert(!validURL(layerURL,'none'))
+  assert(!validURL(layerURL+'&key=other',mode))
+  side.settings={getItem:key=>key==='basemap'?mode:null}
+  assert.throws(()=>side.download(url,file))
+  assert.match(side.download(layerURL,file).filePath,mode==='night'?/\.png$/:/\.jpg$/)
+}

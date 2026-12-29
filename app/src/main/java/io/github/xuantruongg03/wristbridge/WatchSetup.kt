@@ -49,7 +49,7 @@ internal fun WatchSetup(initial: WatchModel? = null, onClose: () -> Unit) {
                             Text("Chuyển tuyến GPX", fontWeight = FontWeight.Bold)
                             Text("Tìm tuyến trước. Trong mục Amazfit, chọn Chia sẻ tuyến với Zepp. Nếu Zepp không hiện trong danh sách, chọn Lưu GPX rồi nhập tệp trong Zepp. Gửi tuyến tới đồng hồ nếu thiết bị hỗ trợ.")
                             Text("Bản thử Zepp OS", fontWeight = FontWeight.Bold)
-                            Text("Gói ZAB dành cho nhà phát triển. Cài qua mã QR của Zeus. Chọn Sao chép WB3 và mở Zepp. Dán mã vào cài đặt WristBridge trong Zepp. Bật Vệ tinh EOX để nhận ảnh qua Bluetooth. Zepp gửi vùng bản đồ tới EOX. Có thể bật Mô phỏng để thử khi đứng yên. Mở lại ứng dụng trên đồng hồ sau khi chỉnh.")
+                            Text("Gói ZAB dành cho nhà phát triển. Cài qua mã QR của Zeus. Chọn Sao chép WB3 và mở Zepp. Dán mã vào cài đặt WristBridge trong Zepp. Chọn Đường phố sáng, Đường phố tối hoặc Vệ tinh EOX để tải nền qua Bluetooth. Zepp gửi vùng bản đồ tới EOX. Chọn Chỉ tuyến để tắt tải ảnh. Có thể bật Mô phỏng để thử khi đứng yên. Mở lại ứng dụng trên đồng hồ sau khi chỉnh.")
                             TextButton(onClick = { open("https://github.com/xuantruongg03/WristBridge/tree/main/cheetah") }) {
                                 Text("Xem hướng dẫn Zepp OS")
                             }

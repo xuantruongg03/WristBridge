@@ -167,7 +167,7 @@ final class WatchPlan {
               1,
               Math.min(
                   17, Math.log((centered ? .15 : .48) * SIZE * 360 / (512 * span)) / Math.log(2)));
-      result[i] = new Frame(center, 0, 0, scale, 0);
+      result[i] = new Frame(center, 0, 0, scale, 0, 0, true, centered);
     }
     return result;
   }
@@ -257,6 +257,72 @@ final class WatchPlan {
     deliveryMs = Math.max(sample, (3 * deliveryMs + sample) / 4);
   }
 
+  // The dial exposes about 180 px of road above the pin. A geometric bend can be
+  // important even when the routing engine has no instruction for that street.
+  static double detailDistance(Route path, double at, double cue) {
+    if (path == null || !(at >= 0 && at < path.length)) return cue;
+    double end = Math.min(path.length - at, Math.min(cue, 145));
+    double bearing = path.courseAt(at);
+    for (int d = 5; d <= end; d += 5) {
+      if (Math.abs(Math.IEEEremainder(path.courseAt(at + d) - bearing, 360)) >= 32) return d;
+    }
+    return cue;
+  }
+
+  private Route path;
+  private double offset, velocity, detail;
+
+  private boolean guided() {
+    return centered && adaptive && path != null && offset >= 0 && offset <= path.length;
+  }
+
+  private double travel() {
+    return velocity * (deliveryMs + 2000) / 1000.0;
+  }
+
+  // Work in displayed pixels/metre rather than a fixed tile zoom. Preserve room
+  // beyond the junction for the outgoing branch and use discrete approach bands.
+  private double guidedScale(Route.Point point) {
+    double road = velocity < 4 ? 1.85 : velocity < 13 ? 1.32 : velocity < 23 ? .97 : .72;
+    // Anticipate up to 15 m of motion, but keep the turn within the 178 px
+    // safe area even if the rider brakes before the transfer completes.
+    double expected = detail - Math.min(15, velocity * deliveryMs / 1000.0);
+    double junction = Math.min(3.05, 145 / Math.max(1, expected));
+    double auto =
+        detail <= 145 ? Math.min(178 / Math.max(1, detail), Math.max(road, junction)) : road;
+    double target = auto * Math.pow(2, level * .5);
+    // Leave room for the next transmission too. Manual zoom still has an
+    // effect on a slow link. The independent current pin never leads the GPS.
+    double budget = 60 * Math.pow(2, level * .20);
+    double source = Math.min(target * SIZE / 640.0, budget / Math.max(1, travel()));
+    double circumference = 40030174 * Math.max(.08, Math.cos(Math.toRadians(point.lat)));
+    return Math.min(19, Math.max(1, Math.log(source * circumference / 512) / Math.log(2)));
+  }
+
+  // Aim only the JPEG ahead, following the actual polyline around a turn.
+  // Its center is also used to project the pin, camera signs and route.
+  private Frame capture() {
+    if (!guided() || velocity <= 0) return latest;
+    double metresPerPx = 40030174 * Math.cos(Math.toRadians(latest.center.lat)) / latest.world;
+    double ahead = Math.min(38 * metresPerPx, .75 * travel());
+    Route.Point center = path.pointAt(offset + ahead);
+    Frame image =
+        new Frame(
+            center,
+            latest.time,
+            latest.heading,
+            latest.zoom,
+            latest.approach,
+            level,
+            north,
+            centered);
+    return covered(image, latest.center) ? image : latest;
+  }
+
+  static boolean needsDetail(Frame sheet, Frame live) {
+    return live.centered && live.zoom > sheet.zoom + .45;
+  }
+
   private double fitScale(Route.Point p, double speed, double left) {
     double scale = zoom(speed, left) - (centered ? DIAL_MARGIN : 0);
     if (!adaptive || !centered || !(speed > 0) || !Double.isFinite(speed)) return scale;
@@ -305,7 +371,19 @@ final class WatchPlan {
   boolean setLevel(int value) {
     if (value < -2 || value > 2 || value == level) return false;
     level = value;
-    if (latest != null) latest = latest.atLevel(level);
+    if (latest != null)
+      latest =
+          guided()
+              ? new Frame(
+                  latest.center,
+                  latest.time,
+                  latest.heading,
+                  guidedScale(latest.center),
+                  latest.approach,
+                  level,
+                  north,
+                  centered)
+              : latest.atLevel(level);
     earliest = 0;
     return true;
   }
@@ -324,11 +402,33 @@ final class WatchPlan {
   }
 
   boolean fix(Route.Point p, long timestamp, double speed, long now, double heading, double left) {
+    return fix(p, timestamp, speed, now, heading, left, null, -1);
+  }
+
+  boolean fix(
+      Route.Point p,
+      long timestamp,
+      double speed,
+      long now,
+      double heading,
+      double left,
+      Route route,
+      double progress) {
     if (timestamp < 0
         || timestamp > now
         || now - timestamp > MAX_AGE
         || (latest != null && timestamp <= latest.time)) return false;
     course = heading;
+    path = route;
+    offset = progress;
+    velocity = Double.isFinite(speed) ? Math.max(0, speed) : 0;
+    detail = guided() ? detailDistance(path, offset, left) : left;
+    if (guided()) {
+      int band = detail <= 45 ? 4 : detail <= 70 ? 3 : detail <= 100 ? 2 : detail <= 140 ? 1 : 0;
+      latest =
+          new Frame(p, timestamp, north ? 0 : heading, guidedScale(p), band, level, north, true);
+      return true;
+    }
     latest =
         new Frame(
                 p,
@@ -387,8 +487,14 @@ final class WatchPlan {
       long lead = adaptive ? deliveryMs : 3000;
       atEdge = drift >= 36 || (drift >= 12 && drift * (1 + (double) lead / elapsed) >= 45);
     }
-    if (now < earliest && (now < turnEarliest || (change <= 8 && !atEdge))) return null;
+    boolean detailChange =
+        guided()
+            && shown != null
+            && (latest.approach > shown.approach || Math.abs(latest.zoom - shown.zoom) >= .45);
+    if (now < earliest && (now < turnEarliest || (change <= 8 && !atEdge && !detailChange)))
+      return null;
     if (!upgrade
+        && !detailChange
         && !atEdge
         && shown != null
         && shown.centered == latest.centered
@@ -411,10 +517,10 @@ final class WatchPlan {
       }
     }
     upgrade = false;
-    attempted = latest;
+    attempted = capture();
     earliest = now + period;
     turnEarliest = now + 2000;
-    return latest;
+    return attempted;
   }
 
   void delivered(Frame frame) {
@@ -426,6 +532,11 @@ final class WatchPlan {
     retryBackground = fallback;
   }
 
+  void requestRefresh() {
+    earliest = turnEarliest = 0;
+    upgrade = true;
+  }
+
   void failed(long now) {
     earliest = turnEarliest = now + Math.max(period, 5000);
   }
@@ -435,6 +546,7 @@ final class WatchPlan {
     upgrade = retryBackground = false;
     level = 0;
     north = false;
+    path = null;
     latest = shown = attempted = null;
     earliest = turnEarliest = 0;
   }

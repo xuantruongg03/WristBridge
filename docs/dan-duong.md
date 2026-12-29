@@ -24,7 +24,7 @@ Chạm **Bản đồ** ở giữa thanh điều hướng để mở màn hình r
 
 Các [gói đường bộ Việt Nam](https://github.com/xuantruongg03/WristBridge/tree/vietnam-roads-v1/offline) là cơ sở dữ liệu dẫn xuất © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Nguồn [Geofabrik](https://download.geofabrik.de/asia/vietnam.html) ngày 26/12/2026. GitHub nhận yêu cầu tải gói vùng. Tạo lại bằng `python tools/offline.py vietnam-261226.osm.pbf` với osmium 4.4.0. Ứng dụng đối chiếu kích thước và SHA-256 trước khi dùng. Có xử lý đường một chiều và hạn chế rẽ tại nút giao, chưa xử lý đầy đủ hạn chế theo giờ hoặc qua nhiều đoạn đường.
 
-Trên Amazfit, dùng **Bản đồ → Đồng hồ → Đổi** để chọn đúng mẫu. Có thể chia sẻ GPX hoặc thử [ứng dụng Zepp OS riêng](../cheetah/README.md). Dán WB3 và bật **Vệ tinh EOX** trong cài đặt WristBridge của Zepp. Có thể bật **Mô phỏng** để xem tuyến khi chưa có GPS. Chế độ GPX tích hợp của hãng vẫn dùng giao diện riêng.
+Trên Amazfit, dùng **Bản đồ → Đồng hồ → Đổi** để chọn đúng mẫu. Có thể chia sẻ GPX hoặc thử [ứng dụng Zepp OS riêng](../cheetah/README.md). Dán WB3 và chọn nền riêng trong cài đặt WristBridge của Zepp. Mở lại ứng dụng trên đồng hồ để nhận thay đổi. Có thể bật **Mô phỏng** để xem tuyến khi chưa có GPS. Chế độ GPX tích hợp của hãng vẫn dùng giao diện riêng.
 
 Xem [chế độ tiết kiệm pin](lo-trinh.md#tiết-kiệm-pin) cho Xiaomi và Amazfit. Nếu chỉ cần thông báo, chọn hãng và bấm **Thử thông báo đồng hồ** trước khi đi.
 
@@ -72,7 +72,26 @@ Mặc định vẫn dùng EOX. Tùy chọn Google Maps dùng [Map Tiles API](htt
 
 Khi bắt đầu dẫn đường hoặc mô phỏng, ứng dụng ghim vị trí giữa vùng bản đồ, xoay tuyến theo hướng đi. Kéo bản đồ hoặc chạm **Xem toàn tuyến** để xem tự do. Chạm nút **GPS** để bám vị trí trở lại. Khi không có hướng đáng tin cậy, ứng dụng dùng chấm xanh.
 
+## Nền bản đồ
+
+Trên Android, mở **Bản đồ**, chạm tên nền ở góc dưới bên trái hoặc mở **⋮ → Nền bản đồ**. Để thấy rõ các đường nhánh, chọn **Đường phố sáng** hoặc **Đường phố tối**. Lựa chọn được lưu và áp dụng cho cả điện thoại lẫn S5. Khi đang dẫn đường, đồng hồ chuyển nền khi nhận được ảnh mới.
+
+| Đường phố sáng | Đường phố tối |
+| --- | --- |
+| <img src="setup/s5-street-day.png" width="250" alt="S5 nền sáng với các nhánh đường trước khi rẽ trái vào Pasteur" /> | <img src="setup/s5-street-night.png" width="250" alt="S5 nền tối với cùng giao lộ và tuyến màu xanh" /> |
+
+Minh họa mô phỏng giao diện WristKit trên S5 ở cùng vị trí, còn 55 m đến chỗ rẽ. Dữ liệu đường phố © OpenStreetMap · OpenFreeMap. Chưa đo trên đồng hồ thật.
+
+- **Tự động** dùng nền đường phố sáng từ 6 giờ đến trước 18 giờ và nền tối vào các giờ còn lại theo đồng hồ điện thoại.
+- **Gọn** làm nổi đường chính và nhánh rẽ. **Đầy đủ** thêm chi tiết như tòa nhà và lối đi. **Chỉ tuyến trên đồng hồ** tắt nền trên S5. Chạm lại tên nền để chỉnh các tùy chọn này sau khi chọn đường phố.
+- **Vệ tinh** dùng ảnh EOX theo mặc định. Nền đường phố dùng dữ liệu OpenStreetMap qua OpenFreeMap và cần mạng khi chưa có dữ liệu vùng đó. Nếu dùng Google Routes, chọn nền Google hoặc sơ đồ. Để dùng nền OpenStreetMap, tắt ảnh Google và chọn nguồn tuyến thông thường.
+- **Amazfit** dùng cài đặt riêng trong Zepp. Với [ZAB 1.1.4](../cheetah/README.md), dán mã WB3, chọn **Đường phố sáng**, **Đường phố tối**, **Vệ tinh EOX** hoặc **Chỉ tuyến** rồi mở lại WristBridge trên đồng hồ. Ảnh đường phố trên Zepp do EOX cung cấp, màu và nhãn có thể khác S5.
+
 ## Hướng bản đồ và thu phóng trên S5
+
+Khi dẫn đường hoặc mô phỏng trên tuyến đã xác định, S5 tự phóng gần khi sắp rẽ, qua vòng xuyến hoặc vào cua, kể cả chỗ đường cong không có lệnh rẽ. Điện thoại tính tỉ lệ theo tốc độ, khoảng cách và độ trễ gửi ảnh gần đây. Khi xe chạy nhanh hoặc truyền chậm, khung nhìn rộng hơn để giữ tuyến trong ảnh. Nếu đang xem ảnh tải trước quá rộng, ứng dụng tự yêu cầu ảnh trực tiếp chi tiết hơn. Dữ liệu đường nhánh phụ thuộc bản đồ khu vực.
+
+Để thử, chọn **Đường phố sáng → Gọn**, chạy **Mô phỏng** qua vài ngã rẽ và để thu phóng ở **Tự động**. Quan sát các nhánh đường khi còn khoảng 100 m rồi 50 m. Muốn xem gần hơn, chạm bản đồ trên S5 và nhấn **+**.
 
 - Mặc định **Theo hướng đi**. Mũi tên trắng được ghim giữa màn hình S5, chỉ lên khi đã có hướng. Ảnh, tuyến và các điểm cảnh báo dịch chuyển và xoay theo vị trí mới nhất, kể cả khi chờ ảnh chi tiết hoặc dùng ảnh tải trước. Khi dừng, hệ thống giữ hướng gần nhất nếu tín hiệu còn hợp lệ. Mũi tên vàng ở dải dưới chỉ lần rẽ sắp tới.
 - Chạm vùng bản đồ rồi chạm **Theo hướng đi** để chuyển sang **Cố định Bắc** hoặc chạm lại để đổi về. Bắc cố định chỉ áp dụng khi xem bảng zoom. Khi đóng hoặc nhận chỉ dẫn mới, bản đồ trở lại **Theo hướng đi**. Khi chưa có hướng GPS đáng tin cậy, vị trí là chấm tròn.
@@ -147,12 +166,11 @@ Giới hạn mỗi tệp là 2 MiB và 10.000 điểm. Tệp hợp lệ thay to�
 
 ## Bản đồ và cảnh báo
 
-- Chạm **Vệ tinh** hoặc **Đường phố** trên bản đồ để đổi nền cho điện thoại và S5. Mặc định dùng ảnh ghép Sentinel-2 năm 2025, độ phân giải khoảng 10 m, phủ thêm đường và tên phố. Phóng to không tạo thêm chi tiết. Đây là ảnh theo năm. Nếu tải chậm, có thể chuyển về đường phố.
+- **Vệ tinh** mặc định dùng ảnh ghép Sentinel-2 năm 2025, độ phân giải khoảng 10 m, phủ thêm đường và tên phố. Phóng to không tạo thêm chi tiết. Để nhìn đường nhánh rõ hơn, [chọn nền đường phố](#nền-bản-đồ).
 - EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025). [EOX Maps](https://maps.eox.at), ảnh có thêm lớp tuyến và đường phố, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), chỉ dùng phi thương mại. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), OpenMapTiles, OpenFreeMap.
 - Mặt tròn S5 có mũi tên hướng đi, hướng la bàn, khoảng cách tới lần rẽ, tên đường và thời gian còn lại ước tính. Khi có dữ liệu, đồng hồ hiển thị giới hạn tốc độ và tối đa ba điểm cảnh báo trong khung ảnh. Mất hướng đáng tin cậy thì vị trí trở về chấm tròn.
 
-- Trong chế độ đường phố, S5 có nền sáng gọn hoặc đầy đủ, nền tối, hoặc chỉ nét tuyến. Tùy chọn tự động chuyển tối từ 18 giờ đến trước 6 giờ theo điện thoại. Gần thao tác tiếp theo, bản đồ phóng to ở 140 m và 55 m, tùy chu kỳ truyền ảnh và chất lượng kết nối.
-- Trên nền EOX hoặc đường phố, chọn **Tải trước bản đồ lên S5** khi đã có tuyến. Chờ xác nhận rồi bắt đầu. Ứng dụng gửi tối đa 6 ảnh hướng Bắc, sau đó cập nhật vị trí và chọn ảnh theo tiến độ. WristKit 1.1.2 xoay cả các ảnh tải trước bên dưới mũi tên. Tuyến dài có ít chi tiết hơn. Nếu thiếu ảnh, mất dấu hoặc đổi tuyến, ứng dụng quay lại truyền trực tiếp. Đổi kiểu hoặc chu kỳ để hủy tải trước. Vẫn cần điện thoại, GPS và XMS, cùng mạng khi tìm lại tuyến. Thoát trang trên S5 sẽ kết thúc phiên ảnh.
+- Trên nền EOX hoặc đường phố, chọn **Tải trước bản đồ lên S5** khi đã có tuyến. Chờ xác nhận rồi bắt đầu. Ứng dụng gửi tối đa 6 ảnh hướng Bắc, sau đó cập nhật vị trí và chọn ảnh theo tiến độ. WristKit xoay ảnh tải trước bên dưới mũi tên. Nếu mức chi tiết quá thấp, ứng dụng yêu cầu ảnh trực tiếp. Nếu thiếu ảnh, mất dấu hoặc đổi tuyến, ứng dụng quay lại truyền trực tiếp. Đổi kiểu hoặc chu kỳ để hủy tải trước. Vẫn cần điện thoại, GPS và XMS, cùng mạng khi tìm lại tuyến. Thoát trang trên S5 sẽ kết thúc phiên ảnh.
 - Khi dừng dẫn đường hoặc mô phỏng, điện thoại gửi lệnh dọn ảnh tạm qua XMS. WristKit cũng dọn khi ngắt kết nối hoặc đóng trang và thử lại khi mở trang. Giới hạn 14 tệp tạm cho ảnh trực tiếp và tải trước, tối đa 588 KiB JPEG. Ảnh lưu thủ công và dữ liệu cá nhân được giữ riêng.
 - Tốc độ GPS hiển thị khi có số đo đủ mới và chính xác. Xe máy và ô tô được đối chiếu với tốc độ có số cụ thể theo đoạn đường, hướng và loại xe. Không suy đoán giới hạn ở nơi thiếu dữ liệu. S5 đổi màu và phát rung khi vượt mức, báo điểm gần nhất trong 250 m hoặc 400 m khi đi từ 60 km/h. Android cũng tạo thông báo để Zepp có thể chuyển tiếp. GPS, hướng camera, đường song song hoặc thay đổi biển báo đều có thể gây sai số. Luôn theo biển thực địa.
 - Dữ liệu Việt Nam trong bản này gồm 449.824 đoạn đường có ít nhất một giới hạn, 67 điểm camera tốc độ, 6.278 điểm đường sắt, 767 gờ và 11 biển dừng. Không có điểm được xác định riêng là camera đèn đỏ. Dữ liệu thiếu nhiều nơi và không phải danh sách phạt nguội chính thức. Khi đang dừng xe, nhấn giữ vị trí để đặt đích rồi vào **⋮ → Ghi hoặc xóa cảnh báo tại đích**. Có thể lưu tối đa 300 điểm cá nhân trên máy, kể cả camera đèn đỏ, cho lần tính tuyến sau. Mục xóa chỉ tác động tới điểm cá nhân gần nhất trong phạm vi 30 m. Mã WB2 và WB3 có thể chứa cảnh báo dọc tuyến.

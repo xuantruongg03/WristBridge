@@ -52,6 +52,8 @@ export function imagery(download,show,remove,refresh,now=()=>Date.now()) {
   }
   function update(v) {
     if(!active)return ''
+    const mode=v && v.mode || 'satellite'
+    if (current && current.mode!==mode)hide()
     view=v
     if (!v) {
       if(current)hide()
@@ -63,16 +65,17 @@ export function imagery(download,show,remove,refresh,now=()=>Date.now()) {
     if(!pending && now()>=next && (!pos || pos.margin<345 || pos.style.w>1020)) {
       const frame=snapshot(v)
       if(!frame)return 'Chỉ tuyến'
+      frame.mode=mode
       pending=true
       next=now()+8000
       Promise.resolve().then(()=>{
         if(!active || !view)return null
-        return download(mapURL(frame),{convertImage:true,timeout:45000})
+        return download(mapURL(frame,mode),{convertImage:true,timeout:45000})
       }).then(path=>{
         if(!path)return
         frame.path=path
         const visible=placement(frame,view)
-        if(!active || !visible) {discard(frame);return}
+        if(!active || !visible || (view.mode||"satellite")!==mode) {discard(frame);return}
         try {show({...visible.style,src:path})} catch(err){discard(frame);throw err}
         const old=current
         current=frame

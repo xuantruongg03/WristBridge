@@ -8,7 +8,9 @@ Tìm đường trên Android 8 trở lên. Xem bản đồ trên **Xiaomi Watch 
 
 Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên kết luôn trỏ tới bản phát hành mới nhất. Muốn giữ đúng một phiên bản, chọn tệp trong [lịch sử phát hành](https://github.com/xuantruongg03/WristBridge/releases).
 
-> **Bản 1.1.3** · Cài APK rồi vào **Bản đồ → Đồng hồ → Đổi** để tìm tên mẫu. Trên S5, vào **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài**, sau đó mở lại Bản đồ. APK đã chứa WristKit 1.1.3 **mã 35**. [Tiết kiệm pin và lộ trình phát triển](docs/lo-trinh.md)
+> **Bản 1.1.4** · Bản đồ tự phóng gần khi sắp rẽ hoặc vào cua. Mở **Bản đồ → ⋮ → Nền bản đồ** để chọn đường phố sáng, tối, tự động hoặc vệ tinh. [Xem trước trên S5](docs/dan-duong.md#nền-bản-đồ)
+>
+> Nếu S5 đã có **WristKit 1.1.3, mã 35**, chỉ cần cập nhật APK. Lần đầu cài đặt, chọn mẫu tại **Bản đồ → Đồng hồ → Đổi**, sau đó vào **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài**. [Tiết kiệm pin và lộ trình phát triển](docs/lo-trinh.md)
 
 **Tìm đường không dùng Google** · Mở **Bản đồ**, chọn đích rồi chạm một tuyến xám hoặc thẻ quãng đường. Nét xanh là tuyến được chọn. Chọn **Kéo chỉnh tuyến** để đi qua một điểm. Muốn giữ đường vừa chọn, bật **Khóa tuyến** trước khi bắt đầu. Xem [tùy chọn tuyến và bản đồ ngoại tuyến](docs/dan-duong.md#tìm-đường).
 
@@ -56,7 +58,7 @@ Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên
 
 - **Nhận chỉ dẫn**. Ghép đồng hồ trong Zepp, bật chuyển thông báo của WristBridge. Vào **Bản đồ → Đồng hồ → Đổi → chọn mẫu Amazfit → Thử thông báo đồng hồ**.
 - **Chuyển GPX**. Tìm tuyến bằng nguồn mặc định hoặc VIETMAP, chọn **Chia sẻ tuyến với Zepp** hoặc **Lưu GPX** rồi nhập trong Zepp và gửi sang thiết bị nếu được hỗ trợ.
-- **Thử ứng dụng Zepp OS**. Cài bản 1.1.1 bằng Zeus. Chọn **Sao chép WB3 và mở Zepp**, dán mã vào cài đặt WristBridge trong Zepp, bật **Vệ tinh EOX** rồi mở lại ứng dụng trên đồng hồ. Bật thêm **Mô phỏng** để thử tại chỗ. Hai tùy chọn mặc định tắt. Zepp cần Internet và Bluetooth để tải ảnh theo vị trí. Chế độ GPX và thông báo giữ nguyên giao diện của Zepp.
+- **Thử ứng dụng Zepp OS**. Cài bản 1.1.4 bằng Zeus. Chọn **Sao chép WB3 và mở Zepp**, dán mã vào cài đặt WristBridge trong Zepp, chọn **Đường phố sáng**, **Đường phố tối** hoặc **Vệ tinh EOX** rồi mở lại ứng dụng trên đồng hồ. Bật thêm **Mô phỏng** để thử tại chỗ. Mặc định chỉ vẽ tuyến và tắt mô phỏng. Zepp cần Internet và Bluetooth để tải ảnh theo vị trí. Chế độ GPX và thông báo giữ nguyên giao diện của Zepp.
 
 [Hướng dẫn Amazfit và bản thử Zepp OS](cheetah/README.md)
 
@@ -89,6 +91,7 @@ WristBridge dùng thứ tự các điểm trong liên kết và tự tính đư�
 
 ## Thay đổi gần đây
 
+- **1.1.4** tự chỉnh tỉ lệ theo khoảng cách đến giao lộ, vòng xuyến và khúc cua. S5 tính cả độ trễ gửi ảnh. Điện thoại và Xiaomi có nền đường phố sáng, tối và tự động theo giờ. Trên Amazfit, chọn nền sáng, tối hoặc vệ tinh trong Zepp.
 - **1.1.3** vẽ lại mũi tên rẽ phải trên S5 và thu gọn bảng tuyến Android. Nhấn **Chỉnh sửa** để đổi điểm đi hoặc phương tiện. Ứng dụng giảm cập nhật giao diện khi ẩn và hỗ trợ nhập camera tốc độ, đèn đỏ theo chiều đi. ZAB Amazfit vẫn là 1.1.1.
 - **1.1.2** sửa căn tuyến và che mép ảnh khi xoay trên Xiaomi Watch S5. Mở **Bản đồ → Đồng hồ** để xem thời gian dựng ảnh và gửi qua Mi Fitness. Nếu đã đi ra ngoài vùng ảnh, S5 tạm hiện nét tuyến kèm **Chờ nền**. [Kiểm tra với tình huống rẽ vào Pasteur](docs/xiaomi.md#kiểm-tra-hướng-di-chuyển). Bản Amazfit vẫn là 1.1.1.
 

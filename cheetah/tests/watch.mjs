@@ -109,3 +109,13 @@ for(const [name,{w:width,h:height}] of Object.entries(models)){
   assert.equal(view.gps.running,false)
 }
 console.log(Object.keys(models).length+' Zepp profiles / '+ids.length+' device IDs: layout, GPS recovery, idle and controls passed')
+
+for(const [basemap,expected] of [['day','osm_3857'],['night','streets_3857'],['none','']]) {
+  const names=[]
+  const w=await watch({track,basemap},async url=>{names.push(url);return 'tile.png'})
+  w.move(0,[0,0])
+  await tick()
+  assert.equal(names.length,expected?1:0)
+  if(expected)assert(names[0].includes('LAYERS='+expected+'&'))
+  w.page.onDestroy()
+}

@@ -5,12 +5,12 @@
     "appName": "WristBridge",
     "appType": "app",
     "version": {
-      "code": 7,
-      "name": "1.1.1"
+      "code": 8,
+      "name": "1.1.4"
     },
     "icon": "icon.png",
     "vender": "WristBridge",
-    "description": "WristBridge GPS navigation, WB3 routes and satellite maps for Zepp OS"
+    "description": "WristBridge GPS navigation, WB3 routes and street or satellite maps for Zepp OS"
   },
   "permissions": [
     "device:os.geolocation",

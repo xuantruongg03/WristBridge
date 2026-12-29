@@ -47,9 +47,9 @@ const start={p:[0,0],time:0}
 assert.equal(course(start,{p:[0,.00001],time:4000},65),65)
 assert.equal(course(start,{p:[0,.0001],time:4000},null),90)
 assert.equal(course(start,{p:[0,.0001],time:14000},90),null)
-assert.equal(radius(800,false,10,2),145)
-assert.equal(radius(800,true,10,-9),320)
-assert.equal(radius(800,false,60,0),500)
+assert.equal(radius(800,350,10,2),59)
+assert.equal(radius(800,35,10,-9),130)
+assert.equal(radius(800,800,60,0),175)
 for(let degrees=0;degrees<360;degrees++) {
   const a=degrees*Math.PI/180
   const p=[Math.cos(a)*.002,Math.sin(a)*.002]
@@ -65,3 +65,8 @@ for (const [code,label] of [[6,'Rẽ trái'],[7,'Rẽ phải'],[8,'Quay đầu']
   assert.equal(event.label,label)
   assert.equal(event.meters,111)
 }
+
+assert.equal(radius(800,110,30,0),103)
+assert.equal(radius(800,42,30,0),65)
+assert.equal(radius(800,42,30,2),36)
+assert(Math.abs(project([[0,0],[0,.001],[.001,.001]],[0,.00055]).bend-50)<1)

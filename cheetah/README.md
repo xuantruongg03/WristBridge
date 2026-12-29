@@ -8,11 +8,11 @@
 | --- | --- | --- |
 | 1. Nhận thông báo từ điện thoại | Zepp, Bluetooth và ứng dụng đang chỉ đường | Điện thoại tính lại và gửi chỉ dẫn mới |
 | 2. Xem tuyến GPX trong chế độ thể thao | Zepp và mẫu đồng hồ hỗ trợ nhập tuyến | Cần gửi lại nếu thay đổi tuyến trên điện thoại |
-| 3. Xem nền vệ tinh, GPS và chỉ dẫn WB3 | Bản thử Zepp OS 1.1.1 cho các mẫu bên dưới | Ứng dụng trở về toàn tuyến nếu lệch quá 50 m. Gửi lại WB3 để đổi tuyến |
+| 3. Xem nền đường phố hoặc vệ tinh, GPS và chỉ dẫn WB3 | Bản thử Zepp OS 1.1.4 cho các mẫu bên dưới | Ứng dụng trở về toàn tuyến nếu lệch quá 50 m. Gửi lại WB3 để đổi tuyến |
 
 ## Danh sách mẫu
 
-Bản 1.1.1 có 32 mẫu và 79 mã thiết bị trong 11 gói ZPK. Tên tệp tải công khai vẫn là `WristBridge-Cheetah-Round.zab` để giữ liên kết cũ. Mỗi cấu hình lấy theo danh mục thiết bị của Zeus và được thử ở kích thước màn hình tương ứng bằng mô phỏng. Chưa xác nhận trên từng máy thật. Cần firmware hỗ trợ API Zepp OS 3.0 trở lên, GPS và quyền cài thử. Nếu không có mẫu trong bảng hoặc không cài được, dùng thông báo hoặc GPX nếu hỗ trợ.
+Bản 1.1.4 có 32 mẫu và 79 mã thiết bị trong 11 gói ZPK. Tên tệp tải công khai vẫn là `WristBridge-Cheetah-Round.zab` để giữ liên kết cũ. Mỗi cấu hình lấy theo danh mục thiết bị của Zeus và được thử ở kích thước màn hình tương ứng bằng mô phỏng. Chưa xác nhận trên từng máy thật. Cần firmware hỗ trợ API Zepp OS 3.0 trở lên, GPS và quyền cài thử. Nếu không có mẫu trong bảng hoặc không cài được, dùng thông báo hoặc GPX nếu hỗ trợ.
 
 | Mẫu | Màn hình (px) | Mã thiết bị Zepp |
 | --- | --- | --- |
@@ -97,18 +97,18 @@ Gói ZAB ở đầu trang là sản phẩm build của dự án dùng để phá
 
 ### Chuyển tuyến WB3 và bật vệ tinh
 
-1. Tạo tuyến trong WristBridge 1.1.1 trên Android. Vào **Bản đồ → Đồng hồ → Đổi → chọn mẫu Amazfit → Sao chép WB3 và mở Zepp**.
-2. Trong Zepp, mở cài đặt ứng dụng WristBridge của đồng hồ. Dán mã vào **Mã tuyến WB3, WB2 hoặc WB1**. Bật **Vệ tinh EOX** nếu muốn có nền ảnh. Mặc định chỉ vẽ tuyến.
+1. Tạo tuyến trong WristBridge 1.1.4 trên Android. Vào **Bản đồ → Đồng hồ → Đổi → chọn mẫu Amazfit → Sao chép WB3 và mở Zepp**.
+2. Trong Zepp, mở cài đặt ứng dụng WristBridge của đồng hồ. Dán mã vào **Mã tuyến WB3, WB2 hoặc WB1**. Trong **Nền bản đồ**, chọn **Đường phố sáng**, **Đường phố tối** hoặc **Vệ tinh EOX**. Mặc định **Chỉ tuyến** để tắt tải ảnh. Nền trên Zepp được chọn riêng với điện thoại.
 3. Để thử khi đứng yên, bật thêm **Mô phỏng**. Mở lại WristBridge trên đồng hồ trong lúc Zepp kết nối. Dòng **MÔ PHỎNG** cho biết ứng dụng đang chạy theo tuyến mẫu đã dán, không đọc GPS.
 4. Trước khi đi thật, tắt **Mô phỏng**, đóng rồi mở lại ứng dụng đồng hồ. Cấp quyền GPS và ra nơi thoáng. Xác nhận không còn dòng mô phỏng. Nền vệ tinh xuất hiện khi có vị trí trên tuyến và ảnh đã truyền xong.
-5. Chạm bản đồ hoặc thanh trên để hiện nút **+ / −**. Chạm hệ số để trở về tự động. Chạm thanh trên khi đang chỉnh để đổi giữa hướng đi và Bắc. Chọn **Chỉ đường** để đóng. Chỉ dẫn mới cũng đóng bảng zoom.
+5. Bản đồ tự phóng gần khi sắp rẽ hoặc vào cua. Chạm bản đồ hoặc thanh trên để hiện nút **+ / −**. Chạm hệ số để trở về tự động. Chạm thanh trên khi đang chỉnh để đổi giữa hướng đi và Bắc. Chọn **Chỉ đường** để đóng. Chỉ dẫn mới cũng đóng bảng zoom.
 
 Khi theo tuyến, mũi tên trắng ghim giữa mặt đồng hồ và hướng lên. Ảnh và đường xanh cùng xoay bên dưới. Mũi tên vàng báo lần rẽ tới. Trong chế độ xem Bắc, mũi tên trắng chỉ hướng đi so với Bắc. Khi lệch tuyến quá 50 m, đồng hồ hiện toàn tuyến để bạn tìm đường trở lại. Số lớn là khoảng cách đến chỗ rẽ. Mũi tên nhỏ cạnh chữ “rồi” báo lần rẽ sau đó nếu cách nhau tối đa 400 m. Khi chưa xác định hướng, đồng hồ dùng chấm tròn. Tốc độ và thời gian còn lại là ước tính. Khi mất GPS hoặc cách tuyến hơn 50 m, ứng dụng hiển thị toàn tuyến theo hướng Bắc.
 
 ### Nếu chỉ thấy nét tuyến
 
-- Kiểm tra đang mở **WristBridge 1.1.1** trên đồng hồ. Nhập GPX trong chế độ thể thao hoặc nhận thông báo sẽ dùng giao diện có sẵn của Zepp.
-- Kiểm tra **Vệ tinh EOX**, Internet, Bluetooth và kết nối Zepp. Sau khi thay đổi cài đặt, mở lại ứng dụng trên đồng hồ. Nếu chưa bắt được GPS, dùng mô phỏng để thử riêng.
+- Kiểm tra đang mở **WristBridge 1.1.4** trên đồng hồ. Nhập GPX trong chế độ thể thao hoặc nhận thông báo sẽ dùng giao diện có sẵn của Zepp.
+- Kiểm tra đã chọn một nền đường phố hoặc vệ tinh, Internet, Bluetooth và kết nối Zepp. Sau khi thay đổi cài đặt, mở lại ứng dụng trên đồng hồ. Nếu chưa bắt được GPS, dùng mô phỏng để thử riêng.
 - Khi thấy **Đang tải ảnh**, chờ Zepp chuyển ảnh. Nếu tải thất bại, tuyến và chỉ dẫn vẫn hoạt động theo dữ liệu đã nhận. Bản thử gửi tối đa một ảnh mỗi lần, dùng lại ảnh khi còn phủ vùng nhìn và thử lại sau lỗi. Độ trễ tùy máy và mạng. Ảnh 240 × 240 được phóng lên mặt 454 px nên có thể mờ khi zoom gần.
 - Nếu điện thoại đổi tuyến, sao chép và dán mã mới. Đồng hồ không tự nhận tuyến tính lại qua WB3.
 
@@ -116,6 +116,6 @@ Khi theo tuyến, mũi tên trắng ghim giữa mặt đồng hồ và hướng 
 
 WB3 chứa tọa độ, thời gian dự kiến và tối đa 112 điểm. Các chỗ rẽ, cảnh báo và tên đường được thêm trong giới hạn 2.047 byte. Tuyến dài có thể thiếu tên hoặc cảnh báo ở cuối, và vị trí có thể sai ở giao cắt. WB2 giữ các chỉ dẫn cơ bản. WB1 chỉ có hình dạng tuyến. Hãy tuân thủ biển báo thực tế.
 
-Khi bật **Vệ tinh EOX**, Zepp gửi vùng bản đồ quanh vị trí GPS hoặc điểm mô phỏng đến máy chủ EOX qua HTTPS. Không cần khóa Google. Giữ Zepp chạy và có mạng để nhận ảnh mới. Tắt nếu không muốn chia sẻ vùng vị trí. Ứng dụng dọn ảnh tạm khi thay ảnh và khi thoát bình thường. Nếu bị đóng đột ngột, ứng dụng thử dọn tệp còn lại vào lần mở sau. Mã tuyến trong Zepp được giữ đến khi chọn **Xóa tuyến**. Thao tác này cũng tắt vệ tinh và mô phỏng. Xóa khay nhớ tạm Android riêng nếu cần.
+Khi dùng nền đường phố hoặc vệ tinh, Zepp gửi vùng bản đồ quanh vị trí GPS hoặc điểm mô phỏng đến máy chủ EOX qua HTTPS. Không cần khóa Google. Giữ Zepp chạy và có mạng để nhận ảnh mới. Chọn **Chỉ tuyến** nếu không muốn chia sẻ vùng vị trí. Ứng dụng dọn ảnh tạm khi thay ảnh và khi thoát bình thường. Nếu bị đóng đột ngột, ứng dụng thử dọn tệp còn lại vào lần mở sau. Mã tuyến trong Zepp được giữ đến khi chọn **Xóa tuyến**. Thao tác này cũng tắt tải ảnh và mô phỏng. Xóa khay nhớ tạm Android riêng nếu cần.
 
 Ảnh [EOxCloudless](https://cloudless.eox.at/) by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025) · [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) · © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Nền EOX trong bản thử dành cho sử dụng phi thương mại.

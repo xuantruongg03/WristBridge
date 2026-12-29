@@ -55,7 +55,7 @@ import java.util.*
 
 private val modes = linkedMapOf("motorcycle" to "Xe máy", "car" to "Ô tô", "bike" to "Xe đạp", "foot" to "Đi bộ")
 private val colors @Composable get() = MaterialTheme.colorScheme
-private enum class Pane { Map, Start, Destination, Watch, Tools, Steps, Safety }
+private enum class Pane { Map, Start, Destination, Watch, Tools, Steps, Safety, Layers }
 
 /** The MapView stays mounted during search and sheet changes. Location belongs to the service. */
 internal class Planner {
@@ -102,6 +102,23 @@ internal class Planner {
     var guidance by mutableStateOf("")
     var remaining by mutableStateOf("")
     var satellite by mutableStateOf(true)
+    var mapTime by mutableIntStateOf(0)
+    var mapLayer by mutableIntStateOf(0)
+    private val layerTitle get() = when {
+        offline -> "Ngoại tuyến"
+        google -> "Ảnh Google"
+        googleRouting -> "Chỉ tuyến"
+        satellite -> "Vệ tinh"
+        mapLayer == 2 -> "Chỉ tuyến"
+        mapTime == 1 -> "Đường sáng"
+        mapTime == 2 -> "Đường tối"
+        else -> "Đường tự động"
+    }
+
+    private fun layers() {
+        if (offline) { close(); host.offlineMenu() }
+        else pane = Pane.Layers
+    }
     var google by mutableStateOf(false)
     var googleHint by mutableStateOf("")
     var simulating by mutableStateOf(false)
@@ -229,12 +246,12 @@ internal class Planner {
                         fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp))
                 }
             }
-            Surface(host::toggleSatellite, modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 34.dp),
+            Surface(::layers, modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 34.dp),
                 shape = RoundedCornerShape(16.dp), shadowElevation = 3.dp) {
                 Row(Modifier.heightIn(min = 46.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(14.dp).background(if (satellite) Color(0xff278d65) else colors.primary,CircleShape))
+                    MapSwatch(if (satellite) -1 else mapTime, Modifier.size(24.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(if (offline) "Ngoại tuyến" else if (google) "Tắt ảnh" else if (googleRouting) "Chỉ tuyến" else if (satellite) "Vệ tinh" else "Đường phố", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(layerTitle, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 }
             }
             if (google && googleHint.isNotEmpty() && !mapError && !pickingOrigin) {
@@ -642,19 +659,76 @@ internal class Planner {
     }
 
     @Composable
-    private fun MapStyle(prefs: android.content.SharedPreferences, name: String, entries: List<String>) {
-        var selected by remember { mutableIntStateOf(prefs.getInt(name, if (name == "mapTime") 2 else 0)) }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            entries.forEachIndexed { i, text ->
-                FilterChip(selected == i, {
-                    if (i != selected) {
-                        selected = i
-                        prefs.edit().putInt(name, i).apply()
-                        host.styleChanged()
+    private fun MapSwatch(mode: Int, modifier: Modifier) {
+        Canvas(modifier.clip(RoundedCornerShape(8.dp))) {
+            val w = size.width
+            val h = size.height
+            val satelliteTile = mode == -1
+            drawRect(when (mode) {
+                -1 -> Color(0xff426749)
+                2 -> Color(0xff142433)
+                else -> Color(0xffd7e0df)
+            })
+            if (mode == 0) drawRect(Color(0xff142433), Offset(w / 2, 0f))
+            val road = if (mode == 2) Color(0xff8caaba) else Color.White
+            drawLine(if (satelliteTile) Color(0xff738658) else Color(0xff70bbea),
+                Offset(w * .1f, -h * .2f), Offset(w * .9f, h * 1.2f), w * .12f)
+            drawLine(road, Offset(w * .20f, h), Offset(w * .32f, 0f), w * .055f)
+            drawLine(Color(0xffffcd6b), Offset(0f, h * .77f), Offset(w, h * .21f), w * .09f)
+            val route = Path().apply {
+                moveTo(w * .53f, h); lineTo(w * .54f, h * .45f); lineTo(w, h * .21f)
+            }
+            drawPath(route, Color(0xff247bff), style = Stroke(w * .085f, join = StrokeJoin.Round))
+        }
+    }
+
+    @Composable
+    private fun Layers() {
+        if (google || googleRouting) {
+            Text("Tắt ảnh Google và chọn nguồn tuyến thông thường để dùng nền đường phố OpenStreetMap. Tuyến Google dùng nền Google hoặc sơ đồ riêng.",
+                color = colors.onSurfaceVariant, fontSize = 14.sp)
+            SatelliteProvider()
+            return
+        }
+        Text("Áp dụng cho điện thoại và đồng hồ Xiaomi khi dẫn đường hoặc mô phỏng.",
+            fontSize = 14.sp, color = colors.onSurfaceVariant)
+        Spacer(Modifier.height(14.dp))
+        val names = mapOf(1 to "Đường phố sáng", 2 to "Đường phố tối", 0 to "Tự động", -1 to "Vệ tinh")
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(listOf(1, 2), listOf(0, -1)).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { mode ->
+                        val selected = if (satellite) mode == -1 else mapTime == mode && mapLayer != 2
+                        Surface(selected = selected, onClick = {
+                            if (!selected) host.chooseMap(mode, if (mapLayer == 1) 1 else 0)
+                            close()
+                        }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp),
+                            color = if (selected) colors.primaryContainer else colors.surfaceVariant,
+                            border = if (selected) BorderStroke(2.dp, colors.primary) else null) {
+                            Column(Modifier.padding(10.dp)) {
+                                MapSwatch(mode, Modifier.fillMaxWidth().height(52.dp))
+                                Text((if (selected) "✓ " else "") + names.getValue(mode),
+                                    fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(top = 8.dp))
+                            }
+                        }
                     }
-                }, { Text(text, fontSize = 13.sp) })
+                }
             }
         }
+        Text("Tự động dùng nền sáng từ 6 giờ đến trước 18 giờ theo giờ điện thoại. Nền tối dùng từ 18 giờ đến trước 6 giờ.",
+            fontSize = 13.sp, color = colors.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
+        if (!satellite) {
+            Text("Chi tiết đường phố", fontWeight = FontWeight.SemiBold)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Gọn", "Đầy đủ", "Chỉ tuyến trên đồng hồ").forEachIndexed { layer, title ->
+                    FilterChip(mapLayer == layer, { if (mapLayer != layer) host.chooseMap(mapTime, layer) },
+                        { Text(title) })
+                }
+            }
+        }
+        Text("© OpenStreetMap · OpenFreeMap. Vệ tinh EOX Sentinel-2 năm 2025 · CC BY-NC-SA 4.0. Ảnh vệ tinh chỉ dùng phi thương mại.",
+            fontSize = 12.sp, lineHeight = 17.sp, color = colors.onSurfaceVariant)
     }
 
     @Composable
@@ -750,6 +824,7 @@ internal class Planner {
             LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
                 item {
                     Text(when (pane) {
+                        Pane.Layers -> "Nền bản đồ"
                         Pane.Safety -> "Camera và chạy nền"
                         Pane.Watch -> "Đồng hồ"
                         Pane.Steps -> if (googleRouting) "Từng chặng · Google Maps" else "Từng chặng"
@@ -758,6 +833,7 @@ internal class Planner {
                     Spacer(Modifier.height(12.dp))
                 }
                 when (pane) {
+                    Pane.Layers -> item { Layers() }
                     Pane.Safety -> item { Safety() }
                     Pane.Watch -> item {
                         var pending by remember { mutableStateOf<WatchModel?>(null) }
@@ -842,19 +918,16 @@ internal class Planner {
                                     }
                                     Text("Vị trí khoảng 2 giây/lần. Ảnh tùy tốc độ kết nối. Cập nhật nhanh tốn pin hơn.",
                                         color = colors.onSurfaceVariant, fontSize = 13.sp)
-                                    TextButton(host::toggleSatellite) {
-                                        Text(if(offline) "Quản lý bản đồ ngoại tuyến" else if(google) "Tắt ảnh Google và quên khóa ảnh" else if (googleRouting) "Sơ đồ tuyến Google" else if (satellite) "Vệ tinh · Chuyển sang đường phố" else "Đổi sang nền vệ tinh")
-                                    }
-                                    if (offline) Text("Đồng hồ dùng đường bộ trong gói đã tải.") else if (google || googleRouting) Text("Google Maps · Chỉ truyền trực tiếp, không tải trước.",fontSize=13.sp) else if (!satellite) {
-                                        MapStyle(prefs, "mapLayer", listOf("Đường", "Đầy đủ", "Chỉ tuyến"))
-                                        MapStyle(prefs, "mapTime", listOf("Tự động", "Ngày", "Đêm"))
-                                    } else Text("Ảnh Sentinel-2 năm 2025 · EOX · CC BY-NC-SA 4.0. Chỉ dùng phi thương mại.",
+                                    TextButton(::layers) { Text("Nền bản đồ  ·  $layerTitle") }
+                                    if (offline) Text("Đồng hồ dùng đường bộ trong gói đã tải.")
+                                    else if (google || googleRouting) Text("Google Maps · Chỉ truyền trực tiếp, không tải trước.", fontSize = 13.sp)
+                                    else Text("Bản đồ tự phóng gần ngã rẽ và khúc cua. Chạm + hoặc − trên đồng hồ để chỉnh thêm.",
                                         color = colors.onSurfaceVariant, fontSize = 13.sp)
                                     if (!offline && !google && !googleRouting && !active && !simulating && route != null) {
                                         FilledTonalButton(host::preload, Modifier.fillMaxWidth()) {
                                             Text(if (preparing) "Hủy tải trước" else "Tải trước bản đồ lên đồng hồ")
                                         }
-                                        Text("Tối đa 6 ảnh. Chờ đồng hồ nhận đủ rồi bắt đầu. Đổi mức thu phóng trên đồng hồ để trở lại bản đồ trực tiếp.",
+                                        Text("Chờ đồng hồ nhận đủ tối đa 6 ảnh. S5 tự chuyển sang ảnh trực tiếp khi ảnh tải trước quá xa để thấy rõ giao lộ.",
                                             fontSize = 13.sp, color = colors.onSurfaceVariant)
                                     }
                                 }
@@ -874,13 +947,13 @@ internal class Planner {
                                 Button({ close(); host.export(true) }, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
                                     Text("Chia sẻ tuyến với Zepp")
                                 }
-                                Text("WristBridge 1.1 trên Zepp OS · Dán WB3 vào cài đặt WristBridge trong Zepp, bật Vệ tinh EOX rồi mở lại ứng dụng trên đồng hồ. Mã có tọa độ và tên đường. Zepp tải ảnh qua mạng và gửi qua Bluetooth.",
+                                Text("WristBridge 1.1.4 trên Zepp OS · Dán WB3 trong cài đặt WristBridge của Zepp. Chọn đường phố sáng, tối hoặc vệ tinh rồi mở lại ứng dụng trên đồng hồ. Mã có tọa độ và tên đường. Zepp tải ảnh qua mạng và gửi qua Bluetooth.",
                                     fontSize = 13.sp, color = colors.onSurfaceVariant)
                                 Option("Sao chép WB3 và mở Zepp", Icons.Default.Share) { host.copyRoute(3, true) }
                                 Option("Mã WB2 cho bản cũ", Icons.Default.Share) { host.copyRoute(2, true) }
                                 Option("Mã WB1 cho bản cũ", Icons.Default.Share) { host.copyRoute(1, false) }
                             } else Text("Chọn điểm đến trước khi chuyển tuyến.", color = colors.primary)
-                            Text("Khi đứng yên, đồng hồ tự giảm số lần vẽ lại. Tắt Vệ tinh EOX trong Zepp nếu chỉ cần tuyến và chỉ dẫn.",
+                            Text("Khi đứng yên, đồng hồ tự giảm số lần vẽ lại. Chọn Chỉ tuyến trong Zepp để tắt tải ảnh.",
                                 color = colors.onSurfaceVariant, fontSize = 13.sp)
                         } else {
                             Text("Bật chuyển thông báo WristBridge trong ${watch.companion}. Thử một lần trước chuyến đi. Nếu đồng hồ có chức năng nhập GPX, bạn có thể chuyển tuyến vào ứng dụng của hãng.",
@@ -901,6 +974,7 @@ internal class Planner {
                         HorizontalDivider(color = colors.outlineVariant)
                     }
                     else -> item {
+                        Option("Nền bản đồ  ·  $layerTitle", Icons.Default.LocationOn, ::layers)
                         Option("Camera và chạy nền", Icons.Default.Notifications) { pane = Pane.Safety }
                         if (!active && !simulating) {
                             Option(if (offline) "Ngoại tuyến · Quản lý vùng hoặc trở về trực tuyến" else "Bản đồ ngoại tuyến", Icons.Default.LocationOn) { close(); host.offlineMenu() }
@@ -1130,7 +1204,9 @@ internal class Planner {
                             item { TextButton({ saveHistory(emptyList()) }) { Text("Gần đây   ·   Xóa lịch sử") } }
                             items(last) { (name, point) -> Option(name, Icons.Default.LocationOn) { select(point, name, from) } }
                         }
-                        if (message.isNotEmpty()) item { Text(message, Modifier.padding(14.dp), color = colors.onSurfaceVariant) }
+                        if (message.isNotEmpty()) {
+                            item { Text(message, Modifier.padding(14.dp), color = colors.onSurfaceVariant) }
+                        }
                         items(results) { (name, point) ->
                             Row(Modifier.fillMaxWidth().clickable {
                                 if (!from && !web) saveHistory((listOf(name to point) + recent.filter { it.second != point }).take(6))

@@ -531,6 +531,24 @@ public final class MapActivity extends ComponentActivity implements LocationList
     bindService(new Intent(this, NavigationService.class), connection, BIND_AUTO_CREATE);
   }
 
+  private boolean darkStreets;
+
+  private boolean night() {
+    return StreetStyle.dark(
+        getSharedPreferences("planner", 0).getInt("mapTime", 0),
+        java.time.LocalTime.now().getHour());
+  }
+
+  private void checkTheme() {
+    if (visible
+        && ready
+        && !offline
+        && !googleRouting
+        && google() == null
+        && !satellite()
+        && darkStreets != night()) load();
+  }
+
   void load() {
     planner.setMapError(false);
     if (map == null) return;
@@ -540,12 +558,17 @@ public final class MapActivity extends ComponentActivity implements LocationList
     localLayer.detach();
     int request = ++loadToken;
     GoogleTiles session = google();
+    darkStreets = night();
     map.setStyle(
         session != null || googleRouting || offline
             ? new Style.Builder().fromJson(GoogleLayer.BASE)
             : satellite()
                 ? new Style.Builder().fromJson(SatelliteStyle.JSON)
-                : new Style.Builder().fromUri(WatchRenderer.STYLE),
+                : new Style.Builder()
+                    .fromJson(
+                        StreetStyle.json(
+                            darkStreets,
+                            getSharedPreferences("planner", 0).getInt("mapLayer", 0) == 1)),
         s -> {
           if (request != loadToken || isDestroyed() || google() != session) return;
           ready = true;
@@ -620,6 +643,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
     if (nav != null) deviceStatus(nav.link.status);
     view.onResume();
     googleLayer.show(true);
+    checkTheme();
     if (redrawRoute) draw(false);
     if (active()) restorePosition();
     refresh();
@@ -728,6 +752,8 @@ public final class MapActivity extends ComponentActivity implements LocationList
     planner.setLocked(route != null && route.locked);
     planner.setObjective(OBJECTIVES[Options.read(this).mode]);
     planner.setSatellite(satellite());
+    planner.setMapTime(getSharedPreferences("planner", 0).getInt("mapTime", 0));
+    planner.setMapLayer(getSharedPreferences("planner", 0).getInt("mapLayer", 0));
     planner.setActive(active());
     planner.setRoadText(active() ? nav.roadText : "");
     planner.setMirroring(nav != null && nav.mirroring);
@@ -1260,6 +1286,8 @@ public final class MapActivity extends ComponentActivity implements LocationList
 
   private void showPosition(Point fix, double bearing, boolean trial) {
     if (!visible || fix == null || !ready) return;
+    checkTheme();
+    if (!ready) return;
     lastPosition = fix;
     lastBearing = bearing;
     planner.setCompass(courseLabel(bearing));
@@ -1299,25 +1327,20 @@ public final class MapActivity extends ComponentActivity implements LocationList
     return getSharedPreferences("planner", MODE_PRIVATE).getBoolean("satellite", true);
   }
 
-  void toggleSatellite() {
-    if (offline) {
-      offlineMenu();
-      return;
-    }
-    if (google() != null) {
-      useGoogle("");
-      return;
-    }
-    if (googleRouting) {
-      toast("Bật nền Google Maps trong Tùy chọn tuyến để xem ảnh vệ tinh.");
-      return;
-    }
-    boolean enable = !satellite();
+  void chooseMap(int time, int layer) {
+    if (offline
+        || google() != null
+        || googleRouting
+        || time < -1
+        || time > 2
+        || layer < 0
+        || layer > 2) return;
     var prefs =
-        getSharedPreferences("planner", MODE_PRIVATE).edit().putBoolean("satellite", enable);
-    if (enable) prefs.putInt("mapLayer", 0);
+        getSharedPreferences("planner", MODE_PRIVATE).edit().putBoolean("satellite", time < 0);
+    if (time >= 0) prefs.putInt("mapLayer", layer).putInt("mapTime", time);
     prefs.apply();
-    styleChanged();
+    if (nav != null) nav.maps.restyle();
+    refresh();
     load();
   }
 
@@ -1416,7 +1439,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
           s.route,
           pos,
           now,
-          (float) (s.speed * s.rate),
+          s.paused ? 0 : (float) (s.speed * s.rate),
           bearing,
           s.left(),
           s.cursor.progress,
@@ -1543,7 +1566,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
                       uri == null
                           ? "Chưa thể xóa tệp."
                           : "Không nhập được. Kiểm tra định dạng, tọa độ và giới hạn tệp. Dữ liệu"
-                                + " cũ được giữ nguyên.";
+                              + " cũ được giữ nguyên.";
                   planner.setCameraMessage(msg);
                   toast(msg);
                 });
@@ -1709,11 +1732,6 @@ public final class MapActivity extends ComponentActivity implements LocationList
     if (simulation != null || active() || nav == null || nav.mirroring || route == null) return;
     nav.maps.preload(route);
     deviceStatus(nav.link.status);
-  }
-
-  void styleChanged() {
-    if (nav != null) nav.maps.configure(nav.maps.seconds());
-    refresh();
   }
 
   private void connectMap() {

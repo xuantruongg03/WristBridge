@@ -94,7 +94,7 @@ Page(BasePage({
       if(!this.live)return
       this.track=readTrack(data.track)
       this.points=this.track.points
-      this.satellite=data.satellite===true
+      this.basemap=data.basemap || (data.satellite?'satellite':'none')
       this.sim=data.simulation===true
       if(!this.points.length || !(project(this.points,null).length>0)){
         text(this.center,'Dán mã tuyến trong Zepp')
@@ -200,9 +200,10 @@ Page(BasePage({
     if(this.cueKey!==key)this.zoom=this.north=false
     this.cueKey=key
     this.controls(true)
-    const extent=radius(map.length,cue.meters<120,this.speed,this.level)
+    const extent=radius(map.length,Math.min(cue.meters,map.bend),this.speed,this.level)
     const v=viewport(fix,extent,this.north?0:this.bearing||0)
-    const status=this.earth.update(this.satellite?v:null)
+    v.mode=this.basemap
+    const status=this.earth.update(['satellite','day','night'].includes(v.mode)?v:null)
     const frame=focus(this.points,fix,extent,v.top,196)
     route(c,frame.segments)
     if(frame.finish)disk(c,...frame.finish,10,0xff6442)

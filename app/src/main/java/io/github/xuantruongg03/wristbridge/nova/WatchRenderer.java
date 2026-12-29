@@ -18,7 +18,6 @@ import org.maplibre.android.storage.FileSource;
 
 /** Headless MapLibre rendering. A paused Activity and its MapView are never accessed. */
 final class WatchRenderer {
-  static final String STYLE = "https://tiles.openfreemap.org/styles/liberty";
   private final Context app;
   private final Handler main = new Handler(Looper.getMainLooper());
   private final ExecutorService encoder = Executors.newSingleThreadExecutor();
@@ -40,11 +39,9 @@ final class WatchRenderer {
     int map = prefs.getInt("mapLayer", 0);
     if (prefs.getBoolean("satellite", true)) return SatelliteStyle.JSON;
     if (map == 2) return "";
-    int time = prefs.getInt("mapTime", 2), hour = java.time.LocalTime.now().getHour();
-    boolean dark = time == 2 || time == 0 && (hour < 6 || hour >= 18);
-    return dark
-        ? "https://tiles.openfreemap.org/styles/dark"
-        : map == 0 ? "https://tiles.openfreemap.org/styles/positron" : STYLE;
+    return StreetStyle.json(
+        StreetStyle.dark(prefs.getInt("mapTime", 0), java.time.LocalTime.now().getHour()),
+        map == 1);
   }
 
   WatchRenderer(Context context) {
@@ -110,10 +107,7 @@ final class WatchRenderer {
                     .withPixelRatio(1f)
                     .withCameraPosition(camera)
                     .withLogo(false)
-                    .withStyleBuilder(
-                        uri.equals(SatelliteStyle.JSON)
-                            ? new Style.Builder().fromJson(uri)
-                            : new Style.Builder().fromUri(uri)));
+                    .withStyleBuilder(new Style.Builder().fromJson(uri)));
       } else engine.setCameraPosition(camera);
       engine.start(
           snapshot -> {
@@ -253,10 +247,10 @@ final class WatchRenderer {
       paint.setStyle(Paint.Style.STROKE);
       paint.setStrokeCap(Paint.Cap.ROUND);
       paint.setStrokeJoin(Paint.Join.ROUND);
-      paint.setStrokeWidth(11);
+      paint.setStrokeWidth(9);
       paint.setColor(0xff0b213d);
       canvas.drawPath(path, paint);
-      paint.setStrokeWidth(8);
+      paint.setStrokeWidth(6);
       paint.setColor(0xff3284ff);
       canvas.drawPath(path, paint);
       paint.setStyle(Paint.Style.FILL);
