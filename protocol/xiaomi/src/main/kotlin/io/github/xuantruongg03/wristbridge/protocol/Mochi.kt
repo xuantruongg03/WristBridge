@@ -17,7 +17,9 @@ internal enum class Mochi(val id: String, val revision: String, private val hash
     DAILY("562081736", "2.0", "0a8afc9c431e9d544abc8b45423de803a90601acc3b7db1f8de714c824bce76e"),
     SMOOTH("562081737", "2.1", "be4d7b760b8ce226ddd518842ba6f51e05003bef77a40ebffd119afefaaf6ec9"),
     CALENDAR("562081738", "2.2", "8662695f7062ef6450ab5573654f13bfc99b0a019131a591925d980c6350ba6e"),
-    SOFT("562081739", "2.3", "640f7da5bca307f199138c46226bce3d023371ccfa8c4541498d33baea90fcc2");
+    SOFT("562081739", "2.3", "640f7da5bca307f199138c46226bce3d023371ccfa8c4541498d33baea90fcc2"),
+    LIDS("562081740", "2.4", "3adb7d1ac1b14f84d4dede4d696492f49e64e5663fbad5dfebea8c170f28cf91"),
+    BREATH("562081741", "2.5", "5b7d31c1fe3c07491bfcab04b668f82cf71350808968758c84a23ac03952ccff");
 
     companion object {
         fun verified(sha256: String, size: Int? = null): Mochi {

@@ -2,6 +2,10 @@
 
 [Quay lại trang tải và hướng dẫn sử dụng](../README.md) · [Thiết lập chữ ký](signing.md) · [Zepp OS](../cheetah/README.md)
 
+## Đóng gói mặt số
+
+Gradle lấy [Mochi 2.5](https://github.com/xuantruongg03/WristKit/releases/download/mochi-2.5/Mochi-S5-2.5.face) từ bản phát hành WristKit khi dựng lần đầu, kiểm tra SHA-256 và sao chép vào `app/build/generated/mochiAssets/faces`. Lần dựng đầu cần truy cập GitHub Releases. Sau khi có đủ bộ nhớ đệm Gradle có thể dựng lại với `--offline`. APK chứa cả hai mặt số và cài được ngoại tuyến. Khi cập nhật, đối chiếu mã mặt và mã băm trong `Mochi.kt`, phiên bản trong `BundledFace.kt`, cấu hình Gradle, kiểm thử và kiểm tra APK trong CI. Giữ các mã băm cũ để nhận đúng những tệp đã phát hành.
+
 ## Kiến trúc và giới hạn
 
 - `:app` dùng Jetpack Compose và một dịch vụ tiền cảnh để giữ socket khi mở trình chọn tệp hoặc xoay màn hình. Chỉ dùng thiết bị đã ghép đôi. APK dùng quyền Internet cho OpenStreetMap, tỷ giá trên phiên bản WristKit cũ và ACCESS_NETWORK_STATE cho loại mạng. Không sửa dữ liệu của ứng dụng khác.

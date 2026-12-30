@@ -473,7 +473,13 @@ class WatchSessionTest {
         val smooth = "be4d7b760b8ce226ddd518842ba6f51e05003bef77a40ebffd119afefaaf6ec9"
         assertEquals("562081737", Mochi.verified(smooth).id)
         assertEquals("2.1", Mochi.verified(smooth).revision)
-        for (hash in listOf(old, cub, lively, gestures, coat, firstCoat, taps, grove, canopy, portrait, chase, bound, daily, smooth)) {
+        val lids = "3adb7d1ac1b14f84d4dede4d696492f49e64e5663fbad5dfebea8c170f28cf91"
+        assertEquals("562081740", Mochi.verified(lids).id)
+        assertEquals("2.4", Mochi.verified(lids).revision)
+        val breath = "5b7d31c1fe3c07491bfcab04b668f82cf71350808968758c84a23ac03952ccff"
+        assertEquals("562081741", Mochi.verified(breath).id)
+        assertEquals("2.5", Mochi.verified(breath).revision)
+        for (hash in listOf(old, cub, lively, gestures, coat, firstCoat, taps, grove, canopy, portrait, chase, bound, daily, smooth, lids, breath)) {
             assertEquals(64, hash.length)
             val different = (if (hash[0] == '0') "1" else "0") + hash.drop(1)
             assertThrows(WatchFailure::class.java) { Mochi.verified(different) }

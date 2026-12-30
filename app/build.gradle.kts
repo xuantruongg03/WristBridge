@@ -1,7 +1,30 @@
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
     kotlin("android")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// Resolve once at build time. Installed APKs never fetch a watch face.
+val mochi by configurations.creating {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+val watchFaceAssets = layout.buildDirectory.dir("generated/mochiAssets")
+val prepareMochi by tasks.registering(Sync::class) {
+    val expected = "5b7d31c1fe3c07491bfcab04b668f82cf71350808968758c84a23ac03952ccff"
+    inputs.property("sha256", expected)
+    from(mochi) {
+        into("faces")
+        eachFile {
+            val digest = MessageDigest.getInstance("SHA-256").digest(file.readBytes())
+            check(digest.joinToString("") { "%02x".format(it) } == expected) {
+                "Unexpected SHA-256 for ${file.name}"
+            }
+        }
+    }
+    into(watchFaceAssets)
 }
 
 android {
@@ -17,7 +40,7 @@ android {
         versionCode = providers.gradleProperty("ciBuildNumber").orNull?.let {
             5 + it.toInt().also { number -> require(number in 1..2_099_999_995) }
         } ?: 5
-        versionName = "1.1.5"
+        versionName = "1.1.6"
     }
 
     buildTypes {
@@ -28,6 +51,8 @@ android {
             signingConfig = null
         }
     }
+
+    sourceSets["main"].assets.srcDir(watchFaceAssets)
 
     // Use the very same Zepp profiles checked against each released ZAB.
     sourceSets["main"].assets.srcDir("../cheetah/catalog")
@@ -42,9 +67,12 @@ android {
     }
 }
 
+tasks.named("preBuild") { dependsOn(prepareMochi) }
+
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
+    mochi("io.github.xuantruongg03:Mochi-S5:2.5@face")
     implementation("org.maplibre.gl:android-sdk:11.13.5")
     implementation("com.google.zxing:core:3.5.3")
     testImplementation("org.json:json:20240303")

@@ -8,7 +8,9 @@ Tìm đường trên Android 8 trở lên. Xem bản đồ trên **Xiaomi Watch 
 
 Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên kết luôn trỏ tới bản phát hành mới nhất. Muốn giữ đúng một phiên bản, chọn tệp trong [lịch sử phát hành](https://github.com/xuantruongg03/WristBridge/releases).
 
-> **Bản 1.1.5** · Mở **Bản đồ → Đồng hồ → Thu phóng mặc định**. Chạm một trong năm mức từ 0,5× đến 2× để xem thử rồi chọn **Lưu mặc định**. Mỗi mẫu đồng hồ giữ một mức riêng cho các chuyến sau. [So sánh mức thu phóng](docs/dan-duong.md#thu-phóng-mặc-định)
+> **Bản 1.1.6** · Mở **Mặt số → 12 con giáp → Cài lên đồng hồ** để dùng Mochi 2.5 trên Xiaomi Watch S5 46 mm Global. Thú chớp mắt, nghiêng đầu theo nhịp thở và khép mắt khi được xoa đầu. [Video 12 con giáp](https://github.com/xuantruongg03/WristKit/releases/download/mochi-2.5/Mochi.mp4) · [Hướng dẫn cài](docs/tien-ich.md)
+>
+> Mở **Bản đồ → Đồng hồ → Thu phóng mặc định**. Chạm một trong năm mức từ 0,5× đến 2× để xem thử rồi chọn **Lưu mặc định**. Mỗi mẫu đồng hồ giữ một mức riêng cho các chuyến sau. [So sánh mức thu phóng](docs/dan-duong.md#thu-phóng-mặc-định)
 >
 > Bản đồ tự phóng gần khi sắp rẽ hoặc vào cua. Mở **Bản đồ → ⋮ → Nền bản đồ** để chọn đường phố sáng, tối, tự động hoặc vệ tinh. [Xem trước trên S5](docs/dan-duong.md#nền-bản-đồ)
 >
@@ -93,6 +95,7 @@ WristBridge dùng thứ tự các điểm trong liên kết và tự tính đư�
 
 ## Thay đổi gần đây
 
+- **1.1.6** tích hợp sẵn Mochi 2.5. Nhấn giữ mặt chính trên S5 để chọn sau khi cài. Điểm thân thiết và khẩu phần lưu riêng theo mã mặt số. Giữ nguyên gấu trúc Mochi 1.10, RPK và ZAB.
 - **1.1.5** thêm xem trước và lưu mức thu phóng cho từng mẫu đồng hồ trên Android. Xiaomi nhận mức mới khi cập nhật ảnh. Amazfit dùng mã WB4 trên ZAB 1.1.5 để chuyển tuyến và mức đã lưu. Các nút trên đồng hồ chỉ chỉnh tạm thời.
 - **1.1.4** tự chỉnh tỉ lệ theo khoảng cách đến giao lộ, vòng xuyến và khúc cua. S5 tính cả độ trễ gửi ảnh. Điện thoại và Xiaomi có nền đường phố sáng, tối và tự động theo giờ. Trên Amazfit, chọn nền sáng, tối hoặc vệ tinh trong Zepp.
 - **1.1.3** vẽ lại mũi tên rẽ phải trên S5 và thu gọn bảng tuyến Android. Nhấn **Chỉnh sửa** để đổi điểm đi hoặc phương tiện. Ứng dụng giảm cập nhật giao diện khi ẩn và hỗ trợ nhập camera tốc độ, đèn đỏ theo chiều đi. ZAB Amazfit vẫn là 1.1.1.

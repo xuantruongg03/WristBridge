@@ -165,7 +165,7 @@ internal fun BundledFace.album(): List<FaceShot> {
         R.drawable.daily10 to "Tuất · Chó", R.drawable.daily11 to "Hợi · Lợn"
     )
     return animals.map { (image, animal) ->
-        FaceShot(image, animal, "Đổi theo địa chi từng ngày. Chạm trán để xoa đầu, má trái để chào, má phải để cười, dưới cằm để nhảy. Chạm lịch để xem can chi năm.")
+        FaceShot(image, animal, "Chạm trán để thú khép mắt khi được xoa đầu, má trái để chào, má phải để cười, dưới cằm để nhảy. Chạm lịch để xem can chi năm.")
     } + FaceShot(ambient, "AOD · 12 con giáp",
         "Kim trắng dịu, sáng hơn 12 vạch giờ. Thứ và ngày/tháng ở trên, pin ở dưới. Trên S5, bật AOD theo mặt chính.")
 }

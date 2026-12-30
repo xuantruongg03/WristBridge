@@ -8,8 +8,8 @@ import java.io.InputStream
 internal enum class BundledFace(
     val revision: String, val dialId: String, val title: String, val description: String, val preview: Int
 ) {
-    DAILY("2.3", "562081739", "12 con giáp",
-        "Đổi thú theo địa chi mỗi ngày. Chạm trán để xoa đầu, chạm lịch để xem can chi năm.", R.drawable.mochi_daily),
+    DAILY("2.5", "562081741", "12 con giáp",
+        "Thú đổi theo ngày, chớp mắt và nghiêng đầu theo nhịp thở. Chạm trán để xoa đầu.", R.drawable.mochi_daily),
     PANDA("1.10", "562081735", "Gấu trúc",
         "Chạm má trái để gấu vẫy tay, má phải để đuổi đom đóm trong rừng trúc.", R.drawable.mochi_panda);
 

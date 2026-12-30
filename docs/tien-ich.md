@@ -4,23 +4,24 @@
 
 ## Mặt đồng hồ hệ thống Mochi · bản thử S5 46 mm
 
-Chọn Xiaomi Watch S5 46 mm Bluetooth Global đã ghép đôi ở tab **Đồng hồ**. Mở **Mặt số** để xem và cài các mặt trong APK ngay cả khi điện thoại không có Internet. Chạm ảnh hoặc tên để mở album và đọc hướng dẫn từng ảnh. Dùng **Xem AOD** để xem trước chế độ màn hình luôn bật. AOD 2.3 dùng trắng dịu cho hai kim, bốn số và 12 vạch giờ. Thứ, ngày/tháng và phần trăm pin mờ hơn kim. Màn hình khi thức giữ nguyên.
+Chọn Xiaomi Watch S5 46 mm Bluetooth Global đã ghép đôi ở tab **Đồng hồ**. Mở **Mặt số** để xem và cài các mặt trong APK ngay cả khi điện thoại không có Internet. Chạm ảnh hoặc tên để mở album và đọc hướng dẫn từng ảnh. Dùng **Xem AOD** để xem trước chế độ màn hình luôn bật. AOD 2.5 dùng trắng dịu cho hai kim, bốn số và 12 vạch giờ. Thứ, ngày/tháng và phần trăm pin mờ hơn kim.
 
 | Mặt số | Bản | Mã mặt | Tương tác |
 | --- | --- | --- | --- |
-| 12 con giáp | Mochi 2.3 | 562081739 | Thú đổi mỗi ngày. Chạm trán để xoa đầu. |
+| 12 con giáp | Mochi 2.5 | 562081741 | Thú đổi mỗi ngày. Chạm trán để xoa đầu. |
 | Gấu trúc | Mochi 1.10 | 562081735 | Chạm má trái để vẫy tay, má phải để đuổi đom đóm. |
 
 Bấm **Cài lên đồng hồ**, đối chiếu thiết bị và phiên bản rồi chọn **Kết nối và gửi** hoặc **Cài đặt** nếu đã kết nối. Theo dõi tiến độ ở tab **Đồng hồ**. Nếu bạn hủy trước khi gửi, tệp đã chọn ở tab đầu được giữ nguyên.
 
 Tab **Đồng hồ → Chọn tệp** vẫn nhận tệp .rpk hoặc .face từ điện thoại. Với ZIP tải từ GitHub Actions, giải nén trước khi chọn. Xác minh SHA-256 và yêu cầu xác nhận áp dụng cho cả hai cách cài.
 
-- Nhấn giữ mặt chính, chọn Mochi 2.3 và bật AOD theo mặt chính để dùng đồng hồ kim trắng. Không cần cập nhật RPK WristKit hay bật XMS.
-- Bản 2.3 có chuyển động tối đa 60 FPS khi chạm. Mặt số tự giảm nhịp khi pin yếu, ban đêm hoặc khi thú nghỉ. Tốc độ tùy firmware.
+- Nhấn giữ mặt chính, chọn Mochi 2.5 và bật AOD theo mặt chính để dùng đồng hồ kim trắng. Không cần cập nhật RPK WristKit hay bật XMS.
+- Bản 2.5 có ba nhịp thở, đầu nghiêng nhẹ và dừng trước khi đổi hướng. Mí trên hạ nhanh hơn lúc mở, có cả chớp nhẹ và khép hẳn. Mỗi con có dải mắt cùng màu lông và tâm xoay khớp với đầu. [Xem video](https://github.com/xuantruongg03/WristKit/releases/download/mochi-2.5/Mochi.mp4) hoặc [tải bản HTML](https://github.com/xuantruongg03/WristKit/releases/download/mochi-2.5/Mochi.html) rồi mở bằng trình duyệt để thử chạm.
+- Khi chạm, mặt số có thể lấy mẫu tối đa 60 lần/giây. Khi nghỉ, chỉ tăng nhịp lúc đổi biểu cảm hoặc nghiêng đầu. Khi pin thấp hoặc ngủ, thú nghỉ ở tối đa 4 nhịp/giây. AOD dừng hoạt ảnh. Tốc độ thực phụ thuộc firmware.
 - Địa chi của ngày quyết định chân dung, đổi lúc nửa đêm. Pin nằm dưới giờ. Bên dưới lịch dương có ngày âm Việt Nam và can chi ngày. Chạm lịch để xem can chi năm âm.
 - Chạm trán để xoa đầu, má trái để chào, má phải để cười và dưới cằm để nhảy. Chạm hai lần để cho ăn, ba lần để chơi bóng. Để dành thao tác vuốt cho hệ thống.
 - Thú chớp mắt, ngó quanh, ngủ từ 22 giờ đến trước 6 giờ, gật gù khi pin còn tối đa 15% và phản ứng khi đạt 6.000 bước. Bluetooth, sạc, bước chân và Không làm phiền phụ thuộc firmware. Biểu cảm khi có tin chưa đọc chỉ mô phỏng trong HTML. Chức năng gửi thông báo trực tiếp hoạt động riêng với mặt số.
-- Tệp 2.3 mang mã 562081739, SHA-256 `640f7da5bca307f199138c46226bce3d023371ccfa8c4541498d33baea90fcc2`. Có thể giữ cả 2.2 nếu còn chỗ. 12 con giáp dùng chung tiến độ riêng của 2.3. WristBridge kiểm tra toàn bộ tệp trước khi kết nối. Bản dựng khác có thể cùng tên nhưng khác mã băm.
+- Tệp 2.5 mang mã 562081741, SHA-256 `5b7d31c1fe3c07491bfcab04b668f82cf71350808968758c84a23ac03952ccff`. Có thể giữ cả 2.3 nếu còn chỗ. Cả 12 con dùng chung điểm thân thiết và khẩu phần trong 2.5. Tiến độ từ các mã mặt số cũ không tự chuyển sang. WristBridge kiểm tra toàn bộ tệp trước khi kết nối. Bản dựng khác có thể cùng tên nhưng khác mã băm.
 - Hai tệp 1.4 có cùng tên và mã 562081729. Build 34 nhận bản 4.100.244 byte, Build 35 nhận bản 4.100.220 byte. Từ 0.7.6 ứng dụng nhận cả hai bản đã kiểm tra và các bản 1.0–1.3. Danh sách mã băm nằm trong [Mochi.kt](../protocol/xiaomi/src/main/kotlin/io/github/xuantruongg03/wristbridge/protocol/Mochi.kt).
 - Mỗi mặt có tiến độ riêng. Có thể giữ mặt cũ nếu còn chỗ. Nếu S5 đã có đúng mã mặt đang gửi, ứng dụng dừng để tránh ghi đè. Giới hạn tệp là 4 MiB.
 - Cần SPP 3 đã xác thực. Tên Bluetooth chỉ giúp nhận diện. Đồng hồ phải trả được danh sách mặt hợp lệ, chưa có đúng mã mặt cần cài và đồng ý cho cài trước khi truyền MASS loại 16. Nếu có mã từ chối, ứng dụng dừng tại đó. Không tự xóa mặt hoặc can thiệp kiểm tra của firmware.

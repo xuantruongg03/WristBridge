@@ -94,6 +94,8 @@ def prepare(apk, output):
 | Xiaomi Watch S5 | [WristKit.rpk]({repo}/releases/download/{tag}/WristKit.rpk) | {kit} · mã {kit_code} |
 | Amazfit · Zepp OS | [WristBridge-Cheetah-Round.zab]({repo}/releases/download/{tag}/WristBridge-Cheetah-Round.zab) | {zepp} · mã {zepp_code} · bản phát triển |
 
+**Mochi 2.5** · Mở **Mặt số → 12 con giáp → Cài lên đồng hồ**, sau đó nhấn giữ mặt chính trên Xiaomi Watch S5 46 mm Global để chọn bản mới. Thú nghiêng đầu theo nhịp thở, khép mắt nhanh và mở chậm. Mã mặt số mới lưu điểm và khẩu phần riêng. Không cần cài lại RPK. [Xem video](https://github.com/xuantruongg03/WristKit/releases/download/mochi-2.5/Mochi.mp4) · [Hướng dẫn]({repo}/blob/{tag}/docs/tien-ich.md).
+
 **Thu phóng mặc định** · Mở **Bản đồ → Đồng hồ → Thu phóng mặc định**. Chọn một trong năm mức từ 0,5× đến 2× rồi bấm **Lưu mặc định**. Mỗi mẫu đồng hồ giữ mức riêng. [Xem trước và hướng dẫn]({repo}/blob/{tag}/docs/dan-duong.md#thu-phóng-mặc-định).
 
 **Trong chuyến đi** · Mức 1× dùng thu phóng tự động. Nút + và − trên đồng hồ chỉnh tạm thời. Độ phóng thực tế còn tùy tốc độ và thời gian truyền ảnh. Chưa kiểm tra trên đồng hồ thật.

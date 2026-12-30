@@ -70,6 +70,9 @@ jobs:
           [[ "$matches" == "$watch" ]]
           unzip -p "$apk" "$watch" | cmp - "app/src/main/$watch"
           grep -q '^.*libmaplibre.so$' apk-files.txt
+          # Check the actual APK as well as the two input asset directories.
+          diff -u <(printf '%s\n' assets/faces/Mochi-S5-{1.10,2.5}.face) <(grep -E '[.]face$' apk-files.txt | sort)
+          unzip -p "$apk" assets/faces/Mochi-S5-2.5.face | cmp - app/build/generated/mochiAssets/faces/Mochi-S5-2.5.face
           bash scripts/test-signing.sh "$apk"
           echo "input=$apk" >> "$GITHUB_OUTPUT"
           echo "filename=WristBridge-$version-build$code.apk" >> "$GITHUB_OUTPUT"
