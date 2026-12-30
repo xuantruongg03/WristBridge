@@ -40,7 +40,7 @@ class AtlasTest {
         assertEquals(8,panda.size)
         assertEquals(21,(daily+panda).map { it.image }.distinct().size)
         assertTrue(daily.last().hint.contains("12 vạch giờ"))
-        assertEquals("2.3",BundledFace.DAILY.revision)
+        assertEquals("2.5",BundledFace.DAILY.revision)
         assertTrue(daily.last().hint.contains("trắng dịu"))
     }
 
