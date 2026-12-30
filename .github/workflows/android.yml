@@ -70,9 +70,9 @@ jobs:
           [[ "$matches" == "$watch" ]]
           unzip -p "$apk" "$watch" | cmp - "app/src/main/$watch"
           grep -q '^.*libmaplibre.so$' apk-files.txt
-          # Check the actual APK as well as the two input asset directories.
+          # Check the actual APK against the pinned local face.
           diff -u <(printf '%s\n' assets/faces/Mochi-S5-{1.10,2.5}.face) <(grep -E '[.]face$' apk-files.txt | sort)
-          unzip -p "$apk" assets/faces/Mochi-S5-2.5.face | cmp - app/build/generated/mochiAssets/faces/Mochi-S5-2.5.face
+          unzip -p "$apk" assets/faces/Mochi-S5-2.5.face | cmp - app/src/main/assets/faces/Mochi-S5-2.5.face
           bash scripts/test-signing.sh "$apk"
           echo "input=$apk" >> "$GITHUB_OUTPUT"
           echo "filename=WristBridge-$version-build$code.apk" >> "$GITHUB_OUTPUT"
@@ -154,7 +154,7 @@ jobs:
             echo 'A newer commit is on main. Skipping release.'
             exit 0
           fi
-          assets=(release/WristBridge.apk release/WristKit.rpk release/WristBridge-Cheetah-Round.zab release/SHA256SUMS.txt)
+          assets=(release/WristBridge.apk release/WristKit.rpk release/WristBridge-Cheetah-Round.zab release/Mochi-S5.face release/Mochi.mp4 release/SHA256SUMS.txt)
           if existing=$(gh release view "$TAG" --json isDraft,targetCommitish); then
             if [[ "$(jq -r .isDraft <<< "$existing")" == true ]]; then
               [[ "$(jq -r .targetCommitish <<< "$existing")" == "$GITHUB_SHA" ]]
@@ -171,5 +171,5 @@ jobs:
           gh release view "$TAG" --json assets,isDraft,isPrerelease > published.json
           jq -e '(.isDraft or .isPrerelease | not) and
             ([.assets[] | select(.size > 0) | .name] | sort ==
-            (["SHA256SUMS.txt", "WristBridge-Cheetah-Round.zab", "WristBridge.apk", "WristKit.rpk"] | sort))' published.json
+            (["Mochi-S5.face", "Mochi.mp4", "SHA256SUMS.txt", "WristBridge-Cheetah-Round.zab", "WristBridge.apk", "WristKit.rpk"] | sort))' published.json
           echo "[Tải APK, RPK, ZAB và SHA-256]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"

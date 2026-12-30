@@ -76,10 +76,14 @@ def prepare(apk, output):
     version, build = match.groups()
     rpk, kit, kit_code = companion(apk)
     zab, zepp, zepp_code = cheetah()
+    face = Path("app/src/main/assets/faces/Mochi-S5-2.5.face")
+    with ZipFile(apk) as package:
+        check(package.read("assets/faces/" + face.name) == face.read_bytes(), "Wrong embedded watch face")
     output.mkdir()
     checksums = []
     for source, name in ((apk, "WristBridge.apk"), (rpk, "WristKit.rpk"),
-                         (zab, "WristBridge-Cheetah-Round.zab")):
+                         (zab, "WristBridge-Cheetah-Round.zab"),
+                         (face, "Mochi-S5.face"), (Path("docs/Mochi.mp4"), "Mochi.mp4")):
         target = output / name
         shutil.copyfile(source, target)
         checksums.append(f"{sha(target)}  {name}\n")
@@ -94,7 +98,7 @@ def prepare(apk, output):
 | Xiaomi Watch S5 | [WristKit.rpk]({repo}/releases/download/{tag}/WristKit.rpk) | {kit} · mã {kit_code} |
 | Amazfit · Zepp OS | [WristBridge-Cheetah-Round.zab]({repo}/releases/download/{tag}/WristBridge-Cheetah-Round.zab) | {zepp} · mã {zepp_code} · bản phát triển |
 
-**Mochi 2.5** · Mở **Mặt số → 12 con giáp → Cài lên đồng hồ**, sau đó nhấn giữ mặt chính trên Xiaomi Watch S5 46 mm Global để chọn bản mới. Thú nghiêng đầu theo nhịp thở, khép mắt nhanh và mở chậm. Mã mặt số mới lưu điểm và khẩu phần riêng. Không cần cài lại RPK. [Xem video](https://github.com/xuantruongg03/WristKit/releases/download/mochi-2.5/Mochi.mp4) · [Hướng dẫn]({repo}/blob/{tag}/docs/tien-ich.md).
+**Mochi 2.5** · Mặt số đã có sẵn trong APK. [Tệp rời]({repo}/releases/download/{tag}/Mochi-S5.face) dành cho người muốn chọn tệp thủ công. Mở **Mặt số → 12 con giáp → Cài lên đồng hồ**, sau đó nhấn giữ mặt chính trên Xiaomi Watch S5 46 mm Global để chọn bản mới. Thú nghiêng đầu theo nhịp thở, khép mắt nhanh và mở chậm. Mã mặt số mới lưu điểm và khẩu phần riêng. Không cần cài lại RPK. [Xem video]({repo}/releases/download/{tag}/Mochi.mp4) · [Hướng dẫn]({repo}/blob/{tag}/docs/tien-ich.md).
 
 **Thu phóng mặc định** · Mở **Bản đồ → Đồng hồ → Thu phóng mặc định**. Chọn một trong năm mức từ 0,5× đến 2× rồi bấm **Lưu mặc định**. Mỗi mẫu đồng hồ giữ mức riêng. [Xem trước và hướng dẫn]({repo}/blob/{tag}/docs/dan-duong.md#thu-phóng-mặc-định).
 

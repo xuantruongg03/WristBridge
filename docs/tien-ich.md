@@ -16,7 +16,7 @@ Bấm **Cài lên đồng hồ**, đối chiếu thiết bị và phiên bản r
 Tab **Đồng hồ → Chọn tệp** vẫn nhận tệp .rpk hoặc .face từ điện thoại. Với ZIP tải từ GitHub Actions, giải nén trước khi chọn. Xác minh SHA-256 và yêu cầu xác nhận áp dụng cho cả hai cách cài.
 
 - Nhấn giữ mặt chính, chọn Mochi 2.5 và bật AOD theo mặt chính để dùng đồng hồ kim trắng. Không cần cập nhật RPK WristKit hay bật XMS.
-- Bản 2.5 có ba nhịp thở, đầu nghiêng nhẹ và dừng trước khi đổi hướng. Mí trên hạ nhanh hơn lúc mở, có cả chớp nhẹ và khép hẳn. Mỗi con có dải mắt cùng màu lông và tâm xoay khớp với đầu. [Xem video](https://github.com/xuantruongg03/WristKit/releases/download/mochi-2.5/Mochi.mp4) hoặc [tải bản HTML](https://github.com/xuantruongg03/WristKit/releases/download/mochi-2.5/Mochi.html) rồi mở bằng trình duyệt để thử chạm.
+- Bản 2.5 có ba nhịp thở, đầu nghiêng nhẹ và dừng trước khi đổi hướng. Mí trên hạ nhanh hơn lúc mở, có cả chớp nhẹ và khép hẳn. Mỗi con có dải mắt cùng màu lông và tâm xoay khớp với đầu. [Xem video](https://github.com/xuantruongg03/WristBridge/releases/latest/download/Mochi.mp4) · [Tải riêng mặt số](https://github.com/xuantruongg03/WristBridge/releases/latest/download/Mochi-S5.face).
 - Khi chạm, mặt số có thể lấy mẫu tối đa 60 lần/giây. Khi nghỉ, chỉ tăng nhịp lúc đổi biểu cảm hoặc nghiêng đầu. Khi pin thấp hoặc ngủ, thú nghỉ ở tối đa 4 nhịp/giây. AOD dừng hoạt ảnh. Tốc độ thực phụ thuộc firmware.
 - Địa chi của ngày quyết định chân dung, đổi lúc nửa đêm. Pin nằm dưới giờ. Bên dưới lịch dương có ngày âm Việt Nam và can chi ngày. Chạm lịch để xem can chi năm âm.
 - Chạm trán để xoa đầu, má trái để chào, má phải để cười và dưới cằm để nhảy. Chạm hai lần để cho ăn, ba lần để chơi bóng. Để dành thao tác vuốt cho hệ thống.

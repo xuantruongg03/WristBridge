@@ -8,7 +8,7 @@ Tìm đường trên Android 8 trở lên. Xem bản đồ trên **Xiaomi Watch 
 
 Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên kết luôn trỏ tới bản phát hành mới nhất. Muốn giữ đúng một phiên bản, chọn tệp trong [lịch sử phát hành](https://github.com/xuantruongg03/WristBridge/releases).
 
-> **Bản 1.1.6** · Mở **Mặt số → 12 con giáp → Cài lên đồng hồ** để dùng Mochi 2.5 trên Xiaomi Watch S5 46 mm Global. Thú chớp mắt, nghiêng đầu theo nhịp thở và khép mắt khi được xoa đầu. [Video 12 con giáp](https://github.com/xuantruongg03/WristKit/releases/download/mochi-2.5/Mochi.mp4) · [Hướng dẫn cài](docs/tien-ich.md)
+> **Bản 1.1.6** · Mở **Mặt số → 12 con giáp → Cài lên đồng hồ** để dùng Mochi 2.5 trên Xiaomi Watch S5 46 mm Global. Thú chớp mắt, nghiêng đầu theo nhịp thở và khép mắt khi được xoa đầu. [Video 12 con giáp](https://github.com/xuantruongg03/WristBridge/releases/latest/download/Mochi.mp4) · [Hướng dẫn cài](docs/tien-ich.md)
 >
 > Mở **Bản đồ → Đồng hồ → Thu phóng mặc định**. Chạm một trong năm mức từ 0,5× đến 2× để xem thử rồi chọn **Lưu mặc định**. Mỗi mẫu đồng hồ giữ một mức riêng cho các chuyến sau. [So sánh mức thu phóng](docs/dan-duong.md#thu-phóng-mặc-định)
 >

@@ -4,7 +4,7 @@
 
 ## Đóng gói mặt số
 
-Gradle lấy [Mochi 2.5](https://github.com/xuantruongg03/WristKit/releases/download/mochi-2.5/Mochi-S5-2.5.face) từ bản phát hành WristKit khi dựng lần đầu, kiểm tra SHA-256 và sao chép vào `app/build/generated/mochiAssets/faces`. Lần dựng đầu cần truy cập GitHub Releases. Sau khi có đủ bộ nhớ đệm Gradle có thể dựng lại với `--offline`. APK chứa cả hai mặt số và cài được ngoại tuyến. Khi cập nhật, đối chiếu mã mặt và mã băm trong `Mochi.kt`, phiên bản trong `BundledFace.kt`, cấu hình Gradle, kiểm thử và kiểm tra APK trong CI. Giữ các mã băm cũ để nhận đúng những tệp đã phát hành.
+APK chứa hai mặt số trong `app/src/main/assets/faces`. Khi cập nhật, đối chiếu mã mặt và SHA-256 trong `Mochi.kt`, phiên bản trong `BundledFace.kt`, kiểm thử và kiểm tra APK trong CI. Giữ các mã băm cũ để nhận đúng tệp đã phát hành. Video mẫu trong `docs` chỉ đi kèm bản phát hành trên GitHub. Tệp mặt số rời trùng từng byte với bản trong APK.
 
 ## Kiến trúc và giới hạn
 

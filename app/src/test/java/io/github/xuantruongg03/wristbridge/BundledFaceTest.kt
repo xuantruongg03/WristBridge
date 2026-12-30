@@ -12,14 +12,13 @@ class BundledFaceTest {
     private val watch = PairedDevice("12:00:00:00:01:02", "Xiaomi Watch S5 46mm")
     private val idle = ProbeState(devices = Devices(Access.READY, listOf(watch)),
         selection = watch.id, keyStatus = KeyStatus.READY)
-    private val assets = listOf(File("src/main/assets"), File("build/generated/mochiAssets"))
-    private fun BundledFace.asset() = assets.map { File(it, path) }.single { it.isFile }
+    private fun BundledFace.asset() = File("src/main/assets", path)
     private fun BundledFace.load() = asset().inputStream().use { stage(it, temp.root) }
 
     @Test fun actualAssetsHaveDistinctApprovedWatchIdsAndMatchTheirTiles() {
         val faces = BundledFace.entries
         assertEquals(faces.size, faces.map { it.dialId }.distinct().size)
-        assertEquals(faces.map { it.asset() }.toSet(), assets.flatMap { File(it, "faces").listFiles()!!.asList() }.toSet())
+        assertEquals(faces.map { it.asset() }.toSet(), File("src/main/assets/faces").listFiles()!!.toSet())
         for (face in faces) face.load().use { file ->
             assertTrue(file.isFace)
             assertEquals(face.dialId, file.packageName)
