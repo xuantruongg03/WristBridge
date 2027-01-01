@@ -62,6 +62,7 @@ class BridgeApp : Application() {
     }
 
     internal val alerts = DirectAlerts()
+    internal val inbox by lazy { InboxRelay(this) }
     internal val coasts by lazy { readCoasts(resources) }
     internal val journeys by lazy { Journeys(this) }
     internal val vault by lazy { AuthKeyVault(noBackupFilesDir, AndroidWrappingKeys()) }

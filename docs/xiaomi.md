@@ -1,14 +1,14 @@
 # Xiaomi Watch S5 · Cài WristKit và mở bản đồ
 
-[Trang tải APK](../README.md) · [Mi Fitness trên Google Play](https://play.google.com/store/apps/details?id=com.xiaomi.wearable) · [Tải riêng WristKit.rpk](https://github.com/xuantruongg03/WristBridge/releases/latest/download/WristKit.rpk) · [Hướng dẫn tìm đường](dan-duong.md)
+[Trang tải APK](../README.md) · [Mi Fitness trên Google Play](https://play.google.com/store/apps/details?id=com.xiaomi.wearable) · [Tải riêng WristKit.rpk](https://github.com/xuantruongg03/WristBridge/releases/latest/download/WristKit.rpk) · [Hướng dẫn tìm đường](dan-duong.md) · [Zalo, Messenger và cuộc gọi](thong-bao.md)
 
 Hướng dẫn này áp dụng cho **Xiaomi Watch S5 46 mm Bluetooth Global** (`miwear.watch.p62g`). Firmware, thị trường và phiên bản Mi Fitness có thể ảnh hưởng đến khả năng cài ứng dụng. Với đồng hồ Xiaomi hoặc Redmi khác, hãy kiểm tra khả năng nhận thông báo trong Mi Fitness. Chưa xác nhận hỗ trợ RPK, XMS hoặc mặt số S5 trên các mẫu đó.
 
 | Tình trạng | Việc cần làm |
 | --- | --- |
 | Lần đầu dùng S5 với WristBridge | Làm các bước 1 đến 3 bên dưới |
-| Đang dùng WristKit 1.1.2 hoặc cũ hơn | Cập nhật APK và làm bước 2 để nhận giao diện mới. Cần WristKit 1.1.3, mã 35 trở lên |
-| Đã có WristKit 1.1.3, mã 35 | Chỉ cần cập nhật WristBridge 1.1.5 trên điện thoại. Mở lại Bản đồ trên S5 và đến bước 3 |
+| Đang dùng WristKit 1.1.3 hoặc cũ hơn | Cập nhật APK và làm bước 2 để cài WristKit 1.2.0, mã 36 nếu muốn dùng Hộp thư |
+| Đã có WristKit 1.2.0, mã 36 | Kiểm tra WristBridge 1.2.0 trở lên trên điện thoại. [Bật thông báo và Hộp thư](thong-bao.md) hoặc đến bước 3 để dẫn đường |
 | Vẫn thấy ô Học N5 trên S5 hoặc thiếu nút zoom | Kiểm tra gói trên đồng hồ, cập nhật theo bước 2 rồi đóng và mở lại WristKit |
 | Đã có bản mới hơn | Giữ nguyên. Tránh gỡ ứng dụng để bảo toàn dữ liệu |
 
@@ -49,7 +49,7 @@ Hướng dẫn này áp dụng cho **Xiaomi Watch S5 46 mm Bluetooth Global** (`
 
 Trên WristKit 1.1.3, mũi tên vàng chỉ thao tác sắp tới. Mũi tên trắng ở tâm chỉ hướng đi hiện tại. Ảnh minh họa dựng từ giao diện RPK đã ký với chỉ dẫn và nền bản đồ mẫu. Đây là kiểm tra bố cục, chưa đo trên thiết bị thật.
 
-Nếu mũi tên vàng vẫn bị cắt, kiểm tra **WristKit 1.1.3, mã 35** ngay trên S5. Chỉ cập nhật APK sẽ giữ giao diện cũ trên đồng hồ. Xem [cách thêm camera và kiểm tra chạy nền](dan-duong.md#camera-và-chạy-nền).
+Nếu mũi tên vàng vẫn bị cắt, kiểm tra **WristKit 1.1.3, mã 35 trở lên** ngay trên S5. Chỉ cập nhật APK sẽ giữ giao diện cũ trên đồng hồ. Xem [cách thêm camera và kiểm tra chạy nền](dan-duong.md#camera-và-chạy-nền).
 
 ## Kiểm tra hướng di chuyển
 
@@ -91,7 +91,7 @@ Khi dùng **Bắt đầu**, có thể khóa màn hình sau khi thấy thông bá
 | Hiện tượng | Kiểm tra |
 | --- | --- |
 | Không nhìn rõ ngã ba, ngã tư hoặc khúc cua | Trên điện thoại chọn [Đường phố sáng hoặc tối](dan-duong.md#nền-bản-đồ) và **Gọn**. Trên S5, chạm bản đồ rồi chạm hệ số giữa **−** và **+** để khôi phục mức tự động. Nhấn **+** nếu muốn xem gần hơn. |
-| Ảnh chỉ còn một dải ở trên hoặc mũi tên lệch xa tuyến | Cập nhật APK 1.1.5 và kiểm tra WristKit 1.1.3. Đóng trang Bản đồ trên S5 rồi mở lại, chạy thử tuyến mẫu ở chu kỳ 3 giây. Kiểm tra đã đóng bảng thu phóng, nhất là khi vừa bật Cố định Bắc. |
+| Ảnh chỉ còn một dải ở trên hoặc mũi tên lệch xa tuyến | Cập nhật APK và WristKit lên 1.2.0 hoặc mới hơn. Đóng trang Bản đồ trên S5 rồi mở lại, chạy thử tuyến mẫu ở chu kỳ 3 giây. Kiểm tra đã đóng bảng thu phóng, nhất là khi vừa bật Cố định Bắc. |
 | Tên đường, quãng đường hoặc số phút quá tối | Cài lại từ APK 1.1.5 và kiểm tra WristKit mã 35. Nếu nguồn không có tên đường, S5 chỉ hiển thị chỉ dẫn có sẵn. |
 | Chỉ thấy nền tối khi xuất phát | Mở Bản đồ trong WristKit và kiểm tra chu kỳ ảnh 3, 5 hoặc 10 giây. Khi có vị trí, S5 nhận sơ đồ trước rồi đến ảnh chi tiết. Nếu chỉ dẫn cũng không xuất hiện, kiểm tra kết nối Mi Fitness. Thử mô phỏng để tách lỗi GPS khỏi lỗi truyền. |
 | Vẫn thấy giao diện cũ hoặc khoảng cách bị cắt | Kiểm tra phiên bản trên **đồng hồ**. Làm bước 2, đợi xác nhận cài thành công, sau đó đóng và mở lại WristKit. Không cần gỡ ứng dụng. |

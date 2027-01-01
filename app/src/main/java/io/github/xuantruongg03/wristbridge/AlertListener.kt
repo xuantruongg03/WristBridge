@@ -22,24 +22,37 @@ class AlertListener : NotificationListenerService() {
         super.onListenerConnected()
         current = this
         app.alerts.listener(true)
+        app.inbox.online(this)
     }
 
     override fun onListenerDisconnected() {
-        if (current === this) { current = null; MapsRelay.disconnect() }
-        app.alerts.listener(false)
+        if (current === this) {
+            current = null
+            MapsRelay.disconnect()
+            app.alerts.listener(false)
+        }
+        app.inbox.offline(this)
         super.onListenerDisconnected()
     }
 
     override fun onDestroy() {
-        if (current === this) { current = null; MapsRelay.disconnect() }
-        app.alerts.listener(false)
+        if (current === this) {
+            current = null
+            MapsRelay.disconnect()
+            app.alerts.listener(false)
+        }
+        app.inbox.offline(this)
         super.onDestroy()
     }
 
-    override fun onNotificationRemoved(sbn: StatusBarNotification) = MapsRelay.removed(sbn)
+    override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        MapsRelay.removed(sbn)
+        app.inbox.removed(sbn)
+    }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         MapsRelay.posted(sbn)
+        app.inbox.posted(sbn)
         val state = app.screen.value
         val device = state.selected ?: return
         if (!state.ready || !device.suggested || !app.alerts.enabled(device.id)) return

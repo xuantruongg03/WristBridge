@@ -29,6 +29,7 @@ def companion(apk):
         check(package.read("assets/watch/WristKit.rpk") == rpk.read_bytes(), "Wrong embedded RPK")
     with ZipFile(rpk) as package:
         check(package.testzip() is None, "Bad RPK")
+        check("Inbox/index.js" in package.namelist(), "Missing WristKit Inbox")
         data = json.loads(package.read("manifest.json"))
     version, code = data["versionName"], data["versionCode"]
     check(data["package"] == "io.github.xuantruongg03.wristbridge", "Wrong XMS package")
@@ -98,6 +99,8 @@ def prepare(apk, output):
 | Xiaomi Watch S5 | [WristKit.rpk]({repo}/releases/download/{tag}/WristKit.rpk) | {kit} · mã {kit_code} |
 | Amazfit · Zepp OS | [WristBridge-Cheetah-Round.zab]({repo}/releases/download/{tag}/WristBridge-Cheetah-Round.zab) | {zepp} · mã {zepp_code} · bản phát triển |
 
+**Zalo, Messenger và cuộc gọi trên S5 Global** · Mở **Tiện ích → Thông báo trên S5 → Qua Mi Fitness**, bật thông báo ứng dụng cho WristBridge trong Mi Fitness rồi gửi thử. Cập nhật WristKit để mở Hộp thư và xác nhận trả lời nhanh, nhận hoặc từ chối cuộc gọi nếu thông báo gốc hỗ trợ. Chưa xác minh trên S5 thật. [Cài đặt và xử lý lỗi]({repo}/blob/{tag}/docs/thong-bao.md).
+
 **Mochi 2.5** · Mặt số đã có sẵn trong APK. [Tệp rời]({repo}/releases/download/{tag}/Mochi-S5.face) dành cho người muốn chọn tệp thủ công. Mở **Mặt số → 12 con giáp → Cài lên đồng hồ**, sau đó nhấn giữ mặt chính trên Xiaomi Watch S5 46 mm Global để chọn bản mới. Thú nghiêng đầu theo nhịp thở, khép mắt nhanh và mở chậm. Mã mặt số mới lưu điểm và khẩu phần riêng. Không cần cài lại RPK. [Xem video]({repo}/releases/download/{tag}/Mochi.mp4) · [Hướng dẫn]({repo}/blob/{tag}/docs/tien-ich.md).
 
 **Thu phóng mặc định** · Mở **Bản đồ → Đồng hồ → Thu phóng mặc định**. Chọn một trong năm mức từ 0,5× đến 2× rồi bấm **Lưu mặc định**. Mỗi mẫu đồng hồ giữ mức riêng. [Xem trước và hướng dẫn]({repo}/blob/{tag}/docs/dan-duong.md#thu-phóng-mặc-định).
@@ -106,7 +109,7 @@ def prepare(apk, output):
 
 **Đổi đồng hồ** · Mở **Bản đồ → Đồng hồ → Đổi** và tìm tên mẫu. Chọn đúng thiết bị trong ứng dụng ghép đôi. [Danh sách và lộ trình]({repo}/blob/{tag}/docs/lo-trinh.md).
 
-**Xiaomi Watch S5** · APK đã chứa RPK. Nếu S5 đã có WristKit 1.1.3 mã 35, chỉ cần cập nhật APK. Khi cần cài WristKit, mở **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài** rồi mở lại Bản đồ trên S5.
+**Xiaomi Watch S5** · APK đã chứa RPK. Để dùng Hộp thư, cần WristKit 1.2.0 mã 36 trở lên. Để cập nhật, mở **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài** rồi kết nối lại Mi Fitness.
 
 **Tiết kiệm pin** · Bật sẵn trên Xiaomi. Giảm gửi ảnh trên đường thẳng và khi WristKit 1.1 ẩn trang bản đồ. Mẫu Xiaomi khác cần XMS và WristKit tương thích, chưa xác nhận bộ cài cho từng mẫu.
 

@@ -24,7 +24,7 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun AlertScreen(state: ProbeState, connect: () -> Unit, disconnect: () -> Unit, back: () -> Unit, watch: () -> Unit) {
+internal fun AlertScreen(state: ProbeState, client: WristKitClient, xms: WristKitStatus, connect: () -> Unit, disconnect: () -> Unit, back: () -> Unit, watch: () -> Unit) {
     val context = LocalContext.current
     val host = context.applicationContext as BridgeApp
     val manager = host.alerts
@@ -35,6 +35,7 @@ internal fun AlertScreen(state: ProbeState, connect: () -> Unit, disconnect: () 
     var grant by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
     var problem by remember { mutableStateOf(false) }
+    var direct by remember { mutableStateOf(mode.active) }
     var filter by remember { mutableStateOf("") }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         refresh++
@@ -43,7 +44,8 @@ internal fun AlertScreen(state: ProbeState, connect: () -> Unit, disconnect: () 
         else mode.listening
         if (!grant) manager.stop()
     }
-    val packages by produceState(emptyList<Pair<String, String>>(), refresh) {
+    val packages by produceState(emptyList<Pair<String, String>>(), refresh, direct) {
+        if (!direct) return@produceState
         value = withContext(Dispatchers.IO) {
             val pm = host.packageManager
             val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -60,6 +62,18 @@ internal fun AlertScreen(state: ProbeState, connect: () -> Unit, disconnect: () 
         PageHeader("Thông báo trên S5", back)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !direct, onClick = { direct = false },
+                        label = { Text("Qua Mi Fitness") })
+                    FilterChip(selected = direct, onClick = { direct = true },
+                        label = { Text("Bluetooth trực tiếp") })
+                }
+            }
+            if (!direct) {
+                item { InboxSettings(client,xms,state.busy,mode.listening,grant,refresh) }
+                return@LazyColumn
+            }
             item {
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = colors.secondaryContainer)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -36,6 +36,8 @@ data class WristKitStatus(
     val running: Boolean = false,
     val waiting: Boolean = false,
     val sharing: Boolean = false,
+    val inbox: Boolean = false,
+    val actions: Boolean = false,
     val peerName: String = ""
 )
 
@@ -55,6 +57,59 @@ class WristKitClient(private val app: Application) : AndroidViewModel(app) {
     private val phone = Mutex()
     private val rates = Mutex()
     private val trail = Mutex()
+
+    private val relay get() = (app as BridgeApp).inbox
+    private var inboxEpoch = 0L
+    private var viewedAt: Long? = null
+    private var inboxUpdate: Job? = null
+
+    fun inbox(enabled: Boolean) {
+        val id = listening
+        val on = enabled && id != null && mutable.value.running && relay.state.value.policy.enabled
+        inboxEpoch++
+        inboxUpdate?.cancel()
+        viewedAt = null
+        relay.attach(if (on) ::inboxChanged else null, if (on) ({ inbox(false) }) else null)
+        mutable.value = mutable.value.copy(inbox = on, actions = false)
+    }
+
+    fun allowControls(value: Boolean) {
+        if (!mutable.value.inbox) return
+        inboxEpoch++
+        val allowed = relay.enableActions(value)
+        mutable.value = mutable.value.copy(actions = allowed)
+        inboxChanged()
+    }
+
+    // No notification data in this hint. A visible Inbox requests its own fresh snapshot.
+    private fun inboxChanged() {
+        val id = listening ?: return
+        val whenRead = viewedAt ?: return
+        if (!mutable.value.inbox || android.os.SystemClock.elapsedRealtime()-whenRead > 46_000L) return
+        val epoch = inboxEpoch
+        inboxUpdate?.cancel()
+        inboxUpdate = viewModelScope.launch {
+            delay(200)
+            if (epoch == inboxEpoch && mutable.value.inbox && listening == id) runCatching {
+                val hint = JSONObject().put("v",1).put("type","wristkit.inbox.result").put("changed",1)
+                Wearable.getMessageApi(app).sendMessage(id,hint.toString().toByteArray())
+            }
+        }
+    }
+
+    fun openInbox() {
+        val id = listening ?: return
+        if (!mutable.value.inbox) return
+        val epoch = inboxEpoch
+        viewModelScope.launch {
+            val launched = runCatching {
+                withTimeout(7000) { Wearable.getNodeApi(app).launchWearApp(id,"/Inbox").resultOrThrow() }
+            }.isSuccess
+            if (epoch == inboxEpoch) mutable.value = mutable.value.copy(note = if (launched)
+                "Đã yêu cầu mở Hộp thư. Nếu chưa thấy, mở trong WristKit trên S5."
+                else "Trên S5, mở WristKit → Hộp thư.")
+        }
+    }
 
     private var shareEpoch = 0L
     fun share(enabled: Boolean) {
@@ -111,7 +166,7 @@ class WristKitClient(private val app: Application) : AndroidViewModel(app) {
                     listening = id
                     Wearable.getMessageApi(app).addListener(id, listener).resultOrThrow()
                 }
-                if (token == generation) mutable.value = WristKitStatus("Đã bật XMS · Có thể nhận hành trình từ S5.", running = true, peerName = name)
+                if (token == generation) mutable.value = WristKitStatus("Đã kết nối WristKit qua Mi Fitness.", running = true, peerName = name)
             } catch (_: Exception) {
                 if (token == generation) {
                     stop()
@@ -124,6 +179,22 @@ class WristKitClient(private val app: Application) : AndroidViewModel(app) {
     private suspend fun handle(token: Long, id: String, bytes: ByteArray) {
         fun active() = token == generation && listening == id && mutable.value.running
         if (!active()) return
+        if (mutable.value.inbox) {
+            val packet = runCatching { JSONObject(bytes.decodeToString(throwOnInvalidSequence = true)) }.getOrNull()
+            if (packet != null && packet.optInt("v") == 1 && packet.optString("type") == "wristkit.inbox.get") {
+                val epoch = inboxEpoch
+                runCatching {
+                    withTimeout(6000L) {
+                        check(Wearable.getAuthApi(app).checkPermission(id, Permission.DEVICE_MANAGER).resultOrThrow() == true)
+                        if (!active() || epoch != inboxEpoch || !mutable.value.inbox) return@withTimeout
+                        val reply = relay.respond(id,packet) ?: return@withTimeout
+                        viewedAt = android.os.SystemClock.elapsedRealtime()
+                        if (reply.size <= 1024) Wearable.getMessageApi(app).sendMessage(id,reply).resultOrThrow()
+                    }
+                }
+                return
+            }
+        }
         val req = WristKitMessages.request(bytes)
         if (req == null) {
             val batch = WatchTrail.parse(bytes, System.currentTimeMillis())
@@ -188,6 +259,7 @@ class WristKitClient(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun stop() {
+        if (mutable.value.inbox) inbox(false)
         (app as BridgeApp).releaseXms(this)
         generation++
         operation?.cancel()

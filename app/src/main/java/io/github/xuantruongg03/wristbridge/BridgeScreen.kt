@@ -109,7 +109,7 @@ internal fun BridgeScreen(
                         val route = detail?.name ?: section.name
                         pages.SaveableStateProvider(route) {
                             when (detail) {
-                                Detail.ALERTS -> AlertScreen(state, probe, cancel, ::back) { go(Section.WATCH) }
+                                Detail.ALERTS -> AlertScreen(state, client, xms, probe, cancel, ::back) { go(Section.WATCH) }
                                 Detail.PERSONAL -> PersonalScreen(client, xms, ::back) { detail = Detail.KIT }
                                 Detail.KIT -> WristKitScreen(state, client, xms, { go(Section.WATCH); pickFile() }, ::back) { go(Section.WATCH) }
                                 Detail.LOG -> Column(Modifier.padding(horizontal = 18.dp)) {

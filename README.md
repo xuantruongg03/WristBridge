@@ -8,13 +8,15 @@ Tìm đường trên Android 8 trở lên. Xem bản đồ trên **Xiaomi Watch 
 
 Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên kết luôn trỏ tới bản phát hành mới nhất. Muốn giữ đúng một phiên bản, chọn tệp trong [lịch sử phát hành](https://github.com/xuantruongg03/WristBridge/releases).
 
-> **Bản 1.1.6** · Mở **Mặt số → 12 con giáp → Cài lên đồng hồ** để dùng Mochi 2.5 trên Xiaomi Watch S5 46 mm Global. Thú chớp mắt, nghiêng đầu theo nhịp thở và khép mắt khi được xoa đầu. [Video 12 con giáp](https://github.com/xuantruongg03/WristBridge/releases/latest/download/Mochi.mp4) · [Hướng dẫn cài](docs/tien-ich.md)
+> **Bản 1.2.0 · Zalo, Messenger và cuộc gọi trên S5 Global**. Mở **Tiện ích → Thông báo trên S5 → Qua Mi Fitness**. Chọn WristBridge trong danh sách thông báo ứng dụng của Mi Fitness rồi gửi thử. Để xem và trả lời nhanh, cập nhật WristKit trên đồng hồ. Nút thao tác tùy thuộc thông báo gốc. [Hướng dẫn và cách kiểm tra](docs/thong-bao.md)
+>
+> Mở **Mặt số → 12 con giáp → Cài lên đồng hồ** để dùng Mochi 2.5 trên Xiaomi Watch S5 46 mm Global. Thú chớp mắt, nghiêng đầu theo nhịp thở và khép mắt khi được xoa đầu. [Video 12 con giáp](https://github.com/xuantruongg03/WristBridge/releases/latest/download/Mochi.mp4) · [Hướng dẫn cài](docs/tien-ich.md)
 >
 > Mở **Bản đồ → Đồng hồ → Thu phóng mặc định**. Chạm một trong năm mức từ 0,5× đến 2× để xem thử rồi chọn **Lưu mặc định**. Mỗi mẫu đồng hồ giữ một mức riêng cho các chuyến sau. [So sánh mức thu phóng](docs/dan-duong.md#thu-phóng-mặc-định)
 >
 > Bản đồ tự phóng gần khi sắp rẽ hoặc vào cua. Mở **Bản đồ → ⋮ → Nền bản đồ** để chọn đường phố sáng, tối, tự động hoặc vệ tinh. [Xem trước trên S5](docs/dan-duong.md#nền-bản-đồ)
 >
-> Nếu S5 đã có **WristKit 1.1.3, mã 35**, chỉ cần cập nhật APK. Lần đầu cài đặt, chọn mẫu tại **Bản đồ → Đồng hồ → Đổi**, sau đó vào **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài**. [Tiết kiệm pin và lộ trình phát triển](docs/lo-trinh.md)
+> Để dùng Hộp thư, cần **WristKit 1.2.0, mã 36** trong APK. Khi cài hoặc cập nhật, chọn mẫu tại **Bản đồ → Đồng hồ → Đổi**, sau đó vào **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài**. [Tiết kiệm pin và lộ trình phát triển](docs/lo-trinh.md)
 
 **Tìm đường không dùng Google** · Mở **Bản đồ**, chọn đích rồi chạm một tuyến xám hoặc thẻ quãng đường. Nét xanh là tuyến được chọn. Chọn **Kéo chỉnh tuyến** để đi qua một điểm. Muốn giữ đường vừa chọn, bật **Khóa tuyến** trước khi bắt đầu. Xem [tùy chọn tuyến và bản đồ ngoại tuyến](docs/dan-duong.md#tìm-đường).
 
@@ -95,6 +97,7 @@ WristBridge dùng thứ tự các điểm trong liên kết và tự tính đư�
 
 ## Thay đổi gần đây
 
+- **1.2.0** thêm chuyển thông báo Zalo, Messenger và cuộc gọi đến qua Mi Fitness. WristKit 1.2.0 có Hộp thư, bốn câu trả lời nhanh và xác nhận nhận hoặc từ chối cuộc gọi khi Android hỗ trợ. Mặc định tắt, điều khiển chỉ bật theo phiên. Chưa xác minh trên S5 Global thật. [Thiết lập Hộp thư](docs/thong-bao.md)
 - **1.1.6** tích hợp sẵn Mochi 2.5. Nhấn giữ mặt chính trên S5 để chọn sau khi cài. Điểm thân thiết và khẩu phần lưu riêng theo mã mặt số. Giữ nguyên gấu trúc Mochi 1.10, RPK và ZAB.
 - **1.1.5** thêm xem trước và lưu mức thu phóng cho từng mẫu đồng hồ trên Android. Xiaomi nhận mức mới khi cập nhật ảnh. Amazfit dùng mã WB4 trên ZAB 1.1.5 để chuyển tuyến và mức đã lưu. Các nút trên đồng hồ chỉ chỉnh tạm thời.
 - **1.1.4** tự chỉnh tỉ lệ theo khoảng cách đến giao lộ, vòng xuyến và khúc cua. S5 tính cả độ trễ gửi ảnh. Điện thoại và Xiaomi có nền đường phố sáng, tối và tự động theo giờ. Trên Amazfit, chọn nền sáng, tối hoặc vệ tinh trong Zepp.

@@ -101,7 +101,7 @@ internal class DirectAlerts(private val clock: () -> Long = System::currentTimeM
     }
 
     companion object {
-        private val privateText = Regex(
+        internal val privateText = Regex(
             """(?i)(?:otp|2fa|passcode|password|verification|security code|sign.in code|login code|authenticat|mật khẩu|mã (?:pin|xác|bảo|đăng|giao|dùng)|giao dịch|số dư|(?:\p{Nd}[\s.\-]*){4})"""
         )
         private fun String.clean(limit: Int) = replace(Regex("""[\p{Cc}\p{Cf}]+"""), " ").trim()

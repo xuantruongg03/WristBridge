@@ -50,13 +50,17 @@ Tab **Đồng hồ → Chọn tệp** vẫn nhận tệp .rpk hoặc .face từ 
 
 Khi bật XMS, ứng dụng kiểm tra quyền DEVICE_MANAGER, ứng dụng đã cài và người gửi. Phản hồi gồm mức pin, sạc, nhiệt độ pin nếu có, loại mạng, dung lượng trống và tiết kiệm pin. WristKit từ 0.8.2 đã bỏ tỷ giá. Chỉ khi bản WristKit cũ yêu cầu tỷ giá qua cầu nối thủ công, Android mới gọi HTTPS cố định đến Frankfurter với VND và 8 mã ngoại tệ. Các trường pin, tên thiết bị, ZIP, AuthKey và nội dung học không gửi tới dịch vụ tỷ giá. Không nhận URL từ đồng hồ. Nếu có lỗi, WristKit có thể dùng bảng đã lưu.
 
+## Thông báo qua Mi Fitness
+
+Từ bản 1.2.0, vào **Tiện ích → Thông báo trên S5 → Qua Mi Fitness** để chọn Zalo, Messenger và cuộc gọi. Có thể gửi thử trước khi cài RPK. Muốn trả lời nhanh hoặc thao tác với cuộc gọi, cập nhật WristKit 1.2.0 và mở Hộp thư. Chỉ có các nút do thông báo gốc hỗ trợ. [Các bước thiết lập và xử lý lỗi](thong-bao.md)
+
 ## Chuyển thông báo trực tiếp từ Android
 
-1. Chọn đúng S5 đã ghép đôi và lưu AuthKey. Vào **Tiện ích → Thông báo trên S5**. Cấp quyền truy cập thông báo cho WristBridge trong Android nếu đồng ý. Đây là quyền rộng. Mặc định tắt chuyển tiếp và chưa chọn ứng dụng nào.
+1. Chọn đúng S5 đã ghép đôi và lưu AuthKey. Vào **Tiện ích → Thông báo trên S5 → Bluetooth trực tiếp**. Cấp quyền truy cập thông báo cho WristBridge trong Android nếu đồng ý. Đây là quyền rộng. Mặc định tắt chuyển tiếp và chưa chọn ứng dụng nào.
 2. Chọn các ứng dụng có biểu tượng trong trình khởi chạy và mức nội dung hiển thị. Mặc định chỉ có tên ứng dụng. Tránh chọn ngân hàng, quản lý mật khẩu và ứng dụng xác thực. Bộ lọc bỏ qua nhiều dạng mã nhạy cảm nhưng có thể bỏ sót. Bỏ qua hồ sơ công việc, tin ẩn, thông báo liên tục, thông báo nhóm tổng hợp và cập nhật trùng cùng mã.
 3. Bấm **Kết nối trực tiếp** nếu chưa kết nối. Bước này dừng XMS. Khi kênh bận, tạm ngắt Mi Fitness và Notify. Không cần xóa dữ liệu, hủy ghép đôi hay cài WristKit. Sau xác thực, chọn **Bật cho phiên này → Gửi thử**. Kiểm tra cả màn hình và danh sách thông báo trên S5. Phản hồi Bluetooth chỉ xác nhận đã nhận khung dữ liệu. Firmware, quyền hiển thị hoặc chế độ Không làm phiền có thể ảnh hưởng kết quả.
 4. Khi bật, dịch vụ tiền cảnh giữ kênh qua Bluetooth. Không chuyển trong lúc cài tệp. Chỉ đọc bài đăng mới nằm trong lựa chọn, giữ tối đa 8 tin chờ trong RAM trong 20 giây, không lưu hoặc ghi nội dung vào nhật ký. Tin đã đến đồng hồ có thể còn trên đó. Mất phiên thì phải bật lại. Không tự bật khi khởi động máy.
-5. Chọn **Tắt chuyển thông báo** hoặc **Ngắt kết nối**. Có thể thu hồi quyền qua **Đã cấp quyền · Quản lý**. Chưa hỗ trợ trả lời, đồng bộ xóa hoặc bật sáng màn hình bắt buộc.
+5. Chọn **Tắt chuyển thông báo** hoặc **Ngắt kết nối**. Có thể thu hồi quyền qua **Đã cấp quyền · Quản lý**. Chế độ Bluetooth trực tiếp chưa hỗ trợ trả lời, đồng bộ xóa hoặc bật sáng màn hình bắt buộc.
 
 ## Ghi GPS trên S5 và dữ liệu cũ
 
