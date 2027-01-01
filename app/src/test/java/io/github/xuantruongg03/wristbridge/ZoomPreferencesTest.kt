@@ -26,6 +26,19 @@ class ZoomPreferencesTest {
         } as SharedPreferences
     }
 
+    @Test fun noImplicitModelForANewPhoneAndRespectExistingProfiles() {
+        val file = mutableMapOf<String, Any>()
+        val prefs = reopen(file)
+        val models = listOf(WatchModels.s5, WatchModel("Amazfit Cheetah (Round)", "Amazfit", "Zepp", "", WatchMode.ZEPP))
+        assertEquals(WatchModels.unselected, WatchModels.restore(models,prefs))
+        WatchModels.saveZoom(prefs,WatchModels.s5.name,1)
+        assertEquals(WatchModels.s5, WatchModels.restore(models,prefs))
+        file["zepp"] = true
+        assertEquals(models.last(), WatchModels.restore(models,prefs))
+        file["watchModel"] = "unavailable"
+        assertEquals(WatchModels.unselected, WatchModels.restore(models,prefs))
+    }
+
     @Test fun eachModelRetainsItsSavedScaleWhenReopened() {
         val file = mutableMapOf<String, Any>()
         val phone = reopen(file)

@@ -97,7 +97,7 @@ internal class DirectAlerts(private val clock: () -> Long = System::currentTimeM
         sending = null
         val s = mutable.value
         mutable.value = s.copy(acknowledged = s.acknowledged + if (ack) 1 else 0,
-            result = if (ack) "S5 đã nhận gói Bluetooth. Hãy kiểm tra màn hình đồng hồ." else "Chưa xác nhận gói thông báo.")
+            result = if (ack) "Đồng hồ đã nhận gói Bluetooth. Hãy kiểm tra màn hình đồng hồ." else "Chưa xác nhận gói thông báo.")
     }
 
     companion object {

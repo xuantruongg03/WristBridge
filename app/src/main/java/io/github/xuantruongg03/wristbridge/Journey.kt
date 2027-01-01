@@ -14,7 +14,7 @@ internal data class Position(val lat: Double, val lon: Double) {
     }
 }
 
-internal enum class FixSource(val label: String) { PHONE("GPS điện thoại"), WATCH("Đồng hồ S5") }
+internal enum class FixSource(val label: String) { PHONE("GPS điện thoại"), WATCH("GPS đồng hồ") }
 
 internal data class Fix(
     val at: Long, val point: Position, val accuracy: Float, val session: Long,

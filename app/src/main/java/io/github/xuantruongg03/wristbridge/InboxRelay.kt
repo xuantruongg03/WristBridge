@@ -123,7 +123,7 @@ internal class InboxRelay(private val app: BridgeApp) {
         val sent = publish(next, quiet)
         mutable.value = mutable.value.let { it.copy(count = it.count + 1, note = when {
             !sent -> "Chưa đăng được thông báo. Kiểm tra quyền gửi và kênh trên Android."
-            else -> "Điện thoại đã đăng thông báo. Kiểm tra trên S5."
+            else -> "Điện thoại đã đăng thông báo. Kiểm tra trên đồng hồ."
         }) }
         changed?.invoke()
     }
@@ -211,7 +211,7 @@ internal class InboxRelay(private val app: BridgeApp) {
         val card = e.card
         val channel = if (card.ring) RING else CHAT
         manager.createNotificationChannel(NotificationChannel(channel,
-            if (card.ring) "S5 · Cuộc gọi đến" else "S5 · Tin nhắn", NotificationManager.IMPORTANCE_HIGH))
+            if (card.ring) "Đồng hồ · Cuộc gọi đến" else "Đồng hồ · Tin nhắn", NotificationManager.IMPORTANCE_HIGH))
         if (!manager.areNotificationsEnabled() || manager.getNotificationChannel(channel)?.importance == 0) return false
         val heading = if (card.app==card.title) card.app else card.app+" · "+card.title
         val b = Notification.Builder(app,channel).setSmallIcon(R.drawable.inbox_alert)
@@ -226,7 +226,7 @@ internal class InboxRelay(private val app: BridgeApp) {
     }.getOrDefault(false)
 
     fun test() {
-        val test = InboxCard("WristBridge","Thử trên S5","Bật thông báo WristBridge trong Mi Fitness.",false,false,false,false)
+        val test = InboxCard("WristBridge","Thông báo thử","Đã nhận tin thử từ WristBridge.",false,false,false,false)
         val sample = InboxEntry("sample",app.packageName,0,now()+20000,test,"test")
         val preview = policy.enabled && listener != null && changed != null
         if (preview) {
@@ -236,8 +236,8 @@ internal class InboxRelay(private val app: BridgeApp) {
         }
         val ok = publish(sample)
         note(when {
-            ok && preview -> "Đã đăng tin thử. Mở Hộp thư trên S5 trong 20 giây để kiểm tra."
-            ok -> "Đã đăng tin thử. Kiểm tra S5 và danh sách ứng dụng trong Mi Fitness."
+            ok && preview -> "Đã đăng tin thử. Mở Hộp thư trên đồng hồ trong 20 giây để kiểm tra."
+            ok -> "Đã đăng tin thử. Kiểm tra đồng hồ và quyền thông báo trong ứng dụng ghép đôi."
             preview -> "Có tin thử trong Hộp thư trong 20 giây. Kênh thông báo Android đang tắt."
             else -> "Chưa đăng được. Kiểm tra thông báo của WristBridge trên Android."
         })

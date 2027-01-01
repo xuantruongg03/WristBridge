@@ -174,7 +174,7 @@ internal class SppTransport(
             if (reply?.type == 7 && reply.id == 0 && reply.packet.has(100)) return false
             if (frame.seq == seq && frame.type == 1) return true
             // Losing an L1 sequence could disrupt later transfers. End the session on a NACK.
-            if (frame.seq == seq && frame.type == 0) throw WatchFailure("S5 từ chối khung thông báo.")
+            if (frame.seq == seq && frame.type == 0) throw WatchFailure("Đồng hồ từ chối khung thông báo.")
         }
         throw SocketTimeoutException()
     }

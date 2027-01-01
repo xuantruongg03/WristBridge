@@ -229,7 +229,7 @@ private fun WatchScreen(
             if (!state.busy && (state.issue != null || state.completed)) item { Result(state) }
             if (state.installed && BundledKit.matches(state.rpk)) {
                 item { InfoCard("WristKit đã sẵn sàng",
-                    "Giữ bản mới nhất trên S5. Chờ Mi Fitness kết nối lại, mở biểu tượng bản đồ trong WristKit rồi chọn thẻ Bản đồ ở thanh dưới.") }
+                    "Giữ bản mới nhất trên đồng hồ. Chờ Mi Fitness kết nối lại, mở biểu tượng bản đồ trong WristKit rồi chọn thẻ Bản đồ ở thanh dưới.") }
             } else if (state.installed) {
                 item { InfoCard("Cài đặt thành công", if (state.rpk?.isFace == true)
                     when (val revision = state.rpk?.versionName) {
@@ -242,7 +242,7 @@ private fun WatchScreen(
                         "1.3", "1.4" -> "Nhấn giữ mặt chính và chọn Mochi $revision. Chạm gấu 1 lần để vuốt ve, 2 lần để cho ăn, 3 lần để chơi bóng. " +
                             "Vuốt ngang để vẫy tay, lên để nhảy hoặc xuống để chạy ra xa. Bật AOD theo mặt chính để xem đồng hồ kim."
                         "1.2" -> "Nhấn giữ mặt chính, chọn Mochi 1.2 rồi tắt và bật màn hình để gấu thức dậy."
-                        else -> "Nhấn giữ mặt đồng hồ chính trên S5 và chọn Mochi nếu mặt chưa đổi."
+                        else -> "Nhấn giữ mặt đồng hồ chính và chọn Mochi nếu mặt chưa đổi."
                     }
                 else "Đã xác nhận ${state.rpk?.name.orEmpty()} trên đồng hồ.") }
             }
@@ -425,11 +425,7 @@ private fun Hero(state: ProbeState) {
         ) {
             Text(state.version?.let { "BLUETOOTH  ·  SPP $it" } ?: "BLUETOOTH CLASSIC", fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = Mint)
             Text(
-                when {
-                    state.selected == null -> "Đồng hồ"
-                    state.selected?.suggested == true -> "Watch S5"
-                    else -> state.selected?.name.orEmpty()
-                },
+                state.selected?.name?.takeIf { it.isNotBlank() } ?: "Đồng hồ",
                 maxLines = 2, overflow = TextOverflow.Ellipsis, color = Color.White,
                 fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 32.sp,
                 modifier = Modifier.padding(vertical = if (compact) 5.dp else 12.dp)
@@ -461,7 +457,7 @@ private fun DeviceRow(item: PairedDevice, selected: Boolean, enabled: Boolean, o
         Column(Modifier.weight(1f)) {
             Text(item.name, color = c.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                (if (item.suggested) "Khớp tên Watch S5" else "Đã ghép đôi") + "  ·  …" + item.id.takeLast(5),
+                (if (item.suggested) "Khớp mẫu hỗ trợ" else "Đã ghép đôi") + "  ·  …" + item.id.takeLast(5),
                 fontSize = 13.sp, color = c.onSurfaceVariant
             )
         }

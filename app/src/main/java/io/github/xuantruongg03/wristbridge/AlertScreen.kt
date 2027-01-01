@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,6 +29,13 @@ internal fun AlertScreen(state: ProbeState, client: WristKitClient, xms: WristKi
     val context = LocalContext.current
     val host = context.applicationContext as BridgeApp
     val manager = host.alerts
+    val models = remember { WatchModels.read(context) }
+    val prefs = remember { host.getSharedPreferences("inbox_v1", 0) }
+    var model by remember {
+        val planner = host.getSharedPreferences("planner", 0)
+        mutableStateOf(WatchModels.noticeModel(models, prefs.getString("watch", null),
+            WatchModels.restore(models, planner)))
+    }
     val mode by manager.status.collectAsStateWithLifecycle()
     val target = state.selected?.takeIf { it.suggested }
     val ready = state.ready && target != null
@@ -59,19 +67,30 @@ internal fun AlertScreen(state: ProbeState, client: WristKitClient, xms: WristKi
     }
     val colors = MaterialTheme.colorScheme
     Column(Modifier.padding(horizontal = 18.dp)) {
-        PageHeader("Thông báo trên S5", back)
+        PageHeader("Thông báo trên đồng hồ", back)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)) {
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WatchPicker(models, model, model.alertSubtitle) { next ->
+                    if (model != next) {
+                        if (xms.inbox || xms.waiting || xms.devices.isNotEmpty()) client.stop()
+                        if (mode.active) manager.stop()
+                        direct = false
+                        model = next
+                        prefs.edit { putString("watch", next.name) }
+                    }
+                }
+            }
+            if (model.directNotices || mode.active || direct) item {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = !direct, onClick = { direct = false },
-                        label = { Text("Qua Mi Fitness") })
+                        label = { Text("Qua ${model.companion}") })
                     FilterChip(selected = direct, onClick = { direct = true },
                         label = { Text("Bluetooth trực tiếp") })
                 }
             }
             if (!direct) {
-                item { InboxSettings(client,xms,state.busy,mode.listening,grant,refresh) }
+                item { InboxSettings(client,xms,state.busy,mode.listening,grant,refresh,model) }
                 return@LazyColumn
             }
             item {
@@ -80,10 +99,10 @@ internal fun AlertScreen(state: ProbeState, client: WristKitClient, xms: WristKi
                         Text(if (mode.active) "Đang chuyển · ${mode.acknowledged} gói đã nhận" else "Bluetooth trực tiếp",
                             style = MaterialTheme.typography.titleMedium)
                         Text(when {
-                            target == null || state.keyStatus != KeyStatus.READY -> "Chọn Watch S5 và lưu AuthKey trong tab Đồng hồ."
+                            target == null || state.keyStatus != KeyStatus.READY -> "Chọn đồng hồ tương thích và lưu AuthKey trong tab Đồng hồ."
                             ready -> "${target.name} · Đã xác thực"
                             state.busy -> state.session?.title ?: "Đang kết nối"
-                            else -> "Kết nối S5 trực tiếp sẽ dừng kênh XMS. Nếu kênh bận, tạm ngắt Mi Fitness và Notify."
+                            else -> "Kết nối trực tiếp sẽ dừng kênh XMS. Nếu kênh bận, tạm ngắt Mi Fitness và Notify."
                         }, style = MaterialTheme.typography.bodyMedium)
                         if (mode.active) {
                             if (mode.result.isNotBlank()) Text(mode.result, style = MaterialTheme.typography.bodySmall)
@@ -106,7 +125,7 @@ internal fun AlertScreen(state: ProbeState, client: WristKitClient, xms: WristKi
             }
             item {
                 Text("Quyền đọc thông báo", style = MaterialTheme.typography.titleMedium)
-                Text("Android cấp quyền xem thông báo trên máy. WristBridge chỉ chuyển tin mới từ ứng dụng đã chọn, không lưu nội dung. Tin có thể còn trên S5 sau khi tắt. Bộ lọc mã xác thực có thể bỏ sót.",
+                Text("Android cấp quyền xem thông báo trên máy. WristBridge chỉ chuyển tin mới từ ứng dụng đã chọn, không lưu nội dung. Tin có thể còn trên đồng hồ sau khi tắt. Bộ lọc mã xác thực có thể bỏ sót.",
                     style = MaterialTheme.typography.bodyMedium)
                 TextButton(onClick = {
                     problem = runCatching { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }.isFailure

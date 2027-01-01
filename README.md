@@ -8,7 +8,7 @@ Tìm đường trên Android 8 trở lên. Xem bản đồ trên **Xiaomi Watch 
 
 Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên kết luôn trỏ tới bản phát hành mới nhất. Muốn giữ đúng một phiên bản, chọn tệp trong [lịch sử phát hành](https://github.com/xuantruongg03/WristBridge/releases).
 
-> **Bản 1.2.0 · Zalo, Messenger và cuộc gọi trên S5 Global**. Mở **Tiện ích → Thông báo trên S5 → Qua Mi Fitness**. Chọn WristBridge trong danh sách thông báo ứng dụng của Mi Fitness rồi gửi thử. Để xem và trả lời nhanh, cập nhật WristKit trên đồng hồ. Nút thao tác tùy thuộc thông báo gốc. [Hướng dẫn và cách kiểm tra](docs/thong-bao.md)
+> **Bản 1.2.1 · Zalo, Messenger và cuộc gọi trên đồng hồ**. Mở **Tiện ích → Thông báo trên đồng hồ**. Chọn mẫu, bật chuyển thông báo WristBridge trong ứng dụng ghép đôi của hãng rồi gửi thử. Hộp thư và trả lời nhanh cần đồng hồ tương thích với WristKit và XMS. Nút thao tác tùy thuộc thông báo gốc. [Hướng dẫn và cách kiểm tra](docs/thong-bao.md)
 >
 > Mở **Mặt số → 12 con giáp → Cài lên đồng hồ** để dùng Mochi 2.5 trên Xiaomi Watch S5 46 mm Global. Thú chớp mắt, nghiêng đầu theo nhịp thở và khép mắt khi được xoa đầu. [Video 12 con giáp](https://github.com/xuantruongg03/WristBridge/releases/latest/download/Mochi.mp4) · [Hướng dẫn cài](docs/tien-ich.md)
 >
@@ -16,7 +16,7 @@ Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên
 >
 > Bản đồ tự phóng gần khi sắp rẽ hoặc vào cua. Mở **Bản đồ → ⋮ → Nền bản đồ** để chọn đường phố sáng, tối, tự động hoặc vệ tinh. [Xem trước trên S5](docs/dan-duong.md#nền-bản-đồ)
 >
-> Để dùng Hộp thư, cần **WristKit 1.2.0, mã 36** trong APK. Khi cài hoặc cập nhật, chọn mẫu tại **Bản đồ → Đồng hồ → Đổi**, sau đó vào **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài**. [Tiết kiệm pin và lộ trình phát triển](docs/lo-trinh.md)
+> Để dùng Hộp thư, cần **WristKit 1.2.1, mã 37** trong APK. Khi cài hoặc cập nhật, chọn mẫu tại **Bản đồ → Đồng hồ → Đổi**, sau đó vào **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài**. [Tiết kiệm pin và lộ trình phát triển](docs/lo-trinh.md)
 
 **Tìm đường không dùng Google** · Mở **Bản đồ**, chọn đích rồi chạm một tuyến xám hoặc thẻ quãng đường. Nét xanh là tuyến được chọn. Chọn **Kéo chỉnh tuyến** để đi qua một điểm. Muốn giữ đường vừa chọn, bật **Khóa tuyến** trước khi bắt đầu. Xem [tùy chọn tuyến và bản đồ ngoại tuyến](docs/dan-duong.md#tìm-đường).
 
@@ -51,7 +51,7 @@ Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên
 ### Xiaomi Watch S5
 
 - **Cài lần đầu**. Ghép S5 trong Mi Fitness. Tại **Đồng hồ**, chọn đúng S5, đọc hướng dẫn trong **Nhập AuthKey** nếu chưa lưu khóa. Chọn **Cài / cập nhật WristKit → Kiểm tra và cài**. Giữ kín khóa và nhật ký. Chờ đồng hồ xác nhận hoàn tất.
-- **Dùng hằng ngày**. Khi kết nối trực tiếp đã đóng, chờ Mi Fitness đồng bộ rồi chọn **Đồng hồ → Mở bản đồ S5 qua Mi Fitness**. Nếu chưa thấy bảng chỉ dẫn lớn, kiểm tra phiên bản WristKit trên đồng hồ và cập nhật từ APK.
+- **Dùng hằng ngày**. Khi kết nối trực tiếp đã đóng, chờ Mi Fitness đồng bộ rồi chọn **Đồng hồ → Mở bản đồ trên đồng hồ**. Nếu chưa thấy bảng chỉ dẫn lớn, kiểm tra phiên bản WristKit trên đồng hồ và cập nhật từ APK.
 - **Chỉnh bản đồ** · Khi dẫn đường hoặc mô phỏng, mũi tên trắng đứng yên ở tâm và hướng lên. Bản đồ, tuyến xanh và điểm cảnh báo xoay cùng nhau bên dưới. Muốn xem Bắc, chạm bản đồ rồi chọn **Theo hướng đi**. Chạm vùng trống để quay về dẫn đường. Trên Android, kéo bản đồ để xem xung quanh và chạm nút GPS để ghim lại.
 
 [Hướng dẫn S5 từng bước, kèm ảnh và xử lý sự cố](docs/xiaomi.md)
@@ -97,6 +97,7 @@ WristBridge dùng thứ tự các điểm trong liên kết và tự tính đư�
 
 ## Thay đổi gần đây
 
+- **1.2.1** thêm bộ chọn mẫu trong mục thông báo và mở ứng dụng ghép đôi tương ứng. Lối tắt bản đồ giữ mẫu đã chọn. Màn hình chung dùng tên thiết bị, tên mẫu cụ thể chỉ xuất hiện trong danh sách và thông tin tương thích.
 - **1.2.0** thêm chuyển thông báo Zalo, Messenger và cuộc gọi đến qua Mi Fitness. WristKit 1.2.0 có Hộp thư, bốn câu trả lời nhanh và xác nhận nhận hoặc từ chối cuộc gọi khi Android hỗ trợ. Mặc định tắt, điều khiển chỉ bật theo phiên. Chưa xác minh trên S5 Global thật. [Thiết lập Hộp thư](docs/thong-bao.md)
 - **1.1.6** tích hợp sẵn Mochi 2.5. Nhấn giữ mặt chính trên S5 để chọn sau khi cài. Điểm thân thiết và khẩu phần lưu riêng theo mã mặt số. Giữ nguyên gấu trúc Mochi 1.10, RPK và ZAB.
 - **1.1.5** thêm xem trước và lưu mức thu phóng cho từng mẫu đồng hồ trên Android. Xiaomi nhận mức mới khi cập nhật ảnh. Amazfit dùng mã WB4 trên ZAB 1.1.5 để chuyển tuyến và mức đã lưu. Các nút trên đồng hồ chỉ chỉnh tạm thời.

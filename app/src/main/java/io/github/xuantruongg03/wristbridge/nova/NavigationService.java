@@ -43,7 +43,7 @@ public final class NavigationService extends Service implements LocationListener
     try {
       startForegroundService(new Intent(this, NavigationService.class));
       foreground(
-          "Google Maps → S5 · Đang chuyển chỉ dẫn",
+          "Google Maps → Đồng hồ · Đang chuyển chỉ dẫn",
           android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
       MapsRelay.owner = this;
       link.turn("Đang chờ Google Maps");

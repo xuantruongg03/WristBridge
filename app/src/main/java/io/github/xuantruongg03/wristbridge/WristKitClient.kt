@@ -31,7 +31,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 data class WristKitStatus(
-    val note: String = "Mở Mi Fitness và kết nối S5 trước khi bật XMS.",
+    val note: String = "Mở Mi Fitness và kết nối đồng hồ trước khi bật XMS.",
     val devices: List<String> = emptyList(),
     val running: Boolean = false,
     val waiting: Boolean = false,
@@ -106,8 +106,8 @@ class WristKitClient(private val app: Application) : AndroidViewModel(app) {
                 withTimeout(7000) { Wearable.getNodeApi(app).launchWearApp(id,"/Inbox").resultOrThrow() }
             }.isSuccess
             if (epoch == inboxEpoch) mutable.value = mutable.value.copy(note = if (launched)
-                "Đã yêu cầu mở Hộp thư. Nếu chưa thấy, mở trong WristKit trên S5."
-                else "Trên S5, mở WristKit → Hộp thư.")
+                "Đã yêu cầu mở Hộp thư. Nếu chưa thấy, mở trong WristKit trên đồng hồ."
+                else "Trên đồng hồ, mở WristKit → Hộp thư.")
         }
     }
 
@@ -128,9 +128,9 @@ class WristKitClient(private val app: Application) : AndroidViewModel(app) {
                     node.id to "${i + 1} · ${node.name?.take(54)?.ifBlank { null } ?: "Đồng hồ"}"
                 }
                 mutable.value = if (nodes.isEmpty()) WristKitStatus("Mi Fitness chưa trả về đồng hồ. Hãy kiểm tra kết nối và thử lại.")
-                    else WristKitStatus("Chọn S5 để cấp quyền và bật cầu nối.", devices = nodes.map { it.second })
+                    else WristKitStatus("Chọn đồng hồ để cấp quyền và bật cầu nối.", devices = nodes.map { it.second })
             } catch (_: Exception) {
-                if (token == generation) mutable.value = WristKitStatus("Không truy cập được XMS. Mở Mi Fitness, kiểm tra phiên bản và kết nối S5.")
+                if (token == generation) mutable.value = WristKitStatus("Không truy cập được XMS. Mở Mi Fitness, kiểm tra phiên bản và kết nối đồng hồ.")
             }
         }
     }
@@ -211,12 +211,12 @@ class WristKitClient(private val app: Application) : AndroidViewModel(app) {
                             } catch (cancel: CancellationException) { throw cancel }
                             catch (_: Exception) { false }
                             if (!active()) return@withTimeout
-                            mutable.value = mutable.value.copy(note = if (saved) "Đã lưu lô hành trình từ S5."
-                                else "Không lưu được lô hành trình. S5 vẫn giữ dữ liệu.")
+                            mutable.value = mutable.value.copy(note = if (saved) "Đã lưu lô hành trình từ đồng hồ."
+                                else "Không lưu được lô hành trình. Đồng hồ vẫn giữ dữ liệu.")
                             Wearable.getMessageApi(app).sendMessage(id, batch.receipt(saved)).resultOrThrow()
                         }
                     } catch (_: Exception) {
-                        if (active()) mutable.value = mutable.value.copy(note = "Chưa xác nhận đồng bộ. Thử lại trên S5.")
+                        if (active()) mutable.value = mutable.value.copy(note = "Chưa xác nhận đồng bộ. Thử lại trên đồng hồ.")
                     }
                 }
                 return

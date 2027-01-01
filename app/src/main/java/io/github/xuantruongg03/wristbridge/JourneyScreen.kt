@@ -299,7 +299,7 @@ internal fun JourneyScreen(openRequest: Int, client: WristKitClient, xms: WristK
             locating -> "Đang tìm vị trí…"
             notice != null -> notice
             fresh != null && centerHere -> "Điện thoại · ${time(fresh.at, zone)} · Chính xác ±${fresh.accuracy.toInt()} m"
-            watch -> track.last?.let { "S5 · ${track.samples} điểm · Lần cuối ${time(it.at, zone)} · ±${it.accuracy.toInt()} m" }
+            watch -> track.last?.let { "Đồng hồ · ${track.samples} điểm · Lần cuối ${time(it.at, zone)} · ±${it.accuracy.toInt()} m" }
             recording.message != null -> recording.message
             recording.active -> recording.last?.let { "Đã ghi lúc ${time(it.at, zone)} · Sai số ±${it.accuracy.toInt()} m" }
             else -> null
@@ -319,7 +319,7 @@ internal fun JourneyScreen(openRequest: Int, client: WristKitClient, xms: WristK
         }
         if (watch && !expanded) {
             Button(onClick = { sync = true }, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 50.dp),
-                shape = RoundedCornerShape(16.dp)) { Text("Đồng bộ từ S5") }
+                shape = RoundedCornerShape(16.dp)) { Text("Đồng bộ từ đồng hồ") }
         } else if (!watch && (!expanded || recording.active)) {
             Button(onClick = {
                 if (recording.active) repo.stop()
@@ -335,12 +335,12 @@ internal fun JourneyScreen(openRequest: Int, client: WristKitClient, xms: WristK
         }
     }
     if (sync) AlertDialog(
-        onDismissRequest = { sync = false }, title = { Text("Đồng bộ từ S5") },
+        onDismissRequest = { sync = false }, title = { Text("Đồng bộ từ đồng hồ") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("1. Dừng ghi trên S5. Ngắt kết nối trực tiếp trong WristBridge rồi kết nối lại Mi Fitness.")
-                Text("2. Chọn S5 qua XMS bên dưới. Trên đồng hồ, mở WristKit → Ghi GPS → XMS → Xác nhận.")
-                Text("3. Đợi số lô chờ trên S5 về 0 rồi chọn ngày cần xem. Chỉ các lô đã lưu trên máy mới được xóa tự động khỏi S5.")
+                Text("1. Dừng ghi trên đồng hồ. Ngắt kết nối trực tiếp trong WristBridge rồi kết nối lại Mi Fitness.")
+                Text("2. Chọn đồng hồ qua XMS bên dưới. Trên đồng hồ, mở WristKit → Ghi GPS → XMS → Xác nhận.")
+                Text("3. Đợi số lô chờ về 0 rồi chọn ngày cần xem. Chỉ các lô đã lưu trên máy mới được xóa tự động khỏi đồng hồ.")
                 Text(if (linkBusy) "Kênh trực tiếp đang bận." else xms.note, color = colors.primary)
                 if (xms.waiting) LinearProgressIndicator(Modifier.fillMaxWidth())
                 xms.devices.forEachIndexed { i, name ->

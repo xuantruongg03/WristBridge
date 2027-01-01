@@ -85,11 +85,12 @@ internal class Planner {
     var origin by mutableStateOf("")
     var target by mutableStateOf("")
     private lateinit var watches: List<WatchModel>
-    private var watch by mutableStateOf(WatchModels.s5)
+    private var watch by mutableStateOf(WatchModels.unselected)
     private var savedZoom by mutableIntStateOf(0)
 
     @Composable
     private fun ZoomSetting() {
+        if (watch == WatchModels.unselected) return
         WatchZoom(watch, savedZoom) { level ->
             WatchModels.saveZoom(host.getSharedPreferences("planner", 0), watch.name, level)
             savedZoom = level
@@ -105,9 +106,9 @@ internal class Planner {
         WatchModels.select(prefs, next)
         savedZoom = WatchModels.zoom(prefs, next.name)
     }
-    fun openWatch() {
-        if (!watch.xms) choose(WatchModels.s5)
+    fun openWatch(): Boolean {
         pane = Pane.Watch
+        return watch.xms
     }
 
     var profile by mutableStateOf("motorcycle")
@@ -864,13 +865,15 @@ internal class Planner {
                         }
                         ZoomSetting()
                         WatchSetupButton(initial = watch)
-                        if (watch.xms) {
+                        if (watch == WatchModels.unselected) {
+                            Text("Chọn đồng hồ để xem cách kết nối, bản đồ và cài đặt phù hợp.", color = colors.onSurfaceVariant)
+                        } else if (watch.xms) {
                             if (watch.mode == WatchMode.XMS) {
-                                Text("Chỉ dùng khi Mi Fitness nhận đồng hồ qua XMS và máy đã có WristKit tương thích. Không dùng bộ cài riêng của S5. Nếu thiếu XMS, hãy bật thông báo WristBridge trong Mi Fitness.",
+                                Text("Chỉ dùng khi Mi Fitness nhận đồng hồ qua XMS và máy đã có WristKit tương thích. Chỉ dùng bộ cài phù hợp với thiết bị. Nếu thiếu XMS, hãy bật thông báo WristBridge trong Mi Fitness.",
                                     color = colors.onSurfaceVariant, fontSize = 14.sp)
                             }
                             if (!connected) Button(host::watchLink, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
-                                Text(if (watch.mode == WatchMode.XMS) "Kiểm tra XMS và mở bản đồ" else "Mở trên S5 qua Mi Fitness")
+                                Text(if (watch.mode == WatchMode.XMS) "Kiểm tra XMS và mở bản đồ" else "Mở trên đồng hồ qua Mi Fitness")
                             }
                             Text(device, color = colors.primary, fontWeight = FontWeight.Medium)
                             if (connected && photoTiming.isNotEmpty() && (simulating || active)) {
@@ -943,7 +946,7 @@ internal class Planner {
                                         FilledTonalButton(host::preload, Modifier.fillMaxWidth()) {
                                             Text(if (preparing) "Hủy tải trước" else "Tải trước bản đồ lên đồng hồ")
                                         }
-                                        Text("Chờ đồng hồ nhận đủ tối đa 6 ảnh. S5 tự chuyển sang ảnh trực tiếp khi ảnh tải trước quá xa để thấy rõ giao lộ.",
+                                        Text("Chờ đồng hồ nhận đủ tối đa 6 ảnh. Đồng hồ tự chuyển sang ảnh trực tiếp khi ảnh tải trước quá xa để thấy rõ giao lộ.",
                                             fontSize = 13.sp, color = colors.onSurfaceVariant)
                                     }
                                 }

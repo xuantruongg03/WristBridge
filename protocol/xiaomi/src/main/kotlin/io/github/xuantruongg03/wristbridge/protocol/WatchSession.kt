@@ -114,7 +114,7 @@ private class SppSession(private val link: SppTransport, override val config: L1
         rpk.checkSnapshot()
         val dial = rpk.dial
         val suggested = if (dial != null) {
-            verify(!hasMochi(rpk), "Mã mặt ${dial.id} đã có trên S5. Giữ nguyên mặt hiện tại.")
+            verify(!hasMochi(rpk), "Mã mặt ${dial.id} đã có trên đồng hồ. Giữ nguyên mặt hiện tại.")
             dial.prepare(link.request(4, 4, dial.request(rpk.size)))
         } else prepareApp(rpk)
 

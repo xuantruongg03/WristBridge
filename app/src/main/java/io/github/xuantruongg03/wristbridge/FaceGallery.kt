@@ -84,7 +84,7 @@ internal fun FaceGallery(
                 }
             }
         }
-        Text("Sau khi cài, nhấn giữ mặt chính trên S5 để chọn Mochi. Để xem kim trắng, bật AOD theo mặt chính.",
+        Text("Sau khi cài, nhấn giữ mặt đồng hồ chính để chọn Mochi. Để xem kim trắng, bật AOD theo mặt chính.",
             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         Spacer(Modifier.height(6.dp))
     }
@@ -167,7 +167,7 @@ internal fun BundledFace.album(): List<FaceShot> {
     return animals.map { (image, animal) ->
         FaceShot(image, animal, "Chạm trán để thú khép mắt khi được xoa đầu, má trái để chào, má phải để cười, dưới cằm để nhảy. Chạm lịch để xem can chi năm.")
     } + FaceShot(ambient, "AOD · 12 con giáp",
-        "Kim trắng dịu, sáng hơn 12 vạch giờ. Thứ và ngày/tháng ở trên, pin ở dưới. Trên S5, bật AOD theo mặt chính.")
+        "Kim trắng dịu, sáng hơn 12 vạch giờ. Thứ và ngày/tháng ở trên, pin ở dưới. Bật AOD theo mặt chính.")
 }
 
 @Composable

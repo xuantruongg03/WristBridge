@@ -34,12 +34,12 @@ internal fun CompanionCard(state: ProbeState, install: (String) -> Unit) {
                         .putExtra("openS5", true).addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
                 }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !state.busy && !state.importing,
                     colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Ink)) {
-                    Text("Mở bản đồ S5 qua Mi Fitness")
+                    Text("Mở bản đồ trên đồng hồ")
                 }
             }
             Text(when {
-                state.ready -> "Ngắt kết nối trực tiếp trước khi mở bản đồ qua Mi Fitness."
-                device == null -> "Nếu đã cài WristKit, giữ Mi Fitness kết nối. Chỉ chọn thiết bị bên dưới khi cần cài hoặc cập nhật."
+                state.ready -> "Ngắt kết nối trực tiếp trước khi mở bản đồ."
+                device == null -> "Chọn mẫu trong Bản đồ → Đồng hồ. Danh sách Bluetooth bên dưới dùng để cài đặt trực tiếp."
                 state.importing -> "Đang kiểm tra tệp…"
                 !canInstall -> action.hint
                 else -> "Dùng Mi Fitness hằng ngày. Chỉ chuyển sang Bluetooth trực tiếp khi cài hoặc cập nhật."

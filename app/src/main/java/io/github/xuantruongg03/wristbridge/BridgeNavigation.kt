@@ -163,7 +163,7 @@ internal fun ToolsScreen(running: Boolean, open: (Detail) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Tiện ích", fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 16.dp))
         MenuRow("Hướng dẫn cài đồng hồ", "Xiaomi, Amazfit và các hãng khác", Icons.Default.Info) { guide.value = true }
-        MenuRow("Thông báo trên S5", "Zalo, Messenger, cuộc gọi và trả lời nhanh", Icons.Default.Notifications) { open(Detail.ALERTS) }
+        MenuRow("Thông báo trên đồng hồ", "Zalo, Messenger và cuộc gọi đến", Icons.Default.Notifications) { open(Detail.ALERTS) }
         MenuRow("Bộ sưu tập", "Mã 2FA, thẻ QR và đồng hồ thú cưng", Icons.Default.Lock) { open(Detail.PERSONAL) }
         MenuRow("WristKit", if (running) "Đang mở kênh XMS" else "Cài bản đi kèm và kết nối XMS", Icons.Default.Share) { open(Detail.KIT) }
         MenuRow("Thiết bị và kết nối", "Đổi đồng hồ, Mi Fitness và AuthKey", Icons.Default.Settings) { open(Detail.DEVICES) }

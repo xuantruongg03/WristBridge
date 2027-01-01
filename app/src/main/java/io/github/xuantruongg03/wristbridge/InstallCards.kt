@@ -47,7 +47,7 @@ internal fun FitnessBluetoothCard(access: MiFitnessAccess, locked: Boolean, stop
         Text(access.label, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
         val hint = when (access) {
             MiFitnessAccess.ALLOWED -> "Nếu khó kết nối, tạm chọn Quyền → Thiết bị ở gần → Không cho phép trong Mi Fitness. Quay lại đây để gửi tệp. Cấp lại quyền sau khi ngắt kết nối."
-            MiFitnessAccess.DENIED -> "Có thể thử kết nối S5. Sau khi gửi, ngắt kết nối rồi cho phép lại Thiết bị ở gần và mở Mi Fitness để đồng bộ."
+            MiFitnessAccess.DENIED -> "Có thể thử kết nối đồng hồ. Sau khi gửi, ngắt kết nối rồi cho phép lại Thiết bị ở gần và mở Mi Fitness để đồng bộ."
             MiFitnessAccess.STOPPED -> "Thử kết nối trước khi mở lại Mi Fitness. Nếu kênh vẫn bận, tạm tắt quyền Thiết bị ở gần của Mi Fitness trên Android 12 trở lên."
             MiFitnessAccess.DISABLED -> "Mở cài đặt để bật lại Mi Fitness khi bạn muốn đồng bộ."
             MiFitnessAccess.LEGACY -> "Nếu kênh bận, thử buộc dừng Mi Fitness trước khi kết nối. Mở lại để đồng bộ sau khi gửi."
@@ -170,7 +170,7 @@ internal fun ConfirmInstall(file: RpkPackage, device: PairedDevice, update: Bool
                     } else if (file.versionName == "2.2") {
                         Text("Mochi 2.2 có AOD 12 vạch giờ, thứ, ngày và pin. Bản này lưu tiến độ nuôi riêng với 2.1.")
                     } else if (file.versionName == "2.1") {
-                        Text("Mochi 2.1 có 12 con giáp, chuyển động tối đa 60 FPS khi chạm và giảm nhịp khi nghỉ. Tốc độ thực tế phụ thuộc S5. Tiến độ nuôi lưu riêng với bản 2.0.")
+                        Text("Mochi 2.1 có 12 con giáp, chuyển động tối đa 60 FPS khi chạm và giảm nhịp khi nghỉ. Tốc độ thực tế phụ thuộc thiết bị. Tiến độ nuôi lưu riêng với bản 2.0.")
                     } else if (file.versionName == "2.0") {
                         Text("Mochi 2.0 đổi chân dung theo địa chi của từng ngày. Chạm vào lịch để xem can chi năm âm. Mười hai con giáp dùng chung tiến độ, tách riêng với bản gấu trúc.")
                     } else if (file.versionName == "1.10") {
@@ -192,7 +192,7 @@ internal fun ConfirmInstall(file: RpkPackage, device: PairedDevice, update: Bool
                     } else if (file.versionName == "1.2") {
                         Text("Mochi tự thở, chớp mắt và nhìn quanh khi màn hình sáng. Bản 1.2 lưu tiến độ riêng với bản cũ.")
                     }
-                    Text("Đã đối chiếu mã băm. WristBridge sẽ kiểm tra danh sách mặt và chỉ truyền nếu S5 đồng ý. Không xóa mặt cũ.")
+                    Text("Đã đối chiếu mã băm. WristBridge sẽ kiểm tra danh sách mặt và chỉ truyền nếu đồng hồ đồng ý. Không xóa mặt cũ.")
                 } else if (connectFirst) {
                     if (match == FitnessMatch.PARTIAL || !device.suggested) {
                         Text("Hãy kiểm tra đúng đồng hồ. Tên hoặc địa chỉ chỉ khớp một phần.",

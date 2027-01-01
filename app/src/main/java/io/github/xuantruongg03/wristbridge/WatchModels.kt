@@ -33,6 +33,8 @@ internal data class WatchModel(
 ) {
     val xms get() = mode == WatchMode.S5 || mode == WatchMode.XMS
     val zepp get() = mode == WatchMode.ZEPP
+    val directNotices get() = mode == WatchMode.S5
+    val alertSubtitle get() = if (xms) "$companion · Thông báo và WristKit" else "$companion · Thông báo"
     val subtitle get() = when (mode) {
         WatchMode.S5 -> "Mi Fitness · Bản đồ WristKit"
         WatchMode.XMS -> "Mi Fitness · Thử kết nối XMS"
@@ -51,6 +53,14 @@ internal object WatchModels {
     private fun mi(name: String, mode: WatchMode) =
         WatchModel(name, "Xiaomi", "Mi Fitness", MI_FITNESS, mode)
     val s5 = mi("Xiaomi Watch S5 · 46 mm Global", WatchMode.S5)
+
+    val unselected = WatchModel("Chọn đồng hồ", "", "Ứng dụng ghép đôi", "")
+
+    // The notification guide can target another device without changing the map profile.
+    fun noticeModel(list: List<WatchModel>, selected: String?, planner: WatchModel): WatchModel {
+        val name = selected ?: return planner
+        return list.firstOrNull { it.name == name } ?: unselected
+    }
 
     fun read(context: Context): List<WatchModel> =
         context.assets.open("zepp-models.json").bufferedReader().use { models(JSONObject(it.readText())) }
@@ -80,13 +90,18 @@ internal object WatchModels {
     }
 
     private fun selectedName(prefs: SharedPreferences): String {
-        val fallback = if (prefs.getBoolean("zepp", false)) ROUND else s5.name
+        val fallback = when {
+            prefs.getBoolean("zepp", false) -> ROUND
+            // Older versions saved zoom for the original default without a model key.
+            prefs.getInt("watchZoom.${s5.name}", Int.MIN_VALUE) in -2..2 -> s5.name
+            else -> unselected.name
+        }
         return prefs.getString("watchModel", fallback) ?: fallback
     }
 
     fun restore(list: List<WatchModel>, prefs: SharedPreferences): WatchModel {
         val name = selectedName(prefs)
-        return list.find { it.name == name } ?: s5
+        return list.find { it.name == name } ?: unselected
     }
 
     // Use the same stable model names as the picker, even before the first pairing.
@@ -109,7 +124,7 @@ internal object WatchModels {
 }
 
 @Composable
-internal fun WatchPicker(list: List<WatchModel>, active: WatchModel, choose: (WatchModel) -> Unit) {
+internal fun WatchPicker(list: List<WatchModel>, active: WatchModel, subtitle: String = active.subtitle, choose: (WatchModel) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     Surface(onClick = { open = true }, shape = RoundedCornerShape(18.dp),
@@ -117,9 +132,9 @@ internal fun WatchPicker(list: List<WatchModel>, active: WatchModel, choose: (Wa
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(active.name, fontWeight = FontWeight.Bold)
-                Text(active.subtitle, style = MaterialTheme.typography.bodySmall)
+                Text(if (active == WatchModels.unselected) "Tìm theo tên mẫu hoặc hãng" else subtitle, style = MaterialTheme.typography.bodySmall)
             }
-            Text("Đổi", Modifier.padding(start = 10.dp), fontWeight = FontWeight.SemiBold)
+            Text(if (active == WatchModels.unselected) "Chọn" else "Đổi", Modifier.padding(start = 10.dp), fontWeight = FontWeight.SemiBold)
         }
     }
     if (!open) return

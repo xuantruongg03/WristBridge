@@ -26,7 +26,7 @@ internal enum class Mochi(val id: String, val revision: String, private val hash
             entries.singleOrNull { it.hash == sha256 }?.let { return it }
             val bytes = size?.let { "$it byte · " }.orEmpty()
             throw WatchFailure("Tệp chưa khớp bản Mochi đã kiểm tra trên điện thoại. " +
-                "${bytes}SHA-256 ${sha256.take(12)}… · Chưa gửi sang S5. " +
+                "${bytes}SHA-256 ${sha256.take(12)}… · Chưa gửi sang đồng hồ. " +
                 "Mở tab Mặt số để cài trực tiếp bản có sẵn.")
         }
     }
@@ -44,7 +44,7 @@ internal enum class Mochi(val id: String, val revision: String, private val hash
         verify(items.size in 1..512, "Không xác nhận được danh sách mặt đồng hồ.")
         val ids = items.map { it.text(1) }
         verify(ids.all { it.isNotBlank() } && ids.distinct().size == ids.size,
-            "S5 trả về danh sách mặt không hợp lệ.")
+            "Đồng hồ trả về danh sách mặt không hợp lệ.")
         return id in ids
     }
 
@@ -55,9 +55,9 @@ internal enum class Mochi(val id: String, val revision: String, private val hash
             return null
         }
         val reply = body.nested(9)
-        verify(reply.text(1) == id, "S5 trả lời cho mặt đồng hồ khác.")
+        verify(reply.text(1) == id, "Đồng hồ trả lời cho mặt đồng hồ khác.")
         ready(reply.int(2))
-        verify((reply.optional(3) ?: 0) == 0, "S5 yêu cầu nén chưa hỗ trợ.")
+        verify((reply.optional(3) ?: 0) == 0, "Đồng hồ yêu cầu nén chưa hỗ trợ.")
         return reply.optional(4)
     }
 
@@ -65,8 +65,8 @@ internal enum class Mochi(val id: String, val revision: String, private val hash
         verify(result.text(1) == id, "Kết quả không khớp với mặt Mochi.")
         when (val code = result.int(2)) {
             2, 3 -> return
-            0 -> throw WatchFailure("S5 không xác minh được tệp mặt đồng hồ.")
-            else -> throw WatchFailure("S5 từ chối cài mặt đồng hồ · mã $code.")
+            0 -> throw WatchFailure("Đồng hồ không xác minh được tệp mặt đồng hồ.")
+            else -> throw WatchFailure("Đồng hồ từ chối cài mặt đồng hồ · mã $code.")
         }
     }
 }

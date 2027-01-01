@@ -7,8 +7,8 @@ Hướng dẫn này áp dụng cho **Xiaomi Watch S5 46 mm Bluetooth Global** (`
 | Tình trạng | Việc cần làm |
 | --- | --- |
 | Lần đầu dùng S5 với WristBridge | Làm các bước 1 đến 3 bên dưới |
-| Đang dùng WristKit 1.1.3 hoặc cũ hơn | Cập nhật APK và làm bước 2 để cài WristKit 1.2.0, mã 36 nếu muốn dùng Hộp thư |
-| Đã có WristKit 1.2.0, mã 36 | Kiểm tra WristBridge 1.2.0 trở lên trên điện thoại. [Bật thông báo và Hộp thư](thong-bao.md) hoặc đến bước 3 để dẫn đường |
+| Đang dùng WristKit 1.2.0 hoặc cũ hơn | Cập nhật APK và làm bước 2 để cài WristKit 1.2.1, mã 37 nếu muốn dùng Hộp thư |
+| Đã có WristKit 1.2.1, mã 37 | Kiểm tra WristBridge 1.2.1 trở lên trên điện thoại. [Bật thông báo và Hộp thư](thong-bao.md) hoặc đến bước 3 để dẫn đường |
 | Vẫn thấy ô Học N5 trên S5 hoặc thiếu nút zoom | Kiểm tra gói trên đồng hồ, cập nhật theo bước 2 rồi đóng và mở lại WristKit |
 | Đã có bản mới hơn | Giữ nguyên. Tránh gỡ ứng dụng để bảo toàn dữ liệu |
 
@@ -31,8 +31,8 @@ Hướng dẫn này áp dụng cho **Xiaomi Watch S5 46 mm Bluetooth Global** (`
 
 ## 3. Mở bản đồ hằng ngày
 
-1. Giữ Mi Fitness kết nối. Trong WristBridge chọn **Đồng hồ → Mở bản đồ S5 qua Mi Fitness**. Lần đầu chọn đúng S5 và chấp nhận quyền quản lý thiết bị khi được hỏi. Lần sau, nếu chỉ có đúng đồng hồ đã chọn, WristBridge sẽ yêu cầu mở bản đồ trực tiếp.
-2. Nếu đồng hồ vẫn ở mặt chính, mở **WristKit → Bản đồ** trên S5. Trên điện thoại vào **Bản đồ → Đồng hồ → Xiaomi Watch S5** và chọn **Mở trên S5 qua Mi Fitness** nếu chưa kết nối. Khi đã kết nối, chọn **3 s**, **5 s** hoặc **10 s**. Mục **Tắt** dừng truyền ảnh.
+1. Giữ Mi Fitness kết nối. Trong WristBridge chọn **Đồng hồ → Mở bản đồ trên đồng hồ**. Lần đầu chọn đúng S5 và chấp nhận quyền quản lý thiết bị khi được hỏi. Lần sau, nếu chỉ có đúng đồng hồ đã chọn, WristBridge sẽ yêu cầu mở bản đồ trực tiếp.
+2. Nếu đồng hồ vẫn ở mặt chính, mở **WristKit → Bản đồ** trên S5. Trên điện thoại vào **Bản đồ → Đồng hồ → Xiaomi Watch S5** và chọn **Mở trên đồng hồ qua Mi Fitness** nếu chưa kết nối. Khi đã kết nối, chọn **3 s**, **5 s** hoặc **10 s**. Mục **Tắt** dừng truyền ảnh.
 3. Để kiểm tra tại chỗ, đóng bảng Đồng hồ và chạm **Thử tuyến TP.HCM · Không cần GPS** khi chưa chọn điểm đi hoặc đích. Cần mạng để lấy tuyến. Khi đã xác định hướng đi, mũi tên trắng chỉ lên và bản đồ xoay phía dưới. Bảng dưới có dòng chữ xanh cho thao tác, biểu tượng vàng và khoảng cách lớn. Biểu tượng trắng cạnh chữ “rồi” báo lần rẽ kế tiếp. Khi có số lối ra vòng xuyến, đồng hồ ghi rõ **LỐI RA 2** hoặc số tương ứng. Mô phỏng luôn im lặng.
 4. Chạm bản đồ trên S5 để mở **+ / −** và chế độ hướng. Chạm hệ số để về **Tự động**. Chạm **Theo hướng đi** để tạm xem theo hướng Bắc. Điện thoại dựng lại ảnh nên cần chờ một lượt truyền qua Mi Fitness. Khi đóng bằng cách chạm vùng trống hoặc khi xuất hiện chỉ dẫn mới, đồng hồ trở về hướng di chuyển.
 5. Khi đi thật, thoát mô phỏng, chọn đích, phương tiện và bấm **Bắt đầu**. Cấp vị trí chính xác và bật thông báo. Chờ GPS cập nhật trên S5 trước khi khóa điện thoại. Giữ trang bản đồ trên S5 và ứng dụng Mi Fitness hoạt động. Bấm **Dừng** khi kết thúc.

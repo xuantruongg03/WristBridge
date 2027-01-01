@@ -541,7 +541,7 @@ internal class PairedConnection(
                     if (file.isFace) {
                         if (current.selected?.suggested != true || current.version != 3)
                             throw WatchFailure("Cần Watch S5 46 mm và SPP 3 để thử mặt Mochi.")
-                        log("Đọc danh sách mặt S5 và kiểm tra quyền cài Mochi")
+                        log("Đọc danh sách mặt đồng hồ và kiểm tra quyền cài Mochi")
                     }
                     sendFile(channel, session)
                     confirmed = null
@@ -555,7 +555,7 @@ internal class PairedConnection(
                     }
                     if (file.isFace) {
                         state.update { it.copy(installed = true, session = null) }
-                        log("S5 đã xác nhận cài mặt Mochi")
+                        log("Đồng hồ đã xác nhận cài mặt Mochi")
                         return
                     }
                     state.update { s -> s.copy(installed = true, session = SessionStage.LISTING) }

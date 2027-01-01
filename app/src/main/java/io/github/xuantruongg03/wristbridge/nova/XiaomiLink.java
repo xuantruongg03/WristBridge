@@ -259,7 +259,7 @@ final class XiaomiLink {
                 if (!Boolean.TRUE.equals(installed)) {
                   close();
                   state(
-                      "Chưa có WristKit tương thích. Chỉ dùng bộ cài S5 cho đúng mẫu S5. Có thể"
+                      "Chưa có WristKit tương thích. Chỉ cài gói dành cho đúng mẫu đồng hồ. Có thể"
                           + " dùng thông báo.");
                   return;
                 }

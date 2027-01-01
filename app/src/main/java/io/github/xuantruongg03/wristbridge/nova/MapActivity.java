@@ -1738,7 +1738,7 @@ public final class MapActivity extends ComponentActivity implements LocationList
   private void connectMap() {
     if (nav == null) return;
     openS5 = false;
-    planner.openWatch();
+    if (!planner.openWatch()) return;
     if (nav.link.connected()) nav.link.openMap();
     else nav.link.connect(this, true);
     deviceStatus(nav.link.status);

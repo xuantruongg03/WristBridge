@@ -40,8 +40,8 @@ internal fun WristKitScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Surface(shape = RoundedCornerShape(22.dp), color = Ink) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("WristKit  ·  Watch S5", color = Mint, fontWeight = FontWeight.Bold)
-                    Text("Gói đồng hồ đã có trong WristBridge. Cài trực tiếp, sau đó kết nối lại Mi Fitness để dùng XMS.", color = androidx.compose.ui.graphics.Color.White)
+                    Text("WristKit  ·  ${BundledKit.VERSION}", color = Mint, fontWeight = FontWeight.Bold)
+                    Text("Gói cài đi kèm dành cho Xiaomi Watch S5 46 mm Global. Mẫu khác cần kiểm tra tương thích trước khi cài.", color = androidx.compose.ui.graphics.Color.White)
                     Button(onClick = manageKit) { Text("Quản lý WristKit đi kèm") }
                     WatchSetupButton(tint = Mint)
                     val canPick = state.selected != null && !state.importing && !state.keyBusy && !state.checkingZip &&

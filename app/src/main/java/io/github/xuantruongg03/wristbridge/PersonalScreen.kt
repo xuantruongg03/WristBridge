@@ -103,8 +103,8 @@ internal fun PersonalScreen(client: WristKitClient, status: WristKitStatus, back
             Column(Modifier.verticalScroll(rememberScrollState()).imePadding().padding(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (saved == false) {
-                    Text("Tạo PIN 10 số dùng cho kho này và mục 2FA trên S5. Chọn số ngẫu nhiên, khác mã mở máy.")
-                    Text("S5 không có kho khóa đã kiểm chứng. Nếu sao chép được tệp, người khác có thể thử dò PIN. QR và giao diện đồng hồ mở được không cần PIN trên S5.")
+                    Text("Tạo PIN 10 số dùng cho kho này và mục 2FA trên đồng hồ. Chọn số ngẫu nhiên, khác mã mở máy.")
+                    Text("Đồng hồ không có kho khóa đã kiểm chứng. Nếu sao chép được tệp, người khác có thể thử dò PIN. QR và giao diện đồng hồ mở được không cần PIN trên đồng hồ.")
                     Text("Cài lại app? Tạo PIN rồi vào Sao lưu để khôi phục tệp đã mã hóa trước khi đồng bộ.")
                 }
                 if (document != null) Text("Đã chọn tệp. Mở khóa để tiếp tục.")
@@ -119,13 +119,13 @@ internal fun PersonalScreen(client: WristKitClient, status: WristKitStatus, back
                     }
                 },enabled = !busy && saved != null && pin.length == PIN && (saved == true || pin == again),
                     modifier = Modifier.fillMaxWidth()) { Text(if (saved == false) "Tạo kho" else "Mở khóa") }
-                if (!status.running) TextButton(onClick = link) { Text("Mở kết nối XMS với S5") }
+                if (!status.running) TextButton(onClick = link) { Text("Mở kết nối XMS với đồng hồ") }
             }
         } else {
             val version = data.version
             val secret = pin
             fun save(next: CollectionData) {
-                operation("Đã lưu trên điện thoại. Mở lại mục cá nhân trên S5 để cập nhật.") {
+                operation("Đã lưu trên điện thoại. Mở lại mục cá nhân trên đồng hồ để cập nhật.") {
                     PersonalStore.save(context,next,secret,version)
                 }
             }
@@ -139,11 +139,11 @@ internal fun PersonalScreen(client: WristKitClient, status: WristKitStatus, back
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (status.running) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Cho S5 đồng bộ qua XMS · ${status.peerName}",Modifier.weight(1f))
+                            Text("Cho đồng hồ đồng bộ qua XMS · ${status.peerName}",Modifier.weight(1f))
                             Switch(status.sharing,client::share)
                         }
-                        if (status.sharing) Text("Giữ màn hình này mở. Trên S5, mở biểu tượng ví hoặc chạm đồng bộ. Kiểm tra tên thiết bị trước khi chia sẻ.", style = MaterialTheme.typography.bodySmall)
-                    } else TextButton(onClick = link) { Text("Kết nối XMS để chuyển sang S5") }
+                        if (status.sharing) Text("Giữ màn hình này mở. Trên đồng hồ, mở biểu tượng ví hoặc chạm đồng bộ. Kiểm tra tên thiết bị trước khi chia sẻ.", style = MaterialTheme.typography.bodySmall)
+                    } else TextButton(onClick = link) { Text("Kết nối XMS để chuyển sang đồng hồ") }
                     if (!busy) when (tab) {
                         0,1 -> CardsEditor(data,tab == 0,document?.second,{ document = null },
                             { runCatching { image.launch("image/*") }.onFailure { notice = "Không mở được ảnh." } },::save)
@@ -155,7 +155,7 @@ internal fun PersonalScreen(client: WristKitClient, status: WristKitStatus, back
                             }.onFailure { notice = "Không mở được trình chọn tệp." }
                         }) { doc, pass ->
                             document = null
-                            operation(if (doc.first == 1) "Đã xuất bản sao mã hóa." else "Đã khôi phục. Đồng bộ lại với S5.") {
+                            operation(if (doc.first == 1) "Đã xuất bản sao mã hóa." else "Đã khôi phục. Đồng bộ lại với đồng hồ.") {
                                 require(doc.second.scheme == "content")
                                 if (doc.first == 1) {
                                     val bytes = PersonalBackup.pack(data,pass)
@@ -266,7 +266,7 @@ private fun CardsEditor(data: CollectionData, auth: Boolean, image: Uri?, consum
     val names = if (auth) data.accounts.map { it.name } else data.cards.map { it.name }
     Text(if (auth) "Xác thực hai bước · ${names.size}/8" else "Thẻ QR · ${names.size}/8",style = MaterialTheme.typography.titleLarge)
     Text(if (auth) "Quét QR đăng ký TOTP của bạn. Kiểm tra mã với dịch vụ trước khi đổi ứng dụng xác thực. Đặt tên riêng cho từng tài khoản."
-        else "Nhập chữ, liên kết hoặc đọc QR từ ảnh. Với ảnh thường, dùng liên kết đến ảnh. Chỉ lưu nội dung công khai vì S5 hiển thị QR không cần PIN.",
+        else "Nhập chữ, liên kết hoặc đọc QR từ ảnh. Với ảnh thường, dùng liên kết đến ảnh. Chỉ lưu nội dung công khai vì đồng hồ hiển thị QR không cần PIN.",
         style = MaterialTheme.typography.bodyMedium)
     if (scan) {
         LiveScanner(Modifier.fillMaxWidth().aspectRatio(0.75f),::accept)
@@ -326,7 +326,7 @@ private fun CardsEditor(data: CollectionData, auth: Boolean, image: Uri?, consum
         }
         if (remove >= 0) {
             AlertDialog(onDismissRequest = { remove = -1 },title = { Text("Xóa ${names[remove]}?") },
-                text = { Text("S5 sẽ xóa mục này trong lần đồng bộ tiếp theo. Hãy giữ bản sao lưu trước khi xóa.") },
+                text = { Text("Đồng hồ sẽ xóa mục này trong lần đồng bộ tiếp theo. Hãy giữ bản sao lưu trước khi xóa.") },
                 confirmButton = { TextButton(onClick = {
                     save(if (auth) data.copy(accounts = data.accounts.filterIndexed { i,_ -> i != remove })
                         else data.copy(cards = data.cards.filterIndexed { i,_ -> i != remove }))

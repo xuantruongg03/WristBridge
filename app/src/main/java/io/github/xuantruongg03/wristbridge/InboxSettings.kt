@@ -30,9 +30,11 @@ private fun Setting(label: String, value: Boolean, enabled: Boolean = true, set:
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun InboxSettings(client: WristKitClient, xms: WristKitStatus, busy: Boolean,
-                           listening: Boolean, grant: Boolean, refresh: Int) {
+                           listening: Boolean, grant: Boolean, refresh: Int, model: WatchModel) {
     val context=LocalContext.current
     val host=context.applicationContext as BridgeApp
+    val companion = model.companion
+    val pairing = if (model.appId.isBlank()) "ứng dụng ghép đôi" else companion
     val relay=host.inbox
     val status by relay.state.collectAsStateWithLifecycle()
     val cfg=status.policy
@@ -57,7 +59,7 @@ internal fun InboxSettings(client: WristKitClient, xms: WristKitStatus, busy: Bo
         Card(width,colors=CardDefaults.cardColors(containerColor=colors.secondaryContainer)) {
             Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
                 Text("Zalo và Messenger",style=MaterialTheme.typography.titleLarge)
-                Text("WristBridge đăng lại tin mới trên điện thoại. Trong Mi Fitness, bật thông báo ứng dụng cho WristBridge để S5 nhận bản sao. Giữ Mi Fitness kết nối.",style=MaterialTheme.typography.bodyMedium)
+                Text("Trong $pairing, bật chuyển thông báo của WristBridge. Thiết bị nhận bản sao do $pairing quyết định. Chọn mẫu ở đây chỉ đổi hướng dẫn và các nút hỗ trợ.",style=MaterialTheme.typography.bodyMedium)
                 Setting("Chuyển thông báo",cfg.enabled,cfg.enabled || (listening && cfg.hasSource)) {
                     update(cfg.copy(enabled=it))
                 }
@@ -66,7 +68,7 @@ internal fun InboxSettings(client: WristKitClient, xms: WristKitStatus, busy: Bo
             }
         }
         Text("1. Quyền trên điện thoại",style=MaterialTheme.typography.titleMedium)
-        Text("Quyền đọc áp dụng cho mọi thông báo. Tính năng này chỉ chuyển nguồn đã chọn trong hồ sơ hiện tại. Bản sao có thể xuất hiện trong lịch sử Android, trên thiết bị khác và trên S5. Bộ lọc mã xác thực có thể bỏ sót.",style=MaterialTheme.typography.bodyMedium)
+        Text("Quyền đọc áp dụng cho mọi thông báo. Tính năng này chỉ chuyển nguồn đã chọn trong hồ sơ hiện tại. Bản sao có thể xuất hiện trong lịch sử Android, trên đồng hồ và các thiết bị nhận thông báo khác. Bộ lọc mã xác thực có thể bỏ sót.",style=MaterialTheme.typography.bodyMedium)
         OutlinedButton({ settings(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },width) {
             Text(if (listening) "Đã cấp quyền đọc · Quản lý" else if (grant) "Chờ dịch vụ đọc · Kiểm tra" else "Cho phép đọc thông báo")
         }
@@ -74,7 +76,7 @@ internal fun InboxSettings(client: WristKitClient, xms: WristKitStatus, busy: Bo
             if (Build.VERSION.SDK_INT>=33) Button({ launcher.launch(Manifest.permission.POST_NOTIFICATIONS) },width) {
                 Text("Cho phép gửi thông báo")
             }
-            Text("Chưa bật gửi thông báo. Hộp thư vẫn có thể đọc qua Mi Fitness.",color=colors.error)
+            Text("Chưa bật gửi thông báo. Hãy kiểm tra quyền của WristBridge.",color=colors.error)
         }
         TextButton({settings(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,host.packageName))}) {
             Text("Mở cài đặt các kênh thông báo")
@@ -94,11 +96,19 @@ internal fun InboxSettings(client: WristKitClient, xms: WristKitStatus, busy: Bo
         Text("Tin trong Hộp thư chỉ giữ ở bộ nhớ tạm, tối đa 5 phút. Đổi lựa chọn sẽ xóa danh sách tạm và tắt điều khiển.",style=MaterialTheme.typography.bodySmall)
         if (!cfg.hasSource) Text("Chọn ít nhất một nguồn.",color=colors.error)
         if (!cfg.enabled) Button({update(cfg.copy(enabled=true))},width,enabled=listening && cfg.hasSource) { Text("Bật chuyển thông báo") }
-        CompanionButton(WatchModels.s5)
-        OutlinedButton(relay::test,width,enabled=post || xms.inbox) { Text("Gửi thử qua Mi Fitness") }
+        CompanionButton(model)
+        OutlinedButton(relay::test,width,enabled=post || xms.inbox) { Text("Gửi thông báo thử") }
         HorizontalDivider()
-        Text("3. Hộp thư trên S5",style=MaterialTheme.typography.titleMedium)
-        Text("Cần WristKit 1.2.0. Chọn đồng hồ qua Mi Fitness, rồi mở Hộp thư trên S5. Kênh XMS dùng chung với bản đồ. Kết nối ở đây sẽ ngắt kênh bản đồ.",style=MaterialTheme.typography.bodyMedium)
+        if (!model.xms && !xms.inbox) {
+            Text("3. Kiểm tra trên đồng hồ",style=MaterialTheme.typography.titleMedium)
+            Text(if (model == WatchModels.unselected)
+                "Chọn mẫu ở đầu trang để xem hướng dẫn phù hợp. Có thể gửi thử trước khi chọn."
+            else "Mở $pairing, chọn đúng thiết bị và cho phép thông báo của WristBridge. Kiểm tra cả khay thông báo trên đồng hồ.")
+            Text("Hộp thư và trả lời nhanh cần WristKit cùng kết nối XMS tương thích. Bản sao thông báo chỉ dùng để xem.",style=MaterialTheme.typography.bodySmall)
+            return@Column
+        }
+        Text("3. Hộp thư WristKit",style=MaterialTheme.typography.titleMedium)
+        Text("Cần WristKit 1.2.0 trở lên trên đồng hồ và Mi Fitness hỗ trợ XMS. Chọn đúng thiết bị trước khi chia sẻ. Kênh XMS dùng chung với bản đồ. Kết nối ở đây sẽ ngắt kênh bản đồ.",style=MaterialTheme.typography.bodyMedium)
         if (busy) Text("Đóng kết nối Bluetooth trực tiếp trước.",color=colors.error)
         if (xms.running) {
             Text(xms.peerName,color=colors.primary)
@@ -109,7 +119,7 @@ internal fun InboxSettings(client: WristKitClient, xms: WristKitStatus, busy: Bo
                     if (it) confirm=true else client.allowControls(false)
                 }
                 Text("Chỉ hiện nút mà thông báo gốc hỗ trợ. Cuộc gọi được xử lý trên điện thoại.",style=MaterialTheme.typography.bodyMedium)
-                Button(client::openInbox,width) { Text("Mở Hộp thư trên S5") }
+                Button(client::openInbox,width) { Text("Mở Hộp thư") }
             }
         }
         Text(xms.note,style=MaterialTheme.typography.bodySmall,color=colors.onSurfaceVariant)
@@ -120,8 +130,8 @@ internal fun InboxSettings(client: WristKitClient, xms: WristKitStatus, busy: Bo
         Text("Bản sao qua Mi Fitness vẫn hoạt động khi đóng Hộp thư. Tắt Chuyển thông báo ở đầu trang để dừng.",style=MaterialTheme.typography.bodySmall)
     }
     if (confirm && xms.inbox) AlertDialog(
-        onDismissRequest={confirm=false},title={Text("Cho phép thao tác từ S5?")},
-        text={Text("Người cầm đồng hồ đã chọn có thể xác nhận gửi câu trả lời có sẵn, nhận hoặc từ chối cuộc gọi, kể cả khi điện thoại khóa nếu ứng dụng cho phép. Chỉ bật cho đồng hồ của bạn.")},
+        onDismissRequest={confirm=false},title={Text("Cho phép thao tác từ đồng hồ?")},
+        text={Text("Người cầm ${xms.peerName} có thể xác nhận gửi câu trả lời có sẵn, nhận hoặc từ chối cuộc gọi, kể cả khi điện thoại khóa nếu ứng dụng cho phép. Chỉ bật cho đồng hồ của bạn.")},
         confirmButton={TextButton({confirm=false;client.allowControls(true)}) {Text("Bật cho phiên này")}},
         dismissButton={TextButton({confirm=false}){Text("Hủy")}})
 }

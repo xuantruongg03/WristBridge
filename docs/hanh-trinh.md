@@ -2,14 +2,14 @@
 
 > Phiên bản hiện tại đã gỡ giao diện ghi hành trình GPS trên điện thoại từ 0.19. Các bước bên dưới chỉ áp dụng cho bản cũ. Xem [cách dùng Ghi GPS trên S5](tien-ich.md#ghi-gps-trên-s5-và-dữ-liệu-cũ) hoặc [hướng dẫn chỉ đường hiện tại](dan-duong.md).
 
-Lịch sử tách riêng hai nguồn **Đồng hồ S5** và **GPS điện thoại**. Không trộn vị trí điện thoại ở nhà với hành trình của đồng hồ. Mặc định tắt ghi và chỉ có dữ liệu sau khi người dùng chủ động bắt đầu.
+Lịch sử tách riêng hai nguồn **GPS đồng hồ** và **GPS điện thoại**. Không trộn vị trí điện thoại ở nhà với hành trình của đồng hồ. Mặc định tắt ghi và chỉ có dữ liệu sau khi người dùng chủ động bắt đầu.
 
 ## Ghi từ S5 khi đi riêng
 
 1. Cài WristKit 0.10.0 cùng chữ ký APK. Vào **GPS → Bắt đầu ghi → Xác nhận** trên S5, cấp quyền nếu được hỏi. Chờ ngoài trời đến khi có điểm và sai số. Thử tắt Bluetooth điện thoại, tắt màn hình S5 vài phút, đi bộ rồi kiểm tra số điểm. Nếu firmware không hỗ trợ hoặc không cung cấp vị trí, S5 không tự tạo dữ liệu.
 2. WristKit yêu cầu định vị ở cấp ứng dụng, lưu khi nhận được mẫu cách nhau ít nhất 30 giây với sai số tối đa 50 m. Không đọc lịch sử GPS đã qua. Ghi GPS tốn pin, firmware có thể dừng xử lý nền. Khi kết thúc, bấm **Dừng ghi**. Trước đồng bộ, tọa độ nằm trong tệp riêng của WristKit trên S5, chưa mã hóa ở cấp ứng dụng. Tối đa 300 tệp gồm tối đa 12 điểm mỗi tệp. Không gỡ WristKit nếu còn dữ liệu cần đồng bộ.
-3. Ngắt kết nối trực tiếp ở WristBridge và kết nối lại Mi Fitness. Mở **Hành trình → Đồng hồ S5 → Đồng bộ từ S5 → Tìm đồng hồ qua XMS**. Chọn S5 và cấp quyền quản lý thiết bị. Trên S5 chọn **GPS → XMS → Xác nhận**. Nếu XMS mất kết nối, thử lại. Điện thoại chỉ xác nhận sau khi lưu thành công và S5 chỉ xóa lô đã xác nhận. Android từ chối cả lô nếu cùng thời điểm nhưng khác dữ liệu.
-4. Xem ngày tương ứng ở **Đồng hồ S5**. Nút ghim lấy vị trí điện thoại tức thời, không thêm điểm vào lịch sử. Nút **Việt Nam** về bản đồ tổng quan, **Toàn tuyến** đưa hành trình vào khung nhìn.
+3. Ngắt kết nối trực tiếp ở WristBridge và kết nối lại Mi Fitness. Mở **Hành trình → GPS đồng hồ → Đồng bộ từ đồng hồ → Tìm đồng hồ qua XMS**. Chọn S5 và cấp quyền quản lý thiết bị. Trên S5 chọn **GPS → XMS → Xác nhận**. Nếu XMS mất kết nối, thử lại. Điện thoại chỉ xác nhận sau khi lưu thành công và S5 chỉ xóa lô đã xác nhận. Android từ chối cả lô nếu cùng thời điểm nhưng khác dữ liệu.
+4. Xem ngày tương ứng ở **GPS đồng hồ**. Nút ghim lấy vị trí điện thoại tức thời, không thêm điểm vào lịch sử. Nút **Việt Nam** về bản đồ tổng quan, **Toàn tuyến** đưa hành trình vào khung nhìn.
 
 ## Bản đồ và GPS điện thoại
 

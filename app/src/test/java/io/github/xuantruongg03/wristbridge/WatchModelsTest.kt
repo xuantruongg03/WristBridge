@@ -22,4 +22,22 @@ class WatchModelsTest {
         assertTrue(models.any { it.matches("t rex 3 pro 44") && it.zepp })
         assertTrue(models.any { it.matches("balance 2") && it.zepp })
     }
+
+    @Test fun notificationProfilesUseActualCompanionWithoutChangingMapProfile() {
+        val unset = WatchModels.noticeModel(models,null,WatchModels.unselected)
+        assertEquals(WatchModels.unselected,unset)
+        assertFalse(unset.xms)
+        assertFalse(unset.directNotices)
+        assertEquals(unset, WatchModels.noticeModel(models,"removed", WatchModels.s5))
+        val cheetah = WatchModels.noticeModel(models,null,models.single { it.matches("cheetah round") })
+        assertEquals("Zepp",cheetah.companion)
+        assertFalse(cheetah.xms)
+        assertEquals(cheetah,WatchModels.noticeModel(models,cheetah.name,WatchModels.s5))
+        val xiaomi = WatchModels.noticeModel(models,"Xiaomi Watch S4",cheetah)
+        assertTrue(xiaomi.xms)
+        assertFalse(xiaomi.directNotices)
+        assertTrue(WatchModels.s5.directNotices)
+        assertEquals("Galaxy Wearable", WatchModels.noticeModel(models,"Samsung Galaxy Watch",unset).companion)
+        assertTrue(models.none { "S5" in it.alertSubtitle })
+    }
 }
