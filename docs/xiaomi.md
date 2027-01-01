@@ -7,7 +7,9 @@ Hướng dẫn này áp dụng cho **Xiaomi Watch S5 46 mm Bluetooth Global** (`
 | Tình trạng | Việc cần làm |
 | --- | --- |
 | Lần đầu dùng S5 với WristBridge | Làm các bước 1 đến 3 bên dưới |
-| Đang dùng WristKit 1.2.0 hoặc cũ hơn | Cập nhật APK và làm bước 2 để cài WristKit 1.2.1, mã 37 nếu muốn dùng Hộp thư |
+| Chỉ cần thao tác ngay trên thông báo | Cập nhật APK 1.2.2. [Thử trả lời và thử nút gọi](thong-bao.md). Không cần mở WristKit hay cập nhật RPK |
+| Đang dùng WristKit 1.2.0 | Giữ nguyên nếu đã dùng được Hộp thư |
+| Đang dùng WristKit cũ hơn 1.2.0 | Chỉ làm bước 2 nếu muốn dùng Hộp thư trong WristKit hoặc cập nhật tính năng khác trên đồng hồ |
 | Đã có WristKit 1.2.1, mã 37 | Kiểm tra WristBridge 1.2.1 trở lên trên điện thoại. [Bật thông báo và Hộp thư](thong-bao.md) hoặc đến bước 3 để dẫn đường |
 | Vẫn thấy ô Học N5 trên S5 hoặc thiếu nút zoom | Kiểm tra gói trên đồng hồ, cập nhật theo bước 2 rồi đóng và mở lại WristKit |
 | Đã có bản mới hơn | Giữ nguyên. Tránh gỡ ứng dụng để bảo toàn dữ liệu |

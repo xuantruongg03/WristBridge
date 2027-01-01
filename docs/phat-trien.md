@@ -27,6 +27,16 @@ Gradle tạo APK chưa ký ở `app/build/outputs/apk/poc/app-poc-unsigned.apk`.
 
 Các bài kiểm thử JVM dùng khóa giả lập và phản hồi mô phỏng, bao gồm chọn tệp trước khi kết nối, mất kênh khi chờ, hủy kết nối lại, chống gửi lặp, sai khóa, kết nối đóng sớm, gói lỗi, tiếp tục truyền, gửi lại, số thứ tự quay vòng, kết quả đến trước ACK cuối, lỗi ghi ACK trả lời, mất kết nối khi chờ cài và đối chiếu danh sách cập nhật chậm.
 
+### Kiểm tra thao tác trên thông báo
+
+Chạy thêm hai bài kiểm tra Android 15 với Robolectric khi sửa thông báo. Lần đầu cần mạng để tải môi trường Android. Bộ kiểm thử này chạy tách khỏi bản phát hành và dùng bộ nhận giả lập, không gửi tin hoặc gọi ra ngoài.
+
+```sh
+./gradlew --init-script scripts/test-tray.gradle :app:testDebugUnitTest --tests '*NativeActionsRuntimeTest'
+```
+
+Các bài kiểm tra mô phỏng ô nhập trả lời, thao tác nhận và từ chối, đóng tin trước khi trả lời và bấm hai lần. Để kiểm tra riêng Mi Fitness, Zepp hoặc firmware đồng hồ, thực hiện [hai phép thử trên thiết bị thật](thong-bao.md#2-thử-ngay-trên-thông-báo).
+
 ## Phát hành APK và hai gói đồng hồ
 
 Mỗi lần chạy **Android APK** thành công với chữ ký hợp lệ trên `main` (push hoặc **Run workflow**), job `publish` kiểm tra SHA-256 của APK, đối chiếu RPK nhúng với `BundledKit.kt`, kiểm tra phiên bản và mẫu thiết bị trong ZAB. Job tạo tag `v<versionName>-build<versionCode>` tại commit đã build. Chỉ job phát hành có quyền ghi nội dung repo. Pull request không được ký hoặc phát hành.

@@ -52,7 +52,7 @@ Khi bật XMS, ứng dụng kiểm tra quyền DEVICE_MANAGER, ứng dụng đã
 
 ## Thông báo qua ứng dụng ghép đôi
 
-Từ bản 1.2.1, vào **Tiện ích → Thông báo trên đồng hồ** để chọn mẫu đồng hồ, nguồn tin nhắn và cuộc gọi. Mở ứng dụng của hãng (Mi Fitness, Zepp hoặc ứng dụng khác), bật thông báo cho WristBridge rồi gửi thử. Muốn trả lời nhanh hoặc thao tác với cuộc gọi, cần WristKit và XMS tương thích. Chỉ có các nút do thông báo gốc hỗ trợ. [Các bước thiết lập và xử lý lỗi](thong-bao.md)
+Từ bản 1.2.2, mở **Tiện ích → Thông báo trên đồng hồ**. Chọn mẫu, cho ứng dụng ghép đôi chuyển thông báo WristBridge và dùng **Thử trả lời** hoặc **Thử nút gọi**. Không cần RPK để thử. Chỉ bật tính năng đã kiểm tra thành công trên thiết bị. Hộp thư trong WristKit vẫn dùng riêng qua XMS. [Cách kiểm tra và các giới hạn](thong-bao.md)
 
 ## Chuyển thông báo trực tiếp từ Android
 

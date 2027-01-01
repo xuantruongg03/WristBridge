@@ -10,9 +10,17 @@ internal data class InboxPolicy(
     val zalo: Boolean = true,
     val messenger: Boolean = true,
     val calls: Boolean = true,
-    val level: AlertLevel = AlertLevel.APP
+    val level: AlertLevel = AlertLevel.APP,
+    val trayReplies: Boolean = false,
+    val trayCalls: Boolean = false
 ) {
     val hasSource get() = zalo || messenger || calls
+    fun normalized(): InboxPolicy {
+        val on = enabled && hasSource
+        val visible = on && level != AlertLevel.APP
+        return copy(enabled = on, trayReplies = visible && (zalo || messenger) && trayReplies,
+            trayCalls = visible && calls && trayCalls)
+    }
     fun source(pkg: String, dialer: String?): String? = when (pkg) {
         ZALO -> if (zalo) "Zalo" else null
         MESSENGER -> if (messenger) "Messenger" else null

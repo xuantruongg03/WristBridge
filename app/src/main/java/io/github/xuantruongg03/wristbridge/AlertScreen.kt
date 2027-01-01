@@ -75,6 +75,7 @@ internal fun AlertScreen(state: ProbeState, client: WristKitClient, xms: WristKi
                     if (model != next) {
                         if (xms.inbox || xms.waiting || xms.devices.isNotEmpty()) client.stop()
                         if (mode.active) manager.stop()
+                        host.inbox.changedWatch()
                         direct = false
                         model = next
                         prefs.edit { putString("watch", next.name) }

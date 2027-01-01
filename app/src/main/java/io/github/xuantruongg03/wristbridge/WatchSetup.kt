@@ -80,7 +80,8 @@ internal fun WatchSetup(initial: WatchModel? = null, onClose: () -> Unit) {
                         }
                         Text("Tin nhắn và cuộc gọi", fontWeight = FontWeight.Bold)
                         Text("Trong Tiện ích → Thông báo trên đồng hồ, chọn đúng mẫu và bật chuyển thông báo. Cho phép $companion chuyển thông báo của WristBridge rồi gửi thử.")
-                        if (model.xms) Text("Hộp thư và trả lời nhanh cần WristKit tương thích, XMS và thao tác từ thông báo gốc.")
+                        Text("Chọn Thử trả lời và Thử nút gọi để kiểm tra thao tác trực tiếp trên thông báo. Không cần mở ứng dụng đồng hồ để thử.")
+                        if (model.xms) Text("Hộp thư riêng cần WristKit và XMS tương thích.")
                         CompanionButton(model)
                         if (model.brand != "Khác") TextButton(onClick = { open("https://play.google.com/store/apps/details?id=$appId") }) {
                             Text("Tìm $companion trên Google Play")

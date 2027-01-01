@@ -93,21 +93,16 @@ internal fun InboxSettings(client: WristKitClient, xms: WristKitStatus, busy: Bo
         FlowRow(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
             for (level in AlertLevel.entries) FilterChip(cfg.level==level,{update(cfg.copy(level=level))},{Text(level.label)})
         }
-        Text("Tin trong Hộp thư chỉ giữ ở bộ nhớ tạm, tối đa 5 phút. Đổi lựa chọn sẽ xóa danh sách tạm và tắt điều khiển.",style=MaterialTheme.typography.bodySmall)
+        Text("Tin chỉ giữ trong bộ nhớ tạm tối đa 5 phút. Đổi cài đặt sẽ xóa các bản sao tạm và tắt điều khiển trong phiên WristKit.",style=MaterialTheme.typography.bodySmall)
         if (!cfg.hasSource) Text("Chọn ít nhất một nguồn.",color=colors.error)
         if (!cfg.enabled) Button({update(cfg.copy(enabled=true))},width,enabled=listening && cfg.hasSource) { Text("Bật chuyển thông báo") }
         CompanionButton(model)
         OutlinedButton(relay::test,width,enabled=post || xms.inbox) { Text("Gửi thông báo thử") }
         HorizontalDivider()
-        if (!model.xms && !xms.inbox) {
-            Text("3. Kiểm tra trên đồng hồ",style=MaterialTheme.typography.titleMedium)
-            Text(if (model == WatchModels.unselected)
-                "Chọn mẫu ở đầu trang để xem hướng dẫn phù hợp. Có thể gửi thử trước khi chọn."
-            else "Mở $pairing, chọn đúng thiết bị và cho phép thông báo của WristBridge. Kiểm tra cả khay thông báo trên đồng hồ.")
-            Text("Hộp thư và trả lời nhanh cần WristKit cùng kết nối XMS tương thích. Bản sao thông báo chỉ dùng để xem.",style=MaterialTheme.typography.bodySmall)
-            return@Column
-        }
-        Text("3. Hộp thư WristKit",style=MaterialTheme.typography.titleMedium)
+        TraySettings(status, relay, post, listening, ::update)
+        if (!model.xms && !xms.inbox) return@Column
+        HorizontalDivider()
+        Text("4. Hộp thư WristKit · Tùy chọn",style=MaterialTheme.typography.titleMedium)
         Text("Cần WristKit 1.2.0 trở lên trên đồng hồ và Mi Fitness hỗ trợ XMS. Chọn đúng thiết bị trước khi chia sẻ. Kênh XMS dùng chung với bản đồ. Kết nối ở đây sẽ ngắt kênh bản đồ.",style=MaterialTheme.typography.bodyMedium)
         if (busy) Text("Đóng kết nối Bluetooth trực tiếp trước.",color=colors.error)
         if (xms.running) {
@@ -134,4 +129,75 @@ internal fun InboxSettings(client: WristKitClient, xms: WristKitStatus, busy: Bo
         text={Text("Người cầm ${xms.peerName} có thể xác nhận gửi câu trả lời có sẵn, nhận hoặc từ chối cuộc gọi, kể cả khi điện thoại khóa nếu ứng dụng cho phép. Chỉ bật cho đồng hồ của bạn.")},
         confirmButton={TextButton({confirm=false;client.allowControls(true)}) {Text("Bật cho phiên này")}},
         dismissButton={TextButton({confirm=false}){Text("Hủy")}})
+}
+
+@Composable
+private fun TraySettings(status: RelayStatus, relay: InboxRelay, canPost: Boolean,
+                         listening: Boolean, update: (InboxPolicy) -> Unit) {
+    val cfg = status.policy
+    val ready = cfg.enabled && listening && canPost
+    var pending by remember(cfg) { mutableStateOf<TrayOp?>(null) }
+    Text("3. Thao tác ngay trên thông báo", style = MaterialTheme.typography.titleMedium)
+    Text("Không cần mở WristKit. Thử riêng từng chức năng trên đồng hồ trước khi bật. " +
+        "Tùy ứng dụng ghép đôi và đồng hồ, bạn có thể chỉ thấy nội dung.",
+        style = MaterialTheme.typography.bodyMedium)
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text("Kiểm tra bằng dữ liệu mẫu", style = MaterialTheme.typography.titleSmall)
+            Text("Không gửi tin hay gọi thật. Chỉ bấm trên đồng hồ rồi xem kết quả tại đây.",
+                style = MaterialTheme.typography.bodySmall)
+            Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton({ relay.tryButtons(false) }, Modifier.weight(1f), enabled = canPost,
+                    contentPadding = PaddingValues(8.dp)) { Text("Thử trả lời") }
+                OutlinedButton({ relay.tryButtons(true) }, Modifier.weight(1f), enabled = canPost,
+                    contentPadding = PaddingValues(8.dp)) { Text("Thử nút gọi") }
+            }
+            if (status.trayNote.isNotBlank()) {
+                Text(status.trayNote, style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+    Column {
+        Setting("Trả lời trên thông báo", cfg.trayReplies,
+            cfg.trayReplies || (ready && (cfg.zalo || cfg.messenger))) {
+            if (it) pending = TrayOp.REPLY else update(cfg.copy(trayReplies = false))
+        }
+        Setting("Nhận hoặc từ chối cuộc gọi", cfg.trayCalls,
+            cfg.trayCalls || (ready && cfg.calls)) {
+            if (it) pending = TrayOp.ANSWER else update(cfg.copy(trayCalls = false))
+        }
+    }
+    if (!ready) {
+        Text("Cấp quyền đọc, gửi và bật Chuyển thông báo để dùng với tin thật.",
+            style = MaterialTheme.typography.bodySmall)
+    }
+    Text("Chỉ áp dụng cho thông báo mới có thao tác tương thích. Tin nhắn hỗ trợ tối đa 500 ký tự. " +
+        "Điện thoại xử lý cuộc gọi. Nghe trên đồng hồ cần kết nối âm thanh cuộc gọi Bluetooth.",
+        style = MaterialTheme.typography.bodySmall)
+    val choice = pending
+    if (choice != null && ready) {
+        val reply = choice == TrayOp.REPLY
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text(if (reply) "Bật trả lời trực tiếp?" else "Bật nút nhận và từ chối?") },
+            text = {
+                val effect = if (reply) "gửi tin nhắn" else "nhận hoặc từ chối cuộc gọi ngay khi chạm"
+                val level = if (cfg.level == AlertLevel.APP)
+                    "Để bạn nhận ra người liên hệ, mức hiển thị sẽ đổi sang Tên và tiêu đề. " else ""
+                Text(level + "Điện thoại, các thiết bị ghép đôi và ứng dụng có quyền đọc thông báo có thể " +
+                    effect + " qua các nút này, kể cả khi điện thoại khóa nếu ứng dụng gốc cho phép. " +
+                    "Lựa chọn được lưu cho đến khi tắt. Chỉ bật khi bạn tin cậy các thiết bị và ứng dụng đó.")
+            },
+            confirmButton = {
+                TextButton({
+                    pending = null
+                    update(cfg.copy(
+                        level = if (cfg.level == AlertLevel.APP) AlertLevel.TITLE else cfg.level,
+                        trayReplies = reply || cfg.trayReplies,
+                        trayCalls = !reply || cfg.trayCalls))
+                }) { Text("Đồng ý bật") }
+            },
+            dismissButton = { TextButton({ pending = null }) { Text("Hủy") } })
+    }
 }

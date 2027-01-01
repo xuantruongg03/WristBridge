@@ -8,7 +8,7 @@ Tìm đường trên Android 8 trở lên. Xem bản đồ trên **Xiaomi Watch 
 
 Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên kết luôn trỏ tới bản phát hành mới nhất. Muốn giữ đúng một phiên bản, chọn tệp trong [lịch sử phát hành](https://github.com/xuantruongg03/WristBridge/releases).
 
-> **Bản 1.2.1 · Zalo, Messenger và cuộc gọi trên đồng hồ**. Mở **Tiện ích → Thông báo trên đồng hồ**. Chọn mẫu, bật chuyển thông báo WristBridge trong ứng dụng ghép đôi của hãng rồi gửi thử. Hộp thư và trả lời nhanh cần đồng hồ tương thích với WristKit và XMS. Nút thao tác tùy thuộc thông báo gốc. [Hướng dẫn và cách kiểm tra](docs/thong-bao.md)
+> **Bản 1.2.2 · Thao tác ngay trên thông báo**. Chỉ cập nhật APK. Mở **Tiện ích → Thông báo trên đồng hồ** và thử **Thử trả lời** rồi **Thử nút gọi**. Không cần mở WristKit hay cập nhật RPK. Tùy đồng hồ và ứng dụng ghép đôi, bản sao có thể chỉ hiện chữ. [Cách kiểm tra và bật nút cho tin thật](docs/thong-bao.md)
 >
 > Mở **Mặt số → 12 con giáp → Cài lên đồng hồ** để dùng Mochi 2.5 trên Xiaomi Watch S5 46 mm Global. Thú chớp mắt, nghiêng đầu theo nhịp thở và khép mắt khi được xoa đầu. [Video 12 con giáp](https://github.com/xuantruongg03/WristBridge/releases/latest/download/Mochi.mp4) · [Hướng dẫn cài](docs/tien-ich.md)
 >
@@ -16,7 +16,7 @@ Tải trực tiếp từ GitHub Releases, không cần đăng nhập. Các liên
 >
 > Bản đồ tự phóng gần khi sắp rẽ hoặc vào cua. Mở **Bản đồ → ⋮ → Nền bản đồ** để chọn đường phố sáng, tối, tự động hoặc vệ tinh. [Xem trước trên S5](docs/dan-duong.md#nền-bản-đồ)
 >
-> Để dùng Hộp thư, cần **WristKit 1.2.1, mã 37** trong APK. Khi cài hoặc cập nhật, chọn mẫu tại **Bản đồ → Đồng hồ → Đổi**, sau đó vào **Đồng hồ → Cài / cập nhật WristKit → Kiểm tra và cài**. [Tiết kiệm pin và lộ trình phát triển](docs/lo-trinh.md)
+> **Hộp thư WristKit** là lựa chọn riêng qua XMS trên đồng hồ tương thích. Nếu đã dùng WristKit 1.2.0 hoặc mới hơn, bạn có thể giữ nguyên. APK vẫn chứa WristKit 1.2.1, mã 37. [Cài đặt trên Xiaomi](docs/xiaomi.md) · [Tiết kiệm pin và lộ trình phát triển](docs/lo-trinh.md)
 
 **Tìm đường không dùng Google** · Mở **Bản đồ**, chọn đích rồi chạm một tuyến xám hoặc thẻ quãng đường. Nét xanh là tuyến được chọn. Chọn **Kéo chỉnh tuyến** để đi qua một điểm. Muốn giữ đường vừa chọn, bật **Khóa tuyến** trước khi bắt đầu. Xem [tùy chọn tuyến và bản đồ ngoại tuyến](docs/dan-duong.md#tìm-đường).
 
@@ -96,6 +96,8 @@ WristBridge dùng thứ tự các điểm trong liên kết và tự tính đư�
 *Hình mô phỏng. Cả hai mẫu dùng nền EOX và dữ liệu đường OpenStreetMap. Xem [nguồn dữ liệu, giới hạn và quyền riêng tư](docs/dan-duong.md). Chưa kiểm chứng đầy đủ các thao tác trên hai đồng hồ thật.*
 
 ## Thay đổi gần đây
+
+- **1.2.2** thêm nút trả lời, nhận và từ chối trên bản sao thông báo Android nếu thông báo gốc hỗ trợ. Hai tùy chọn độc lập, mặc định tắt. Có thể thử bằng tin mẫu trước khi bật. RPK và ZAB giữ nguyên.
 
 - **1.2.1** thêm bộ chọn mẫu trong mục thông báo và mở ứng dụng ghép đôi tương ứng. Lối tắt bản đồ giữ mẫu đã chọn. Màn hình chung dùng tên thiết bị, tên mẫu cụ thể chỉ xuất hiện trong danh sách và thông tin tương thích.
 - **1.2.0** thêm chuyển thông báo Zalo, Messenger và cuộc gọi đến qua Mi Fitness. WristKit 1.2.0 có Hộp thư, bốn câu trả lời nhanh và xác nhận nhận hoặc từ chối cuộc gọi khi Android hỗ trợ. Mặc định tắt, điều khiển chỉ bật theo phiên. Chưa xác minh trên S5 Global thật. [Thiết lập Hộp thư](docs/thong-bao.md)

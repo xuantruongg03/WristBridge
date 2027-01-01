@@ -1,0 +1,14 @@
+// Run explicitly to keep Android simulators and their downloads out of normal builds.
+allprojects { project ->
+    if (project.path == ':app') {
+        project.plugins.withId('com.android.application') {
+            project.dependencies.add('testImplementation', 'org.robolectric:robolectric:4.14.1')
+            project.android.testOptions.unitTests.includeAndroidResources = true
+            project.android.sourceSets.test.java.srcDir(project.rootProject.file('tests/tray'))
+            project.tasks.withType(Test).configureEach {
+                systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+                maxHeapSize = '2g'
+            }
+        }
+    }
+}
